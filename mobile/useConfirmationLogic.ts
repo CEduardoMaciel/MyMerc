@@ -3,37 +3,14 @@ import { LayoutAnimation, Alert } from 'react-native';
 import { setItemAsync } from 'expo-secure-store';
 import { storageService } from './storageService';
 import { formatDecimal, normalizeString } from './app/utils';
-import { Item as BaseItem } from './constants'; 
+import { Item, SummaryData, ConfirmationListRow } from './constants'; 
 import { sugestoes } from './sugestoes'; // Importar sugestoes
 import { useAuthAndDataLoading } from './useAuthAndDataLoading';
-
-// Extend Item interface for confirmation screen specific properties
-interface Item extends BaseItem {
-  status: 'pending' | 'confirmed' | 'not_purchased';
-  isConfirming?: boolean;
-  isConfirmed?: boolean;
-  isTemp?: boolean;
-}
-
-export interface SummaryData {
-  totalItems: number;
-  confirmedItems: number;
-  notPurchasedItemsCount: number;
-  remainingItems: number;
-  notPurchasedItems: Item[];
-  allItemsList: Item[];
-  confirmedItemsList: Item[];
-  remainingItemsList: Item[];
-}
 
 interface UseConfirmationLogicProps {
   sortBy: 'none' | 'alphabetical';
   router: any; // Expo router instance
 }
-
-export type ConfirmationListRow = 
-  | { type: 'header'; id: string; grupo: Item['grupo']; count: number; allConfirmed: boolean; isExpanded: boolean }
-  | { type: 'item'; id: string; item: Item };
 
 interface UseConfirmationLogicResult {
   shoppingList: Item[];
@@ -48,7 +25,7 @@ interface UseConfirmationLogicResult {
   showSummaryModal: boolean;
   setShowSummaryModal: React.Dispatch<React.SetStateAction<boolean>>;
   showNotPurchasedModal: boolean;
-  setShowNotPurchasedModal: React.SetStateAction<boolean>;
+  setShowNotPurchasedModal: React.Dispatch<React.SetStateAction<boolean>>;
   summaryData: SummaryData | null;
   setSummaryData: React.Dispatch<React.SetStateAction<SummaryData | null>>;
   tempInput: string;
@@ -72,6 +49,7 @@ interface UseConfirmationLogicResult {
   isTempGroupModalVisible: boolean;
   setTempGroupModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
   pendingTempItemName: string;
+  setPendingTempItemName: React.Dispatch<React.SetStateAction<string>>;
   pendingTempItemQuantity: string;
   filteredTempSuggestions: { item: string; grupo: string }[];
   handleConfirmItem: (id: string) => void;
@@ -84,6 +62,7 @@ interface UseConfirmationLogicResult {
   handleFinishShopping: () => void;
   handleAddNewTempItem: () => void;
   finalizeAddNewTempItem: (grupo: Item['grupo']) => void;
+  setPendingTempItemQuantity: React.Dispatch<React.SetStateAction<string>>;
   handleDeleteTempItem: (id: string) => void;
   handleCancelShopping: () => void;
   handleSaveQuickList: () => Promise<boolean>;
@@ -201,23 +180,23 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
     setTimeout(() => {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.spring);
       setShoppingList(prev =>
-        prev.map(i => i.id === id ? { ...i, status: 'confirmed', isConfirmed: true, isConfirming: false } : i)
+        prev.map((i): Item => i.id === id ? { ...i, status: 'confirmed', isConfirmed: true, isConfirming: false } : i)
       );
       setTempItems(prev =>
-        prev.map(i => i.id === id ? { ...i, status: 'confirmed', isConfirmed: true, isConfirming: false } : i)
+        prev.map((i): Item => i.id === id ? { ...i, status: 'confirmed', isConfirmed: true, isConfirming: false } : i)
       );
     }, 600);
   };
 
   const handleCancelConfirm = (id: string) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setShoppingList(prev => prev.map(i => i.id === id ? { ...i, status: 'pending', isConfirmed: false, isConfirming: false } : i));
-    setTempItems(prev => prev.map(i => i.id === id ? { ...i, status: 'pending', isConfirmed: false, isConfirming: false } : i));
+    setShoppingList(prev => prev.map((i): Item => i.id === id ? { ...i, status: 'pending', isConfirmed: false, isConfirming: false } : i));
+    setTempItems(prev => prev.map((i): Item => i.id === id ? { ...i, status: 'pending', isConfirmed: false, isConfirming: false } : i));
   };
 
   const handleMoveToNotPurchased = (item: Item) => {
-    setShoppingList(prev => prev.map(i => i.id === item.id ? { ...i, status: 'not_purchased' } : i));
-    setTempItems(prev => prev.map(i => i.id === item.id ? { ...i, status: 'not_purchased' } : i));
+    setShoppingList(prev => prev.map((i): Item => i.id === item.id ? { ...i, status: 'not_purchased' } : i));
+    setTempItems(prev => prev.map((i): Item => i.id === item.id ? { ...i, status: 'not_purchased' } : i));
   };
 
   const handleMoveBack = (item: Item) => {
@@ -308,7 +287,7 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
 
       const itemsToSave = [...shoppingList, ...tempItems] // Inclui itens temporários na lista a ser salva
         .filter(item => item.status === 'confirmed')
-        .map(i => ({ ...i, status: 'pending', isConfirmed: false, isConfirming: false }));
+        .map((i): Item => ({ ...i, status: 'pending', isConfirmed: false, isConfirming: false }));
       savedLists.push({ name: saveName.trim(), items: itemsToSave });
 
       await storageService.savePurchases(user, savedLists);
@@ -399,7 +378,7 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
                   id: Date.now().toString(),
                   date: new Date().toLocaleDateString('pt-BR'),
                   timestamp: Date.now(),
-                  items: summaryData.notPurchasedItems.map(i => ({ ...i, status: 'pending', isConfirmed: false, isTemp: false })),
+                  items: summaryData.notPurchasedItems.map((i): Item => ({ ...i, status: 'pending', isConfirmed: false, isTemp: false })),
                 };
 
                 quickLists = [newList, ...quickLists];
@@ -439,7 +418,7 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
       if (matchedGroup) {
         const grupo = matchedGroup[0] as Item['grupo'];
         if (isUpdate) {
-          const update = (list: Item[]) => list.map(i => 
+          const update = (list: Item[]): Item[] => list.map((i): Item => 
             i.name.toLowerCase() === lowerInput 
             ? { ...i, quantidade: formatDecimal(tempQuantidade), grupo, status: 'pending', isConfirmed: false, isConfirming: false } 
             : i
@@ -488,7 +467,7 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
     const existingItem = [...shoppingList, ...tempItems].find(i => i.name.toLowerCase() === lowerName);
 
     if (existingItem) {
-      const update = (list: Item[]) => list.map(i => 
+      const update = (list: Item[]): Item[] => list.map((i): Item => 
         i.name.toLowerCase() === lowerName 
         ? { ...i, quantidade: formatDecimal(pendingTempItemQuantity), grupo, status: 'pending', isConfirmed: false, isConfirming: false } 
         : i
@@ -587,6 +566,7 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
     tempItems,
     pendingTempItemName,
     pendingTempItemQuantity,
+    setPendingTempItemQuantity,
     filteredTempSuggestions,
     handleMoveBack,
     openEditModal,
@@ -595,6 +575,7 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
     handleFinishShopping,
     handleAddNewTempItem,
     finalizeAddNewTempItem,
+    setPendingTempItemName,
     handleDeleteTempItem,
     handleCancelShopping,
     handleSaveQuickList,

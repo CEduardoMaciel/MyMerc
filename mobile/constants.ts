@@ -6,7 +6,25 @@ export interface Item {
   quantidade: string;
   grupo: 'Alimentício' | 'Higiene' | 'Frios' | 'Frutas' | 'Padaria' | 'Bebidas' | 'PetShop' | 'Utilidades' | 'Escolar' | 'Outros';
   isTemp?: boolean;
+  status?: 'pending' | 'confirmed' | 'not_purchased';
+  isConfirming?: boolean;
+  isConfirmed?: boolean;
 }
+
+export interface SummaryData {
+  totalItems: number;
+  confirmedItems: number;
+  notPurchasedItemsCount: number;
+  remainingItems: number;
+  notPurchasedItems: Item[];
+  allItemsList: Item[];
+  confirmedItemsList: Item[];
+  remainingItemsList: Item[];
+}
+
+export type ConfirmationListRow = 
+  | { type: 'header'; id: string; grupo: Item['grupo']; count: number; allConfirmed: boolean; isExpanded: boolean }
+  | { type: 'item'; id: string; item: Item };
 
 export const groupIcons: Record<Item['grupo'], keyof typeof MaterialIcons.glyphMap> = {
   Alimentício: 'restaurant',
