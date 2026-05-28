@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { Logo } from './logo';
+import { AppTheme } from '../constants/constants';
 
 interface ConfirmationLoadingProps {
-  theme: any;
+  theme: AppTheme;
+  message?: string;
 }
 
-export const ConfirmationLoading = ({ theme }: ConfirmationLoadingProps) => (
+export const ConfirmationLoading = ({ theme, message }: ConfirmationLoadingProps) => (
   <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background }}>
     <View style={{ marginBottom: 20 }}>
       <Logo />
@@ -19,7 +21,7 @@ export const ConfirmationLoading = ({ theme }: ConfirmationLoadingProps) => (
       fontSize: 16,
       textTransform: 'uppercase'
     }}>
-      Organizando Carrinho...
+      {message || 'Organizando Carrinho...'}
     </Text>
   </View>
 );

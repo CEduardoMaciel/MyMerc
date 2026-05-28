@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Item } from '../constants/constants';
+import { Item, AppTheme } from '../constants/constants';
 import { formatDecimal } from '../app/utils';
 
 interface SummaryItemRowProps {
   item: Item;
-  theme: any;
+  theme: AppTheme;
 }
 
 export const SummaryItemRow = ({ item, theme }: SummaryItemRowProps) => (

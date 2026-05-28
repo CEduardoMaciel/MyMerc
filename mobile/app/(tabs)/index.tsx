@@ -1,11 +1,11 @@
-﻿﻿﻿﻿import React, { useState, useRef, useEffect } from 'react';
+﻿﻿﻿﻿﻿﻿import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, Alert, Modal } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Logo } from '@/components/logo';
 import SplashScreen from '../SplashScreen';
 import { formatDecimal } from '../utils';
-import { groupIcons } from '../../constants/constants';
+import { groupIcons, QuickList, Item } from '../../constants/constants';
 import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
 import { useShoppingList } from '../../useShoppingList';
 import { useSavedLists } from '../../useSavedLists';
@@ -22,12 +22,12 @@ import { useAppTheme } from '../../constants/ThemeContext';
 export default function HomeScreen() {
   const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>('none');
   const [isQuickListsModalVisible, setIsQuickListsModalVisible] = useState(false);
-  const quantidadeInputRef = useRef<TextInput>(null);
-  const [previewQuickList, setPreviewQuickList] = useState<{ id: string, date: string, items: any[] } | null>(null);
+  const quantidadeInputRef = useRef<TextInput>(null!);
+  const [previewQuickList, setPreviewQuickList] = useState<QuickList | null>(null);
   const [showQuickListPromptOnLogin, setShowQuickListPromptOnLogin] = useState(false); // Novo estado
   const router = useRouter();
   const initialCheckDone = useRef(false);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInput>(null!);
 
   const {
     isLoggedIn, isAuthLoading, userName, isUserContextLoaded,
@@ -43,7 +43,7 @@ export default function HomeScreen() {
     editingItem, setEditingItem, editQuantity, setEditQuantity,
     isEditModalVisible, setIsEditModalVisible,
     filteredSuggestions, handleAddItem, finalizeAddItem, handleDeleteItem,
-    openEditModal, handleSaveEdit, handleDeleteAll,
+    openEditModal, handleSaveEdit, handleDeleteAll, handleLoadQuickListItems,
     displayList, toggleGroup, totalItems, setExpandedGroups
   } = useShoppingList({ items, setItems, inputRef, quantidadeInputRef, sortBy });
 
@@ -115,7 +115,7 @@ export default function HomeScreen() {
     return <SplashScreen onFinish={handleLoginSuccessAndPromptCheck} />; // Usa o novo handler
   }
 
-  const getExpirationInfo = (ql: any) => {
+  const getExpirationInfo = (ql: QuickList) => {
     if (!ql.timestamp) return null;
     const daysElapsed = Math.floor((Date.now() - ql.timestamp) / (1000 * 60 * 60 * 24));
     const daysRemaining = settings.expirationDays - daysElapsed;
@@ -126,12 +126,10 @@ export default function HomeScreen() {
     };
   };
 
-  const handleQuickListLoad = (item: any) => {
-    const loadQuickList = () => {
-      const uniqueItems = item.items.filter((val: any, index: number, self: any[]) =>
-        index === self.findIndex((t) => t.name.toLowerCase() === val.name.toLowerCase())
-      );
-      setItems(uniqueItems);
+  const handleQuickListLoad = (item: QuickList) => {
+    const confirmLoad = () => {
+      // A lógica de processamento de itens agora fica no hook useShoppingList
+      handleLoadQuickListItems(item.items);
       setExpandedGroups({});
       handleDeleteQuickList(item.id);
       setIsQuickListsModalVisible(false);
@@ -141,10 +139,10 @@ export default function HomeScreen() {
     if (items.length > 0) {
       Alert.alert('Substituir Lista?', 'Sua lista atual já possui itens.', [
         { text: 'Cancelar', style: 'cancel' },
-        { text: 'Substituir Tudo', style: 'destructive', onPress: loadQuickList }
+        { text: 'Substituir Tudo', style: 'destructive', onPress: confirmLoad }
       ]);
     } else {
-      loadQuickList();
+      confirmLoad();
     }
   };
 
@@ -346,82 +344,15 @@ export default function HomeScreen() {
         }}
       />
 
-      <Modal visible={isQuickListsModalVisible} transparent animationType="slide">
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' }}>
-          <View style={{ backgroundColor: theme.modalBg, padding: 20, borderRadius: 20, width: '90%', maxHeight: '80%' }}>
-            <Text style={[styles.title, { color: theme.orange, fontSize: 22 }]}>Listagens Rápidas</Text>
-            <Text style={{ marginBottom: 15, color: theme.subtitle }}>Itens não comprados em sessões anteriores.</Text>
-            
-            <FlatList
-              data={quickLists}
-              keyExtractor={item => item.id}
-              renderItem={({ item }) => {
-                const exp = getExpirationInfo(item);
-                return (
-                <View style={{ padding: 15, borderBottomWidth: 1, borderBottomColor: theme.cardBorder, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                  <View style={{ flex: 1 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <Text style={{ fontWeight: 'bold', fontSize: 16, color: theme.text }}>{item.date}</Text>
-                      {exp && (
-                        <View style={{ backgroundColor: exp.isExpired ? theme.expiredBg : theme.notExpiredBg, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
-                          <Text style={{ fontSize: 10, color: exp.isExpired ? theme.expiredText : theme.notExpiredText, fontWeight: 'bold' }}>{exp.text}</Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text style={{ color: theme.subtitle, fontSize: 12 }}>{item.items.length} produtos pendentes</Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <TouchableOpacity onPress={() => setPreviewQuickList(item)} style={{ padding: 5 }}>
-                      <MaterialIcons name="visibility" size={28} color={theme.buttonBlue} />
-                    </TouchableOpacity>
-                    <TouchableOpacity style={{ padding: 5 }} onPress={() => { // @ts-ignore
-                      const loadQuickList = () => {
-                        // Garante a unicidade dos itens (por nome, ignorando case)
-                        const uniqueItems = item.items.filter((val, index, self) =>
-                          index === self.findIndex((t) => t.name.toLowerCase() === val.name.toLowerCase())
-                        );
-
-                        setItems(uniqueItems);
-                        setExpandedGroups({}); // Reseta expansão
-                        handleDeleteQuickList(item.id);
-                        setIsQuickListsModalVisible(false);
-                        Alert.alert('Sucesso', 'A lista foi substituída pelos itens da listagem rápida.');
-                      };
-
-                      if (items.length > 0) {
-                        Alert.alert(
-                          'Substituir Lista?',
-                          'Sua lista atual já possui itens. Deseja apagar tudo e carregar os itens desta listagem rápida?',
-                          [
-                            { text: 'Cancelar', style: 'cancel' },
-                            { text: 'Substituir Tudo', style: 'destructive', onPress: loadQuickList }
-                          ]
-                        );
-                      } else {
-                        loadQuickList();
-                      }
-                    }}>
-                      <MaterialIcons name="add-task" size={28} color={theme.accent} />
-                    </TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleDeleteQuickList(item.id)} style={{ padding: 5 }}>
-                      <MaterialIcons name="delete-outline" size={28} color={theme.cancelBtn} />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-                );
-              }}
-              ListEmptyComponent={<Text style={{ textAlign: 'center', padding: 20, color: theme.subtitle }}>Nenhuma listagem rápida disponível.</Text>}
-            />
-            
-            <TouchableOpacity
-              style={[styles.addBtn, { marginTop: 15, backgroundColor: theme.cancelBtn, width: '100%' }]}
-              onPress={() => setIsQuickListsModalVisible(false)}
-            >
-              <Text style={styles.addBtnText}>Cancelar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <QuickListsModal 
+        visible={isQuickListsModalVisible}
+        quickLists={quickLists}
+        onClose={() => setIsQuickListsModalVisible(false)}
+        onPreview={setPreviewQuickList}
+        onLoad={handleQuickListLoad}
+        onDelete={handleDeleteQuickList}
+        getExpirationInfo={getExpirationInfo}
+      />
 
       <PreviewSavedListModal
         visible={!!previewQuickList}

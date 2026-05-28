@@ -41,7 +41,7 @@ export const PreviewSavedListModal: React.FC<PreviewSavedListModalProps> = ({
             data={previewData.items}
             keyExtractor={item => item.id}
             style={{ width: '100%', marginBottom: 15 }}
-            renderItem={({ item }) => ( // @ts-ignore
+            renderItem={({ item }) => (
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: theme.border }}>
                 <Text style={{ color: theme.text, fontSize: 14, flex: 1 }}>{item.name}</Text>
                 <Text style={{ color: theme.text, fontSize: 14, fontWeight: 'bold' }}>{formatDecimal(item.quantidade)}</Text>

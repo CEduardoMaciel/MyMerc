@@ -22,6 +22,41 @@ export interface SummaryData {
   remainingItemsList: Item[];
 }
 
+export interface QuickList {
+  id: string;
+  date: string;
+  timestamp: number;
+  items: Item[];
+}
+
+export interface AppTheme {
+  background: string;
+  title: string;
+  text: string;
+  subtitle: string;
+  accent: string;
+  logo: string;
+  inputBg: string;
+  inputBorder: string;
+  card: string;
+  cardBorder: string;
+  headerBg: string;
+  headerBorder: string;
+  road: string;
+  surface: string;
+  cancelBtn: string;
+  orange: string;
+  buttonBlue: string;
+  expiredBg: string;
+  expiredText: string;
+  notExpiredBg: string;
+  notExpiredText: string;
+  cardBg: string;
+  border: string;
+  secondaryText: string;
+  addBtnText: string;
+}
+
 export type ConfirmationListRow = 
   | { type: 'header'; id: string; grupo: Item['grupo']; count: number; allConfirmed: boolean; isExpanded: boolean }
   | { type: 'item'; id: string; item: Item };

@@ -1,13 +1,14 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { AppTheme, QuickList } from '../constants/constants';
 
 interface QuickListItemRowProps {
-  item: any;
-  theme: any;
-  exp: any;
-  onPreview: (item: any) => void;
-  onLoad: (item: any) => void;
+  item: QuickList;
+  theme: AppTheme;
+  exp: { text: string; isExpired: boolean } | null;
+  onPreview: (item: QuickList) => void;
+  onLoad: (item: QuickList) => void;
   onDelete: (id: string) => void;
 }
 

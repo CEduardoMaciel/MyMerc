@@ -14,7 +14,7 @@ interface UseConfirmationLogicProps {
 interface UseConfirmationLogicResult {
   shoppingList: Item[];
   setShoppingList: React.Dispatch<React.SetStateAction<Item[]>>;
-  loading: boolean;
+  loading: boolean | string;
   editingItem: Item | null;
   setEditingItem: React.Dispatch<React.SetStateAction<Item | null>>;
   newQuantity: string;
@@ -65,12 +65,13 @@ interface UseConfirmationLogicResult {
   handleDeleteTempItem: (id: string) => void;
   handleCancelShopping: () => void;
   handleSaveQuickList: () => Promise<boolean>;
+  handleResetAndGoHome: () => Promise<void>;
   normalizeString: (str: string) => string;
 }
 
 export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicProps): UseConfirmationLogicResult => {
   const [shoppingList, setShoppingList] = useState<Item[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState<boolean | string>(true);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [newQuantity, setNewQuantity] = useState('');
   const [tempItems, setTempItems] = useState<Item[]>([]);
@@ -118,8 +119,9 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
   const {
     showSummaryModal, setShowSummaryModal, summaryData, setSummaryData,
     isSaveModalVisible, setIsSaveModalVisible, saveName, setSaveName,
-    handleFinishShopping, handleSavePurchase, handleSaveQuickList, handleCancelShopping
-  } = useConfirmationPurchaseFlow(shoppingList, tempItems, originalList, router);
+    handleFinishShopping, handleSavePurchase, handleSaveQuickList, handleCancelShopping,
+    handleRestart: handleResetAndGoHome
+  } = useConfirmationPurchaseFlow(shoppingList, tempItems, originalList, router, setLoading);
 
   const sortedNotPurchasedItems = useMemo(() => {
     const allItems = [...shoppingList, ...tempItems];
@@ -243,6 +245,7 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
     handleDeleteTempItem,
     handleCancelShopping,
     handleSaveQuickList,
+    handleResetAndGoHome,
     normalizeString,
   };
 };

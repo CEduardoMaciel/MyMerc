@@ -34,7 +34,7 @@ export const SaveListModal: React.FC<SaveListModalProps> = ({
             style={[styles.input, { width: '100%' }]}
             value={saveName}
             onChangeText={setSaveName}
-            placeholder="Ex: Lista 1" // @ts-ignore
+            placeholder="Ex: Lista 1"
             placeholderTextColor={theme.subtitle}
             autoFocus
           />

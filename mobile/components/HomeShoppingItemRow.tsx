@@ -2,11 +2,11 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { formatDecimal } from '../app/utils';
-import { Item } from '../constants/constants';
+import { Item, AppTheme } from '../constants/constants';
 
 interface HomeShoppingItemRowProps {
   item: Item;
-  theme: any;
+  theme: AppTheme;
   styles: any;
   onEdit: (item: Item) => void;
   onDelete: (item: Item) => void;

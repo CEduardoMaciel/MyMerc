@@ -1,9 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Animated, TouchableOpacity, Dimensions, TextInput, Alert, KeyboardAvoidingView, Platform, FlatList } from 'react-native';
+import { View, Text, Animated, TouchableOpacity, Dimensions, TextInput, KeyboardAvoidingView, Platform, FlatList } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
-import * as SecureStore from 'expo-secure-store';
-import { AUTH_KEY, USER_CRED_KEY } from './utils';
+
 import { useSplashAnimations } from '../useSplashAnimations';
 import { useProfileManager } from '../useProfileManager';
 import { useAppTheme } from '../constants/ThemeContext';
@@ -15,7 +14,7 @@ const { height, width } = Dimensions.get('window');
 export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
   const router = useRouter();
   const theme = useAppTheme();
-  const userInputRef = useRef<TextInput>(null);
+  const userInputRef = useRef<TextInput>(null!);
   const {
     cartScale, cartMove, cartShake, roadOpacity, logoOpacity, logoScale, logoTranslateY,
     handAnimY, handOpacity, productAnimY, productOpacity,
@@ -25,20 +24,16 @@ export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
 
   const { 
     profiles, username, setUsername, isCreatingProfile, setIsCreatingProfile, 
-    handleCreateProfile, handleDeleteProfile 
+    handleCreateProfile, handleDeleteProfile, handleSelectProfile: selectProfile 
   } = useProfileManager();
 
   useEffect(() => { startEntranceSequence(); }, []);
 
   const handleSelectProfile = async (selectedUser: string) => {
-    try {
-      await SecureStore.setItemAsync(USER_CRED_KEY, JSON.stringify({ u: selectedUser }));
-      startExitSequence(async () => {
-        await SecureStore.setItemAsync(AUTH_KEY, 'true');
-        onFinish();
-      });
-    } catch (error) {
-      Alert.alert('Erro', 'Falha ao selecionar perfil');
+    // Delega a lógica de persistência e autenticação para o hook
+    const success = await selectProfile(selectedUser);
+    if (success) {
+      startExitSequence(onFinish);
     }
   };
   

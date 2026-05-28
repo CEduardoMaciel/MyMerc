@@ -2,10 +2,11 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { localStyles } from '../app/SplashScreen.styles';
+import { AppTheme } from '../constants/constants';
 
 interface ProfileItemRowProps {
   item: string;
-  theme: any;
+  theme: AppTheme;
   onSelect: (user: string) => void;
   onDelete: (user: string) => void;
 }

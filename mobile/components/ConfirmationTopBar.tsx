@@ -2,9 +2,10 @@ import React from 'react';
 import { View, TouchableOpacity, Text } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Logo } from './logo';
+import { AppTheme } from '../constants/constants';
 
 interface ConfirmationTopBarProps {
-  theme: any;
+  theme: AppTheme;
   notPurchasedCount: number;
   onShowNotPurchased: () => void;
 }

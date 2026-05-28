@@ -4,15 +4,16 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { createStyles } from '../../app/(tabs)/style';
 import { QuickListItemRow } from '../QuickListItemRow';
+import { QuickList } from '../../constants/constants';
 
 interface QuickListsModalProps {
   visible: boolean;
-  quickLists: any[];
+  quickLists: QuickList[];
   onClose: () => void;
-  onPreview: (item: any) => void;
-  onLoad: (item: any) => void;
+  onPreview: (item: QuickList) => void;
+  onLoad: (item: QuickList) => void;
   onDelete: (id: string) => void;
-  getExpirationInfo: (item: any) => any;
+  getExpirationInfo: (item: QuickList) => { text: string; isExpired: boolean } | null;
 }
 
 export const QuickListsModal = ({ 

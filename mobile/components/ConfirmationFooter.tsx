@@ -1,8 +1,9 @@
 import React from 'react';
 import { View, TouchableOpacity, Text } from 'react-native';
+import { AppTheme } from '../constants/constants';
 
 interface ConfirmationFooterProps {
-  theme: any;
+  theme: AppTheme;
   styles: any;
   onCancel: () => void;
   onFinish: () => void;

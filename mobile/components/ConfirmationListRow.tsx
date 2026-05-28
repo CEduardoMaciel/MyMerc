@@ -3,12 +3,12 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ConfirmationOverlay } from './ConfirmationOverlay';
 import { ActionButton } from './ActionButton';
-import { groupIcons, Item, ConfirmationListRow as RowType } from '../constants/constants';
+import { groupIcons, Item, ConfirmationListRow as RowType, AppTheme } from '../constants/constants';
 import { formatDecimal } from '../app/utils';
 
 interface Props {
   row: RowType;
-  theme: any;
+  theme: AppTheme;
   styles: any;
   isDark: boolean;
   onToggleGroup: (grupo: string) => void;

@@ -1,8 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, FlatList, TouchableOpacity, Platform, UIManager, KeyboardAvoidingView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
-import { MaterialIcons } from '@expo/vector-icons';
 import { useKeepAwake } from 'expo-keep-awake';
 import { createStyles } from './(tabs)/style';
 import { Logo } from '../components/logo';
@@ -89,10 +87,11 @@ export default function ConfirmacaoScreen() {
     handleCancelShopping,
     handleSaveQuickList,
     normalizeString,
+    handleResetAndGoHome,
   } = useConfirmationLogic({ sortBy, router });
 
   if (loading) {
-    return <ConfirmationLoading theme={theme} />;
+    return <ConfirmationLoading theme={theme} message={typeof loading === 'string' ? loading : undefined} />;
   }
 
   const anyExpanded = Object.values(expandedGroups).some(v => v);
@@ -171,15 +170,7 @@ export default function ConfirmacaoScreen() {
         summary={summaryData}
         onClose={() => setShowSummaryModal(false)}
         onSaveQuickList={handleSaveQuickList}
-        onGoHome={async () => { 
-          const creds = await SecureStore.getItemAsync(USER_CRED_KEY);
-          const user = creds ? JSON.parse(creds).u : 'admin';
-          const activeKey = getActiveListKey(user);
-          await SecureStore.deleteItemAsync(activeKey); 
-          setItems([]); // Limpa o estado global para que a tela inicial abra sem itens
-          setShowSummaryModal(false); 
-          router.replace('/'); 
-        }}
+        onGoHome={handleResetAndGoHome}
       />
 
       <NotPurchasedModal

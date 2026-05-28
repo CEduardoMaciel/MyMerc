@@ -1,11 +1,11 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Item } from '../constants/constants';
+import { Item, AppTheme } from '../constants/constants';
 
 interface SavedListItemRowProps {
   item: { name: string; items: Item[] };
-  theme: any;
+  theme: AppTheme;
   onOpenPreview: (list: { name: string; items: Item[] }) => void;
   onDeleteList: (listName: string) => void;
 }

@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
+import { AppTheme } from '../constants/constants';
 
 interface ConfirmationListHeaderProps {
-  theme: any;
+  theme: AppTheme;
   styles: any;
   totalActiveItems: number;
   anyExpanded: boolean;

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Alert } from 'react-native';
+import { useState, useCallback } from 'react';
+import { Alert, LayoutAnimation } from 'react-native';
 import { storageService } from '../services/storageService';
 import { Item, SummaryData } from '../constants/constants';
 import { useAuthAndDataLoading } from './useAuthAndDataLoading';
@@ -8,13 +8,14 @@ export const useConfirmationPurchaseFlow = (
   shoppingList: Item[],
   tempItems: Item[],
   originalList: Item[],
-  router: any
+  router: any,
+  setLoading: (val: boolean | string) => void
 ) => {
   const [showSummaryModal, setShowSummaryModal] = useState(false);
   const [summaryData, setSummaryData] = useState<SummaryData | null>(null);
   const [isSaveModalVisible, setIsSaveModalVisible] = useState(false);
   const [saveName, setSaveName] = useState('');
-  const { setQuickLists } = useAuthAndDataLoading();
+  const { setQuickLists, setItems } = useAuthAndDataLoading();
 
   const handleFinishShopping = () => {
     const allItems = [...shoppingList, ...tempItems];
@@ -124,11 +125,44 @@ export const useConfirmationPurchaseFlow = (
     }
   };
 
+  const handleRestart = useCallback(async (): Promise<void> => {
+    console.log("[DEBUG] Botão Reiniciar clicado no Hook");
+    try {
+      // 1. Ativa o estado de carregamento com a mensagem personalizada 'Reiniciando'
+      setLoading('Reiniciando');
+      
+      // Fecha o modal de resumo imediatamente
+      setShowSummaryModal(false);
+
+      // 2. Transição suave para esvaziar a lista visualmente
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setItems([]);
+
+      // 3. Aguarda o tempo do carregamento (semelhante ao load inicial de 800ms)
+      await new Promise(resolve => setTimeout(resolve, 1000));
+
+      // 3. Persistência assíncrona
+      const user = await storageService.getCurrentUser();
+      await storageService.saveActiveList(user, []);
+      
+      console.log("[DEBUG] Storage limpo com sucesso");
+      
+      // 4. Navegação para a Home
+      router.replace('/');
+    } catch (error) {
+      console.error("[DEBUG] Erro no handleRestart:", error);
+      setLoading(false);
+      setShowSummaryModal(false);
+      router.replace('/');
+    }
+  }, [router, setItems, setShowSummaryModal, setLoading]);
+
   return {
     showSummaryModal, setShowSummaryModal,
     summaryData, setSummaryData,
     isSaveModalVisible, setIsSaveModalVisible,
     saveName, setSaveName,
-    handleFinishShopping, handleSavePurchase, handleSaveQuickList, handleCancelShopping
+    handleFinishShopping, handleSavePurchase, handleSaveQuickList, handleCancelShopping,
+    handleRestart
   };
 };
