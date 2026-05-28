@@ -1,10 +1,10 @@
 import React from 'react';
 import { Modal, View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons'; // Assuming this path is correct
-import { formatDecimal } from '../../app/utils';
+import { MaterialIcons } from '@expo/vector-icons';
 import { Item } from '../../constants/constants'; 
 import { useAppTheme } from '../../constants/ThemeContext';
 import { createStyles } from '../../app/(tabs)/style';
+import { NotPurchasedItemRow } from '../NotPurchasedItemRow';
 
 interface NotPurchasedModalProps {
   visible: boolean;
@@ -38,20 +38,12 @@ export const NotPurchasedModal: React.FC<NotPurchasedModalProps> = ({
             keyExtractor={(item) => item.id}
             style={{ width: '100%' }}
             renderItem={({ item }) => (
-              <View style={[styles.itemContainer, { marginBottom: 10, opacity: 0.9, backgroundColor: theme.cardBg, borderColor: theme.cardBorder }]}>
-                <View style={styles.itemContent}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.itemText, { color: theme.text }]}>{item.name}</Text>
-                    <Text style={{ fontSize: 12, color: theme.subtitle }}>Qtd: {formatDecimal(item.quantidade)}</Text>
-                  </View>
-                  <TouchableOpacity
-                    onPress={() => onRestore(item)} // @ts-ignore
-                    style={{ backgroundColor: theme.accent, width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center' }}
-                  >
-                    <MaterialIcons name="settings-backup-restore" size={24} color="white" />
-                  </TouchableOpacity>
-                </View>
-              </View>
+              <NotPurchasedItemRow 
+                item={item} 
+                theme={theme} 
+                styles={styles} 
+                onRestore={onRestore} 
+              />
             )}
             ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 20, color: theme.subtitle }}>Nenhum item nesta lista.</Text>}
           />
