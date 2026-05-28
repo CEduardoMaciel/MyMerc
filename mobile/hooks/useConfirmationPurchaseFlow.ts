@@ -1,14 +1,17 @@
 import { useState, useCallback } from 'react';
 import { Alert, LayoutAnimation } from 'react-native';
 import { storageService } from '../services/storageService';
-import { Item, SummaryData } from '../constants/constants';
+import { Item, SummaryData, QuickList } from '../constants/constants';
+import { APP_STRINGS } from '../constants/strings';
 import { useAuthAndDataLoading } from './useAuthAndDataLoading';
+import { ExpoRouter } from './useConfirmationLogic';
+import { handleError } from '../constants/errorHandler';
 
 export const useConfirmationPurchaseFlow = (
   shoppingList: Item[],
   tempItems: Item[],
   originalList: Item[],
-  router: any,
+  router: ExpoRouter,
   setLoading: (val: boolean | string) => void
 ) => {
   const [showSummaryModal, setShowSummaryModal] = useState(false);
@@ -36,9 +39,9 @@ export const useConfirmationPurchaseFlow = (
       });
 
       if (confirmed.length > 0) {
-        Alert.alert('Salvar Itens?', 'Deseja salvar apenas os itens comprados?', [
-          { text: 'Não', onPress: () => setShowSummaryModal(true) },
-          { text: 'Sim, Salvar', onPress: () => setIsSaveModalVisible(true) }
+        Alert.alert(APP_STRINGS.confirmation.alerts.saveItemsTitle, APP_STRINGS.confirmation.alerts.saveItemsMsg, [
+          { text: APP_STRINGS.confirmation.buttons.no, onPress: () => setShowSummaryModal(true) },
+          { text: APP_STRINGS.confirmation.buttons.yesSave, onPress: () => setIsSaveModalVisible(true) }
         ]);
       } else {
         setShowSummaryModal(true);
@@ -46,27 +49,27 @@ export const useConfirmationPurchaseFlow = (
     };
 
     if (confirmed.length === 0) {
-      Alert.alert('Atenção', 'Nenhum item marcado como comprado. Finalizar?', [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Sim', onPress: onConfirmFinish },
+      Alert.alert(APP_STRINGS.confirmation.alerts.noItemsTitle, APP_STRINGS.confirmation.alerts.noItemsMsg, [
+        { text: APP_STRINGS.confirmation.buttons.cancel, style: 'cancel' },
+        { text: APP_STRINGS.confirmation.buttons.confirm, onPress: onConfirmFinish },
       ]);
       return;
     }
 
-    Alert.alert('Finalizar', 'Deseja realmente finalizar?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Finalizar', onPress: onConfirmFinish },
+    Alert.alert(APP_STRINGS.confirmation.alerts.finishTitle, APP_STRINGS.confirmation.alerts.finishMsg, [
+      { text: APP_STRINGS.confirmation.buttons.cancel, style: 'cancel' },
+      { text: APP_STRINGS.confirmation.alerts.finishTitle, onPress: onConfirmFinish },
     ]);
   };
 
   const handleSavePurchase = async () => {
-    if (!saveName.trim()) return Alert.alert('Erro', 'Dê um nome para esta compra');
+    if (!saveName.trim()) return Alert.alert(APP_STRINGS.confirmation.alerts.errorSaveTitle, APP_STRINGS.confirmation.alerts.errorEmptyName);
     try {
       const user = await storageService.getCurrentUser();
-      let savedLists = await storageService.getSavedPurchases(user);
-      if (savedLists.some((p: any) => p.name.toLowerCase() === saveName.trim().toLowerCase())) return Alert.alert('Erro', 'Nome já existe');
+      let savedLists: { name: string; items: Item[]; }[] = await storageService.getSavedPurchases(user);
+      if (savedLists.some((p) => p.name.toLowerCase() === saveName.trim().toLowerCase())) return Alert.alert(APP_STRINGS.confirmation.alerts.errorSaveTitle, APP_STRINGS.confirmation.alerts.errorNameExists);
       if (savedLists.length >= 5) {
-        Alert.alert('Limite atingido', 'Máximo de 5 compras salvas.');
+        Alert.alert(APP_STRINGS.confirmation.alerts.limitReached, APP_STRINGS.confirmation.alerts.limitSavedPurchases);
         setIsSaveModalVisible(false);
         setShowSummaryModal(true);
         return;
@@ -76,32 +79,32 @@ export const useConfirmationPurchaseFlow = (
       await storageService.savePurchases(user, savedLists);
       setIsSaveModalVisible(false);
       setShowSummaryModal(true);
-    } catch {
-      Alert.alert('Erro', 'Não foi possível salvar');
+    } catch (error) {
+      handleError(error, 'handleSavePurchase', APP_STRINGS.confirmation.alerts.errorSavePurchase);
     }
   };
 
   const handleSaveQuickList = async (): Promise<boolean> => {
     if (!summaryData || summaryData.notPurchasedItems.length === 0) return false;
     return new Promise((resolve) => {
-      Alert.alert('Gerar Listagem Rápida', 'Deseja criar uma listagem rápida com os itens que não foram encontrados?', [
-        { text: 'Não', onPress: () => resolve(false), style: 'cancel' },
-        { text: 'Sim, Gerar', onPress: async () => {
+      Alert.alert(APP_STRINGS.confirmation.alerts.quickListTitle, APP_STRINGS.confirmation.alerts.quickListMsg, [
+        { text: APP_STRINGS.confirmation.buttons.no, onPress: () => resolve(false), style: 'cancel' },
+        { text: APP_STRINGS.confirmation.buttons.yesGenerate, onPress: async () => {
           try {
             const user = await storageService.getCurrentUser();
             let quickLists = await storageService.getQuickLists(user);
             if (quickLists.length >= 3) {
-              Alert.alert('Limite atingido', 'Máximo de 3 listagens rápidas.');
+              Alert.alert(APP_STRINGS.confirmation.alerts.limitReached, APP_STRINGS.confirmation.alerts.limitQuickLists);
               return resolve(false);
             }
-            const newList: any = { id: Date.now().toString(), date: new Date().toLocaleDateString('pt-BR'), timestamp: Date.now(), items: summaryData.notPurchasedItems.map((i): Item => ({ ...i, status: 'pending', isConfirmed: false, isTemp: false })) };
+            const newList: QuickList = { id: Date.now().toString(), date: new Date().toLocaleDateString('pt-BR'), timestamp: Date.now(), items: summaryData.notPurchasedItems.map((i): Item => ({ ...i, status: 'pending', isConfirmed: false, isTemp: false })) };
             quickLists = [newList, ...quickLists];
             await storageService.saveQuickLists(user, quickLists);
             setQuickLists(quickLists);
-            Alert.alert('Sucesso', 'Listagem rápida gerada!');
+            Alert.alert(APP_STRINGS.errors.title, APP_STRINGS.confirmation.alerts.quickListSuccess);
             resolve(true);
-          } catch {
-            Alert.alert('Erro', 'Falha ao gerar listagem');
+          } catch (error) {
+            handleError(error, 'handleSaveQuickList', APP_STRINGS.confirmation.alerts.quickListError);
             resolve(false);
           }
         }}
@@ -116,9 +119,9 @@ export const useConfirmationPurchaseFlow = (
     }) || tempItems.length > 0;
 
     if (hasChanges) {
-      Alert.alert('Cancelar Operação', 'Alterações serão perdidas. Deseja continuar?', [
-        { text: 'Voltar', style: 'cancel' },
-        { text: 'Confirmar e Sair', style: 'destructive', onPress: () => router.back() }
+      Alert.alert(APP_STRINGS.confirmation.alerts.cancelTitle, APP_STRINGS.confirmation.alerts.cancelMsg, [
+        { text: APP_STRINGS.confirmation.buttons.cancel, style: 'cancel' },
+        { text: APP_STRINGS.confirmation.buttons.confirm, style: 'destructive', onPress: () => router.back() }
       ]);
     } else {
       router.back();
@@ -129,7 +132,7 @@ export const useConfirmationPurchaseFlow = (
     console.log("[DEBUG] Botão Reiniciar clicado no Hook");
     try {
       // 1. Ativa o estado de carregamento com a mensagem personalizada 'Reiniciando'
-      setLoading('Reiniciando');
+      setLoading(APP_STRINGS.confirmation.restarting);
       
       // Fecha o modal de resumo imediatamente
       setShowSummaryModal(false);
@@ -150,7 +153,7 @@ export const useConfirmationPurchaseFlow = (
       // 4. Navegação para a Home
       router.replace('/');
     } catch (error) {
-      console.error("[DEBUG] Erro no handleRestart:", error);
+      handleError(error, 'handleRestart', APP_STRINGS.errors.persistence);
       setLoading(false);
       setShowSummaryModal(false);
       router.replace('/');

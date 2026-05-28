@@ -3,19 +3,22 @@ import { View, Text, FlatList, TouchableOpacity, Platform, UIManager, KeyboardAv
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { createStyles } from './(tabs)/style';
-import { Logo } from '../components/logo';
 import { USER_CRED_KEY, getActiveListKey } from './utils';
-import { SummaryModal } from '../components/modals/SummaryModal';
-import { NotPurchasedModal } from '../components/modals/NotPurchasedModal'; 
-import { GroupSelectionModal } from '../components/modals/GroupSelectionModal';
-import { EditQuantityModal, SavePurchaseModal, ExtraItemModal } from '../components/modals/CheckoutModals';
-import { ConfirmationListRow } from '../components/ConfirmationListRow';
-import { ConfirmationLoading } from '../components/ConfirmationLoading';
-import { ConfirmationTopBar } from '../components/ConfirmationTopBar';
-import { ConfirmationListHeader } from '../components/ConfirmationListHeader';
-import { ConfirmationFooter } from '../components/ConfirmationFooter';
-import { useConfirmationLogic } from '../hooks/useConfirmationLogic';
-import { useAuthAndDataLoading } from '../hooks/useAuthAndDataLoading';
+import { 
+  Logo,
+  SummaryModal, 
+  NotPurchasedModal, 
+  GroupSelectionModal, 
+  EditQuantityModal, 
+  SavePurchaseModal, 
+  ExtraItemModal, 
+  ConfirmationListRow, 
+  ConfirmationLoading, 
+  ConfirmationTopBar, 
+  ConfirmationListHeader, 
+  ConfirmationFooter 
+} from '../components';
+import { useConfirmationLogic, useAuthAndDataLoading } from '../hooks';
 import { useAppTheme } from '../constants/ThemeContext';
 
 // Habilita animações de layout no Android

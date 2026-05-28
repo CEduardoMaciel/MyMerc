@@ -1,0 +1,18 @@
+# Skill: Regras de Tratamento de Erros
+
+**Objetivo:** Padronizar a captura, log e exibição de falhas, garantindo que o usuário nunca fique sem feedback e que o desenvolvedor tenha rastreabilidade.
+
+### Regras:
+- Nunca deixar blocos `catch` vazios.
+- Usar o utilitário `handleError` para processar falhas inesperadas.
+- Logs de erro devem conter o contexto (nome da função/fluxo) para facilitar o debug.
+- Erros de persistência (SecureStore) ou lógica de negócio crítica devem ser exibidos via `Alert`.
+
+### Padrão de Uso:
+```typescript
+try {
+  await service.action();
+} catch (error) {
+  handleError(error, 'NomeDoFluxo', APP_STRINGS.errors.persistence);
+}
+```

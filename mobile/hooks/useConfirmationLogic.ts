@@ -1,14 +1,18 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { Router } from 'expo-router';
 import { storageService } from '../services/storageService';
 import { normalizeString } from '../app/utils';
-import { Item, SummaryData, ConfirmationListRow } from '../constants/constants'; 
 import { useConfirmationItemActions } from './useConfirmationItemActions';
 import { useConfirmationTempItems } from './useConfirmationTempItems';
 import { useConfirmationPurchaseFlow } from './useConfirmationPurchaseFlow';
+import { Item, SummaryData, ConfirmationListRow } from '../constants/constants';
+
+// Define a type for the Expo Router instance
+export type ExpoRouter = Router;
 
 interface UseConfirmationLogicProps {
   sortBy: 'none' | 'alphabetical';
-  router: any; // Expo router instance
+  router: ExpoRouter; // Expo router instance
 }
 
 interface UseConfirmationLogicResult {

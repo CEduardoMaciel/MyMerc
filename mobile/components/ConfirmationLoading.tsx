@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, ActivityIndicator } from 'react-native';
 import { Logo } from './logo';
 import { AppTheme } from '../constants/constants';
+import { APP_STRINGS } from '../constants/strings';
 
 interface ConfirmationLoadingProps {
   theme: AppTheme;
@@ -21,7 +22,7 @@ export const ConfirmationLoading = ({ theme, message }: ConfirmationLoadingProps
       fontSize: 16,
       textTransform: 'uppercase'
     }}>
-      {message || 'Organizando Carrinho...'}
+      {message || APP_STRINGS.confirmation.loading}
     </Text>
   </View>
 );

@@ -4,10 +4,10 @@ import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 
 import { useSplashAnimations } from '../useSplashAnimations';
-import { useProfileManager } from '../useProfileManager';
 import { useAppTheme } from '../constants/ThemeContext';
 import { localStyles } from './SplashScreen.styles';
-import { ProfileItemRow } from '../components/ProfileItemRow';
+import { ProfileItemRow } from '../components';
+import { useProfileManager } from '../hooks';
 
 const { height, width } = Dimensions.get('window');
 
