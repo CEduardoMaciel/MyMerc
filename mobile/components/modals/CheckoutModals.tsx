@@ -1,8 +1,8 @@
 import React from 'react';
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { createStyles } from './app/(tabs)/style';
-import { Item } from './constants';
-import { useAppTheme } from './ThemeContext';
+import { createStyles } from '../../app/(tabs)/style';
+import { Item } from '../../constants/constants';
+import { useAppTheme } from '../../constants/ThemeContext';
 
 interface EditQuantityModalProps {
   visible: boolean;
@@ -17,36 +17,37 @@ export const EditQuantityModal = ({ visible, item, quantity, onClose, onSave, on
   const theme = useAppTheme();
   const styles = createStyles(theme);
   return (
-  <Modal visible={visible} transparent animationType="fade">
-    <View style={localStyles.modalOverlay}>
-      <View style={[localStyles.modalContent, { backgroundColor: theme.modalBg }]}>
-        <Text style={[styles.title, { fontSize: 24, fontWeight: '900', letterSpacing: -1 }]}>Editar Quantidade</Text>
-        <Text style={{ marginBottom: 10, color: theme.text }}>{item?.name}</Text>
-        <TextInput
-          style={[styles.input, { width: '100%', backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.text }]}
-          value={quantity}
-          onChangeText={onChangeQuantity}
-          keyboardType="numeric"
-          autoFocus
-        />
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 15 }}>
-          <TouchableOpacity 
-            style={[styles.addBtn, { flex: 1, backgroundColor: theme.cancelBtn }]} 
-            onPress={onClose}
-          >
-            <Text style={styles.addBtnText}>Cancelar</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }]} 
-            onPress={onSave}
-          >
-            <Text style={styles.addBtnText}>Salvar</Text>
-          </TouchableOpacity>
+    <Modal visible={visible} transparent animationType="fade">
+      <View style={localStyles.modalOverlay}>
+        <View style={[localStyles.modalContent, { backgroundColor: theme.modalBg }]}>
+          <Text style={[styles.title, { fontSize: 24, fontWeight: '900', letterSpacing: -1 }]}>Editar Quantidade</Text>
+          <Text style={{ marginBottom: 10, color: theme.text }}>{item?.name}</Text>
+          <TextInput
+            style={[styles.input, { width: '100%', backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.text }]}
+            value={quantity}
+            onChangeText={onChangeQuantity}
+            keyboardType="numeric"
+            autoFocus
+          />
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 15 }}>
+            <TouchableOpacity 
+              style={[styles.addBtn, { flex: 1, backgroundColor: theme.cancelBtn }]} 
+              onPress={onClose}
+            >
+              <Text style={styles.addBtnText}>Cancelar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }]} 
+              onPress={onSave}
+            >
+              <Text style={styles.addBtnText}>Salvar</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
-    </View>
-  </Modal>
-); };
+    </Modal>
+  );
+};
 
 interface SaveModalProps {
   visible: boolean;
@@ -61,39 +62,40 @@ export const SavePurchaseModal = ({ visible, name, onClose, onSave, onChangeName
   const styles = createStyles(theme);
   const isDark = theme.background !== '#fff';
   return (
-  <Modal visible={visible} transparent animationType="slide">
-    <View style={localStyles.modalOverlay}>
-      <View style={[localStyles.modalContent, { backgroundColor: theme.modalBg }]}>
-        <Text style={[styles.title, { fontSize: 22 }]}>Salvar Itens Comprados</Text>
-        <Text style={{ marginBottom: 15, textAlign: 'center', color: theme.subtitle }}>
-          Dê um nome para salvar apenas os itens que você marcou como comprados nesta lista.
-        </Text>
-        <TextInput
-          style={[styles.input, { width: '100%', backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.text }]}
-          value={name}
-          onChangeText={onChangeName}
-          placeholder="Ex: Lista 1"
-          placeholderTextColor={isDark ? '#858585' : '#999'}
-          autoFocus
-        />
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 15 }}>
-          <TouchableOpacity 
-            style={[styles.addBtn, { flex: 1, backgroundColor: theme.buttonBlue }]} 
-            onPress={onClose}
-          >
-            <Text style={styles.addBtnText}>Voltar</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }]} 
-            onPress={onSave}
-          >
-            <Text style={styles.addBtnText}>Gravar</Text>
-          </TouchableOpacity>
+    <Modal visible={visible} transparent animationType="slide">
+      <View style={localStyles.modalOverlay}>
+        <View style={[localStyles.modalContent, { backgroundColor: theme.modalBg }]}>
+          <Text style={[styles.title, { fontSize: 22 }]}>Salvar Itens Comprados</Text>
+          <Text style={{ marginBottom: 15, textAlign: 'center', color: theme.subtitle }}>
+            Dê um nome para salvar apenas os itens que você marcou como comprados nesta lista.
+          </Text>
+          <TextInput
+            style={[styles.input, { width: '100%', backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.text }]}
+            value={name}
+            onChangeText={onChangeName}
+            placeholder="Ex: Lista 1"
+            placeholderTextColor={isDark ? '#858585' : '#999'}
+            autoFocus
+          />
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 15 }}>
+            <TouchableOpacity 
+              style={[styles.addBtn, { flex: 1, backgroundColor: theme.buttonBlue }]} 
+              onPress={onClose}
+            >
+              <Text style={styles.addBtnText}>Voltar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }]} 
+              onPress={onSave}
+            >
+              <Text style={styles.addBtnText}>Gravar</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
-    </View>
-  </Modal>
-); };
+    </Modal>
+  );
+};
 
 interface ExtraItemModalProps {
   visible: boolean;

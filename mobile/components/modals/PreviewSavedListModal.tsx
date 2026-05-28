@@ -1,10 +1,10 @@
 import React from 'react';
 import { Modal, View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons'; // Assuming this path is correct
-import { createStyles } from './app/(tabs)/style';
-import { formatDecimal } from './app/utils';
-import { Item } from './constants'; // Importa a interface Item centralizada
-import { useAppTheme } from './ThemeContext';
+import { createStyles } from '../../app/(tabs)/style';
+import { formatDecimal } from '../../app/utils';
+import { Item } from '../../constants/constants'; 
+import { useAppTheme } from '../../constants/ThemeContext';
 
 interface PreviewSavedListModalProps {
   visible: boolean;

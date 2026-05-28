@@ -1,9 +1,9 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { ConfirmationOverlay } from '../ConfirmationOverlay';
-import { ActionButton } from '../ActionButton';
-import { groupIcons, Item, ConfirmationListRow as RowType } from '../constants';
+import { ConfirmationOverlay } from './ConfirmationOverlay';
+import { ActionButton } from './ActionButton';
+import { groupIcons, Item, ConfirmationListRow as RowType } from '../constants/constants';
 import { formatDecimal } from '../app/utils';
 
 interface Props {

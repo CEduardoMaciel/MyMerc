@@ -2,9 +2,9 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch, TextInput } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useAuthAndDataLoading } from '../../useAuthAndDataLoading';
+import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
 import { Logo } from '@/components/logo';
-import { useAppTheme } from '../../ThemeContext';
+import { useAppTheme } from '../../constants/ThemeContext';
 import { createStyles as createGlobalStyles } from './style'; // Renomeado para evitar conflito
 
 export default function ConfiguracaoScreen() {

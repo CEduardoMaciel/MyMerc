@@ -1,9 +1,9 @@
 import React from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons'; // Assuming this path is correct
-import { createStyles } from './app/(tabs)/style';
-import { groupIcons, Item } from './constants'; // Importa a interface Item e groupIcons centralizados
-import { useAppTheme } from './ThemeContext';
+import { createStyles } from '../../app/(tabs)/style';
+import { groupIcons, Item } from '../../constants/constants'; 
+import { useAppTheme } from '../../constants/ThemeContext';
 
 interface GroupSelectionModalProps {
   visible: boolean;

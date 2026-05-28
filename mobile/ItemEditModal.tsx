@@ -1,8 +1,8 @@
 import React from 'react';
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { createStyles } from './app/(tabs)/style';
-import { Item } from './constants'; // Importa a interface Item centralizada
-import { useAppTheme } from './ThemeContext';
+import { createStyles } from '../../app/(tabs)/style';
+import { Item } from '../../constants/constants'; 
+import { useAppTheme } from '../../constants/ThemeContext';
 
 interface ItemEditModalProps {
   visible: boolean;

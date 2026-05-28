@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, TouchableOpacity, Dimensions, TextInput, Alert, KeyboardAvoidingView, Platform, FlatList } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -6,13 +6,14 @@ import * as SecureStore from 'expo-secure-store';
 import { AUTH_KEY, USER_CRED_KEY } from './utils';
 import { useSplashAnimations } from '../useSplashAnimations';
 import { useProfileManager } from '../useProfileManager';
-import { useAppTheme } from '../ThemeContext';
+import { useAppTheme } from '../constants/ThemeContext';
 
 const { width, height } = Dimensions.get('window');
 
 export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
   const router = useRouter();
   const theme = useAppTheme();
+  const userInputRef = useRef<TextInput>(null);
   const {
     cartScale, cartMove, cartShake, roadOpacity, logoOpacity, logoScale, logoTranslateY,
     handAnimY, handOpacity, productAnimY, productOpacity,

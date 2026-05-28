@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { USER_CRED_KEY, getActiveListKey, getSavedKey, getQuickListsKey } from './app/utils';
+import { USER_CRED_KEY, getActiveListKey, getSavedKey, getQuickListsKey } from '../app/utils';
 
 export const storageService = {
   async getCurrentUser() {

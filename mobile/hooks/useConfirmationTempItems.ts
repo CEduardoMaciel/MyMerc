@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Alert } from 'react-native';
-import { Item } from '../constants';
+import { Item } from '../constants/constants';
 import { sugestoes } from '../sugestoes';
 import { formatDecimal, normalizeString } from '../app/utils';
 

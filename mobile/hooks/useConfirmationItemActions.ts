@@ -1,5 +1,5 @@
 import { LayoutAnimation } from 'react-native';
-import { Item } from '../constants';
+import { Item } from '../constants/constants';
 import { formatDecimal } from '../app/utils';
 
 export const useConfirmationItemActions = (

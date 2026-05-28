@@ -2,8 +2,8 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
-import { AuthAndDataProvider, useAuthAndDataLoading } from '../useAuthAndDataLoading';
-import { ThemeProvider as AppThemeProvider } from '../ThemeContext';
+import { AuthAndDataProvider, useAuthAndDataLoading } from '../hooks/useAuthAndDataLoading';
+import { ThemeProvider as AppThemeProvider } from '../constants/ThemeContext';
 
 export const unstable_settings = {
   initialRouteName: '(tabs)',

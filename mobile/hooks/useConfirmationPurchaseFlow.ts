@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { storageService } from '../storageService';
-import { Item, SummaryData } from '../constants';
-import { useAuthAndDataLoading } from '../useAuthAndDataLoading';
+import { storageService } from '../services/storageService';
+import { Item, SummaryData } from '../constants/constants';
+import { useAuthAndDataLoading } from './useAuthAndDataLoading';
 
 export const useConfirmationPurchaseFlow = (
   shoppingList: Item[],

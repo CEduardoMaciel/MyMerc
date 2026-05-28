@@ -7,14 +7,14 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { createStyles } from './(tabs)/style';
 import { Logo } from '../components/logo';
 import { USER_CRED_KEY, getActiveListKey } from './utils';
-import { SummaryModal } from '../SummaryModal';
-import { NotPurchasedModal } from '../NotPurchasedModal'; 
-import { GroupSelectionModal } from '../GroupSelectionModal';
-import { EditQuantityModal, SavePurchaseModal, ExtraItemModal } from '../CheckoutModals';
+import { SummaryModal } from '../components/modals/SummaryModal';
+import { NotPurchasedModal } from '../components/modals/NotPurchasedModal'; 
+import { GroupSelectionModal } from '../components/modals/GroupSelectionModal';
+import { EditQuantityModal, SavePurchaseModal, ExtraItemModal } from '../components/modals/CheckoutModals';
 import { ConfirmationListRow } from '../components/ConfirmationListRow';
-import { useConfirmationLogic } from '../useConfirmationLogic';
-import { useAuthAndDataLoading } from '../useAuthAndDataLoading';
-import { useAppTheme } from '../ThemeContext';
+import { useConfirmationLogic } from '../hooks/useConfirmationLogic';
+import { useAuthAndDataLoading } from '../hooks/useAuthAndDataLoading';
+import { useAppTheme } from '../constants/ThemeContext';
 
 // Habilita animações de layout no Android
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -70,7 +70,9 @@ export default function ConfirmacaoScreen() {
     handleMoveToNotPurchased,
     tempItems,
     pendingTempItemName,
+    setPendingTempItemName,
     pendingTempItemQuantity,
+    setPendingTempItemQuantity,
     filteredTempSuggestions,
     handleMoveBack,
     openEditModal,

@@ -1,21 +1,23 @@
-﻿﻿import React, { useState, useRef, useEffect } from 'react';
+﻿﻿﻿﻿import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, Alert, Modal } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Logo } from '@/components/logo';
 import SplashScreen from '../SplashScreen';
 import { formatDecimal } from '../utils';
-import { groupIcons } from '../../constants'; // Importa groupIcons da raiz
-import { useAuthAndDataLoading } from '../../useAuthAndDataLoading';
+import { groupIcons } from '../../constants/constants';
+import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
 import { useShoppingList } from '../../useShoppingList';
 import { useSavedLists } from '../../useSavedLists';
-import { ItemEditModal } from '../../ItemEditModal';
-import { SaveListModal } from '../../SaveListModal';
-import { SavedListsModal } from '../../SavedListsModal';
-import { PreviewSavedListModal } from '../../PreviewSavedListModal';
-import { GroupSelectionModal } from '../../GroupSelectionModal';
+import { ItemEditModal } from '../../components/modals/ItemEditModal';
+import { SaveListModal } from '../../components/modals/SaveListModal';
+import { SavedListsModal } from '../../components/modals/SavedListsModal';
+import { PreviewSavedListModal } from '../../components/modals/PreviewSavedListModal';
+import { GroupSelectionModal } from '../../components/modals/GroupSelectionModal';
+import { QuickListsModal } from '../../components/modals/QuickListsModal';
+import { HomeShoppingItemRow } from '../../components/HomeShoppingItemRow';
 import { createStyles } from './style';
-import { useAppTheme } from '../../ThemeContext';
+import { useAppTheme } from '../../constants/ThemeContext';
 
 export default function HomeScreen() {
   const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>('none');
@@ -122,6 +124,28 @@ export default function HomeScreen() {
       isExpired: daysRemaining <= 0,
       text: daysRemaining <= 0 ? 'Expirada' : `Expira em ${daysRemaining}d`
     };
+  };
+
+  const handleQuickListLoad = (item: any) => {
+    const loadQuickList = () => {
+      const uniqueItems = item.items.filter((val: any, index: number, self: any[]) =>
+        index === self.findIndex((t) => t.name.toLowerCase() === val.name.toLowerCase())
+      );
+      setItems(uniqueItems);
+      setExpandedGroups({});
+      handleDeleteQuickList(item.id);
+      setIsQuickListsModalVisible(false);
+      Alert.alert('Sucesso', 'A lista foi substituída pelos itens da listagem rápida.');
+    };
+
+    if (items.length > 0) {
+      Alert.alert('Substituir Lista?', 'Sua lista atual já possui itens.', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Substituir Tudo', style: 'destructive', onPress: loadQuickList }
+      ]);
+    } else {
+      loadQuickList();
+    }
   };
 
   return (
@@ -252,29 +276,7 @@ export default function HomeScreen() {
               </TouchableOpacity>
             );
           } else {
-            const item = row.item;
-            return (
-              <View style={styles.itemContainer}>
-                <View style={styles.itemContent}>
-                  <View>
-                    <Text style={styles.itemText}>{item.name}</Text>
-                    <View style={{ marginTop: 4 }}>
-                      <Text style={[styles.itemText, { fontSize: 14, color: theme.subtitle, fontWeight: 'bold' }]}>
-                        Qtd: {formatDecimal(item.quantidade)}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-                <View style={{ flexDirection: 'row', gap: 5 }}>
-                  <TouchableOpacity onPress={() => openEditModal(item)} style={{ padding: 5, borderRadius: 5 }}>
-                    <MaterialIcons name="edit" size={24} color={theme.buttonBlue} />
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDeleteItem(item)} style={{ padding: 5, borderRadius: 5 }}>
-                    <MaterialIcons name="delete-outline" size={24} color={theme.cancelBtn} />
-                  </TouchableOpacity>
-                </View>
-              </View>
-            );
+            return <HomeShoppingItemRow item={row.item} theme={theme} styles={styles} onEdit={openEditModal} onDelete={handleDeleteItem} />;
           }
         }}
         ListEmptyComponent={<Text style={{ textAlign: 'center', color: theme.subtitle, marginTop: 10 }}>Nenhum item salvo.</Text>}

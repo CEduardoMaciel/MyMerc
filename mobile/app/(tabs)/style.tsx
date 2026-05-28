@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { themeColors } from '../../ThemeContext';
+import { themeColors } from '../../constants/ThemeContext';
 
 type Theme = typeof themeColors.light;
 
