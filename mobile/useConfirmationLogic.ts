@@ -1,11 +1,10 @@
-import { useState, useEffect, useMemo } from 'react';
-import { LayoutAnimation, Alert } from 'react-native';
-import { setItemAsync } from 'expo-secure-store';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { storageService } from './storageService';
-import { formatDecimal, normalizeString } from './app/utils';
+import { normalizeString } from './app/utils';
 import { Item, SummaryData, ConfirmationListRow } from './constants'; 
-import { sugestoes } from './sugestoes'; // Importar sugestoes
-import { useAuthAndDataLoading } from './useAuthAndDataLoading';
+import { useConfirmationItemActions } from './hooks/useConfirmationItemActions';
+import { useConfirmationTempItems } from './hooks/useConfirmationTempItems';
+import { useConfirmationPurchaseFlow } from './hooks/useConfirmationPurchaseFlow';
 
 interface UseConfirmationLogicProps {
   sortBy: 'none' | 'alphabetical';
@@ -74,26 +73,11 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
   const [loading, setLoading] = useState(true);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [newQuantity, setNewQuantity] = useState('');
+  const [tempItems, setTempItems] = useState<Item[]>([]);
   const [originalList, setOriginalList] = useState<Item[]>([]);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [modalVisible, setModalVisible] = useState(false);
-  const [showSummaryModal, setShowSummaryModal] = useState(false);
   const [showNotPurchasedModal, setShowNotPurchasedModal] = useState(false);
-  const [summaryData, setSummaryData] = useState<SummaryData | null>(null);
-  const [isSaveModalVisible, setIsSaveModalVisible] = useState(false);
-  const [saveName, setSaveName] = useState('');
-
-  // Estados para adicionar novo produto temporário
-  const [tempItems, setTempItems] = useState<Item[]>([]);
-  const [tempInput, setTempInput] = useState('');
-  const [showTempSuggestions, setShowTempSuggestions] = useState(false);
-  const [tempQuantidade, setTempQuantidade] = useState('');
-  const [isTempAddModalVisible, setIsTempAddModalVisible] = useState(false);
-  const [isTempGroupModalVisible, setTempGroupModalVisible] = useState(false);
-  const [pendingTempItemName, setPendingTempItemName] = useState('');
-  const [pendingTempItemQuantity, setPendingTempItemQuantity] = useState('');
-
-  const { setQuickLists } = useAuthAndDataLoading();
 
   useEffect(() => {
     const loadItems = async () => {
@@ -118,6 +102,24 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
     };
     loadItems();
   }, []);
+
+  const { 
+    tempInput, setTempInput, tempQuantidade, setTempQuantidade,
+    showTempSuggestions, setShowTempSuggestions, isTempAddModalVisible, setIsTempAddModalVisible,
+    isTempGroupModalVisible, setTempGroupModalVisible, pendingTempItemName, setPendingTempItemName,
+    pendingTempItemQuantity, setPendingTempItemQuantity, filteredTempSuggestions,
+    handleAddNewTempItem, finalizeAddNewTempItem, handleDeleteTempItem
+  } = useConfirmationTempItems(shoppingList, tempItems, setShoppingList, setTempItems); 
+
+  const { 
+    handleConfirmItem, handleCancelConfirm, handleMoveToNotPurchased, handleMoveBack, openEditModal, saveEdit 
+  } = useConfirmationItemActions(setShoppingList, setTempItems, setEditingItem, setNewQuantity, setModalVisible, newQuantity, editingItem);
+
+  const {
+    showSummaryModal, setShowSummaryModal, summaryData, setSummaryData,
+    isSaveModalVisible, setIsSaveModalVisible, saveName, setSaveName,
+    handleFinishShopping, handleSavePurchase, handleSaveQuickList, handleCancelShopping
+  } = useConfirmationPurchaseFlow(shoppingList, tempItems, originalList, router);
 
   const sortedNotPurchasedItems = useMemo(() => {
     const allItems = [...shoppingList, ...tempItems];
@@ -172,51 +174,6 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
     return rows;
   }, [shoppingList, tempItems, sortBy, expandedGroups]);
 
-  const handleConfirmItem = (id: string) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setShoppingList(prev => prev.map(i => i.id === id ? { ...i, isConfirming: true } : i)); // Para itens originais
-    setTempItems(prev => prev.map(i => i.id === id ? { ...i, isConfirming: true } : i)); // Para itens temporários
-
-    setTimeout(() => {
-      LayoutAnimation.configureNext(LayoutAnimation.Presets.spring);
-      setShoppingList(prev =>
-        prev.map((i): Item => i.id === id ? { ...i, status: 'confirmed', isConfirmed: true, isConfirming: false } : i)
-      );
-      setTempItems(prev =>
-        prev.map((i): Item => i.id === id ? { ...i, status: 'confirmed', isConfirmed: true, isConfirming: false } : i)
-      );
-    }, 600);
-  };
-
-  const handleCancelConfirm = (id: string) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setShoppingList(prev => prev.map((i): Item => i.id === id ? { ...i, status: 'pending', isConfirmed: false, isConfirming: false } : i));
-    setTempItems(prev => prev.map((i): Item => i.id === id ? { ...i, status: 'pending', isConfirmed: false, isConfirming: false } : i));
-  };
-
-  const handleMoveToNotPurchased = (item: Item) => {
-    setShoppingList(prev => prev.map((i): Item => i.id === item.id ? { ...i, status: 'not_purchased' } : i));
-    setTempItems(prev => prev.map((i): Item => i.id === item.id ? { ...i, status: 'not_purchased' } : i));
-  };
-
-  const handleMoveBack = (item: Item) => {
-    setShoppingList(prev => prev.map(i => i.id === item.id ? { ...i, status: 'pending' } : i));
-    setTempItems(prev => prev.map(i => i.id === item.id ? { ...i, status: 'pending' } : i));
-  };
-
-  const openEditModal = (item: Item) => {
-    setEditingItem(item);
-    setNewQuantity(item.quantidade);
-    setModalVisible(true);
-  };
-
-  const saveEdit = () => {
-    const update = (list: Item[]) => list.map(i => i.id === editingItem?.id ? { ...i, quantidade: formatDecimal(newQuantity) } : i);
-    setShoppingList(update);
-    setTempItems(update); // Atualiza também os itens temporários
-    setModalVisible(false);
-  };
-
   const toggleGroup = (grupo: string) => {
     setExpandedGroups(prev => ({
       ...prev,
@@ -231,299 +188,6 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
     groups.forEach(g => { newState[g] = expand; });
     setExpandedGroups(newState);
   };
-
-  const handleCancelShopping = () => {
-    const hasStatusChanges = shoppingList.some(item => {
-      const original = originalList.find(o => o.id === item.id);
-      return original && original.status !== item.status;
-    });
-
-    const hasQuantityChanges = shoppingList.some(item => {
-      const original = originalList.find(o => o.id === item.id);
-      return original && original.quantidade !== item.quantidade;
-    });
-
-    const hasTempItems = tempItems.length > 0;
-
-    if (hasStatusChanges || hasQuantityChanges || hasTempItems) {
-      Alert.alert(
-        'Cancelar Operação',
-        'Existem alterações (itens marcados, editados ou novos produtos). Se você cancelar, todo o progresso desta sessão de compras será perdido. Deseja continuar?',
-        [
-          { text: 'Voltar à Compra', style: 'cancel' },
-          { 
-            text: 'Confirmar e Sair', 
-            style: 'destructive', 
-            onPress: () => router.back() 
-          }
-        ]
-      );
-    } else {
-      router.back();
-    }
-  };
-
-  const handleSavePurchase = async () => {
-    if (!saveName.trim()) {
-      Alert.alert('Erro', 'Dê um nome para esta compra');
-      return;
-    }
-
-    try {
-      const user = await storageService.getCurrentUser();
-      let savedLists = await storageService.getSavedPurchases(user);
-
-      if (savedLists.some((p: any) => p.name.toLowerCase() === saveName.trim().toLowerCase())) {
-        Alert.alert('Erro', 'Já existe uma compra salva com este nome');
-        return;
-      }
-
-      if (savedLists.length >= 5) {
-        Alert.alert('Limite atingido', 'Você já possui 5 compras salvas.');
-        setIsSaveModalVisible(false);
-        setShowSummaryModal(true);
-        return;
-      }
-
-      const itemsToSave = [...shoppingList, ...tempItems] // Inclui itens temporários na lista a ser salva
-        .filter(item => item.status === 'confirmed')
-        .map((i): Item => ({ ...i, status: 'pending', isConfirmed: false, isConfirming: false }));
-      savedLists.push({ name: saveName.trim(), items: itemsToSave });
-
-      await storageService.savePurchases(user, savedLists);
-      setIsSaveModalVisible(false);
-      setShowSummaryModal(true);
-    } catch (e) {
-      Alert.alert('Erro', 'Não foi possível salvar a compra');
-    }
-  };
-
-  const handleFinishShopping = () => {
-    const allItems = [...shoppingList, ...tempItems]; // Considera todos os itens
-    const confirmed = allItems.filter(item => item.status === 'confirmed').length;
-    const notPurchasedItems = allItems.filter(item => item.status === 'not_purchased');
-    const notPurchasedCount = notPurchasedItems.length;
-    const remaining = allItems.filter(item => item.status === 'pending').length;
-
-    const onConfirmFinish = () => {
-      setSummaryData({
-        totalItems: allItems.length,
-        confirmedItems: confirmed,
-        notPurchasedItemsCount: notPurchasedCount,
-        remainingItems: remaining,
-        notPurchasedItems: notPurchasedItems,
-        allItemsList: allItems,
-        confirmedItemsList: allItems.filter(item => item.status === 'confirmed'),
-        remainingItemsList: allItems.filter(item => item.status === 'pending'),
-      });
-
-      if (confirmed > 0) {
-        Alert.alert(
-          'Salvar Itens Comprados?',
-          'Deseja salvar apenas os itens comprados para usar em uma lista futura?',
-          [
-            { text: 'Não', onPress: () => setShowSummaryModal(true) },
-            { text: 'Sim, Salvar', onPress: () => setIsSaveModalVisible(true) }
-          ]
-        );
-      } else {
-        setShowSummaryModal(true);
-      }
-    };
-
-    if (confirmed === 0) {
-      Alert.alert(
-        'Atenção',
-        'Você não marcou nenhum item como comprado. Deseja finalizar assim mesmo?',
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          { text: 'Sim, finalizar', onPress: onConfirmFinish },
-        ]
-      );
-      return;
-    }
-
-    Alert.alert(
-      'Finalizar Compras',
-      'Deseja realmente finalizar as compras e ver o resumo?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Finalizar', onPress: onConfirmFinish },
-      ]
-    );
-  };
-
-  const handleSaveQuickList = async (): Promise<boolean> => {
-    if (!summaryData || summaryData.notPurchasedItems.length === 0) return false;
-
-    return new Promise((resolve) => {
-      Alert.alert(
-        'Gerar Listagem Rápida',
-        'Deseja criar uma listagem rápida com os itens que não foram encontrados para facilitar sua próxima compra?',
-        [
-          { text: 'Não', onPress: () => resolve(false), style: 'cancel' },
-          {
-            text: 'Sim, Gerar',
-            onPress: async () => {
-              try {
-                const user = await storageService.getCurrentUser();
-                let quickLists = await storageService.getQuickLists(user);
-
-                if (quickLists.length >= 3) {
-                  Alert.alert('Limite atingido', 'Você já possui 3 listagens rápidas salvas. Exclua uma na tela inicial para poder gerar uma nova.');
-                  return resolve(false);
-                }
-
-                const newList: any = { // Adicionado 'any' temporariamente para evitar erro de tipo com 'id' e 'date'
-                  id: Date.now().toString(),
-                  date: new Date().toLocaleDateString('pt-BR'),
-                  timestamp: Date.now(),
-                  items: summaryData.notPurchasedItems.map((i): Item => ({ ...i, status: 'pending', isConfirmed: false, isTemp: false })),
-                };
-
-                quickLists = [newList, ...quickLists];
-
-                await storageService.saveQuickLists(user, quickLists);
-                setQuickLists(quickLists);
-                Alert.alert('Sucesso', 'Listagem rápida gerada!');
-                resolve(true);
-              } catch (error) {
-                Alert.alert('Erro', 'Não foi possível gerar a listagem rápida');
-                resolve(false);
-              }
-            }
-          }
-        ]
-      );
-    });
-  };
-
-  const handleAddNewTempItem = () => {
-    if (!tempInput.trim() || !tempQuantidade.trim()) {
-      Alert.alert('Atenção', 'Preencha o nome e a quantidade do produto.');
-      return;
-    }
-
-    const inputValue = tempInput.trim();
-    const lowerInput = inputValue.toLowerCase();
-
-    // Verificar se o item já existe em qualquer uma das listagens para evitar duplicatas
-    const existingItem = [...shoppingList, ...tempItems].find(i => i.name.toLowerCase() === lowerInput);
-
-    const startProcess = (isUpdate: boolean) => {
-      const matchedGroup = Object.entries(sugestoes).find(([, itens]) =>
-        itens.some(s => normalizeString(s.toLowerCase()) === normalizeString(lowerInput))
-      );
-
-      if (matchedGroup) {
-        const grupo = matchedGroup[0] as Item['grupo'];
-        if (isUpdate) {
-          const update = (list: Item[]): Item[] => list.map((i): Item => 
-            i.name.toLowerCase() === lowerInput 
-            ? { ...i, quantidade: formatDecimal(tempQuantidade), grupo, status: 'pending', isConfirmed: false, isConfirming: false } 
-            : i
-          );
-          setShoppingList(update);
-          setTempItems(update);
-          Alert.alert('Sucesso', `"${existingItem?.name}" foi atualizado.`);
-        } else {
-          const newItem: Item = {
-            id: `${Date.now()}-${Math.random()}`,
-            name: inputValue,
-            quantidade: formatDecimal(tempQuantidade),
-            grupo,
-            status: 'pending',
-            isTemp: true,
-          };
-          setTempItems((current) => [newItem, ...current]);
-          Alert.alert('Sucesso', `"${inputValue}" adicionado temporariamente.`);
-        }
-        setTempInput('');
-        setTempQuantidade('');
-        setIsTempAddModalVisible(false);
-      } else {
-        setPendingTempItemName(inputValue);
-        setPendingTempItemQuantity(tempQuantidade);
-        setTempGroupModalVisible(true);
-      }
-    };
-
-    if (existingItem) {
-      Alert.alert(
-        'Item já existe',
-        `O produto "${existingItem.name}" já está na sua listagem. Deseja substituir as informações atuais pelas novas?`,
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          { text: 'Substituir', style: 'destructive', onPress: () => startProcess(true) }
-        ]
-      );
-    } else {
-      startProcess(false);
-    }
-  };
-
-  const finalizeAddNewTempItem = (grupo: Item['grupo']) => {
-    const lowerName = pendingTempItemName.toLowerCase();
-    const existingItem = [...shoppingList, ...tempItems].find(i => i.name.toLowerCase() === lowerName);
-
-    if (existingItem) {
-      const update = (list: Item[]): Item[] => list.map((i): Item => 
-        i.name.toLowerCase() === lowerName 
-        ? { ...i, quantidade: formatDecimal(pendingTempItemQuantity), grupo, status: 'pending', isConfirmed: false, isConfirming: false } 
-        : i
-      );
-      setShoppingList(update);
-      setTempItems(update);
-      Alert.alert('Sucesso', `"${existingItem.name}" foi atualizado.`);
-    } else {
-      const newItem: Item = {
-        id: `${Date.now()}-${Math.random()}`,
-        name: pendingTempItemName,
-        quantidade: formatDecimal(pendingTempItemQuantity),
-        grupo,
-        status: 'pending',
-        isTemp: true,
-      };
-      setTempItems((current) => [newItem, ...current]);
-      Alert.alert('Sucesso', `"${pendingTempItemName}" adicionado temporariamente.`);
-    }
-
-    setTempInput('');
-    setTempQuantidade('');
-    setPendingTempItemName('');
-    setPendingTempItemQuantity('');
-    setTempGroupModalVisible(false);
-    setIsTempAddModalVisible(false); // Fecha o modal após adicionar
-  };
-
-  const handleDeleteTempItem = (id: string) => {
-    setTempItems(prev => prev.filter(item => item.id !== id));
-  };
-
-  const filteredTempSuggestions = useMemo(() => {
-    if (!tempInput.trim()) return [];
-    const query = normalizeString(tempInput.trim().toLowerCase());
-    const allSuggestions = Object.entries(sugestoes)
-      .flatMap(([grupo, itens]) => itens.map((item) => ({ item, grupo } as const)));
-    
-    const matches = allSuggestions.filter(({ item }) => 
-      normalizeString(item.toLowerCase()).startsWith(query) || 
-      normalizeString(item.toLowerCase()).includes(query)
-    );
-
-    // Garante que os itens sejam únicos para evitar chaves duplicadas na interface
-    const uniqueMatches: { item: string; grupo: string }[] = [];
-    const seen = new Set<string>();
-    for (const m of matches) {
-      if (!seen.has(m.item)) {
-        uniqueMatches.push(m);
-        seen.add(m.item);
-      }
-      if (uniqueMatches.length >= 6) break;
-    }
-
-    return uniqueMatches;
-  }, [tempInput]);
 
   return {
     shoppingList,
