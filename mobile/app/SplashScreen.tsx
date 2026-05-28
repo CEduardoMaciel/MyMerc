@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, TouchableOpacity, Dimensions, TextInput, Alert, KeyboardAvoidingView, Platform, FlatList } from 'react-native';
+import { View, Text, Animated, TouchableOpacity, Dimensions, TextInput, Alert, KeyboardAvoidingView, Platform, FlatList } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
@@ -7,8 +7,10 @@ import { AUTH_KEY, USER_CRED_KEY } from './utils';
 import { useSplashAnimations } from '../useSplashAnimations';
 import { useProfileManager } from '../useProfileManager';
 import { useAppTheme } from '../constants/ThemeContext';
+import { localStyles } from './SplashScreen.styles';
+import { ProfileItemRow } from '../components/ProfileItemRow';
 
-const { width, height } = Dimensions.get('window');
+const { height, width } = Dimensions.get('window');
 
 export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
   const router = useRouter();
@@ -42,28 +44,6 @@ export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
   
   // Centralização de estilos baseada no tema facilitada pelo Hook useAppTheme
   const isDark = theme.background !== '#fff';
-
-  const renderProfileItem = ({ item }: { item: string }) => (
-    <View style={localStyles.profileItemContainer}>
-      <TouchableOpacity 
-        style={[localStyles.profileCard, { backgroundColor: theme.card, borderColor: theme.inputBorder }]} 
-        onPress={() => handleSelectProfile(item)}
-      >
-        <View style={[localStyles.profileIcon, { backgroundColor: theme.headerBg }]}>
-          <MaterialIcons name="person" size={24} color={theme.logo} />
-        </View>
-        <Text style={[localStyles.profileName, { color: theme.text }]}>{item.charAt(0).toUpperCase() + item.slice(1)}</Text>
-        <MaterialIcons name="chevron-right" size={24} color={theme.subtitle} />
-      </TouchableOpacity>
-      
-      <TouchableOpacity 
-        onPress={() => handleDeleteProfile(item)}
-        style={localStyles.deleteProfileBtn}
-      >
-        <MaterialIcons name="remove-circle-outline" size={22} color="#F44336" />
-      </TouchableOpacity>
-    </View>
-  );
 
   return (
     <KeyboardAvoidingView 
@@ -174,7 +154,12 @@ export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
               <Text style={[localStyles.sectionTitle, { color: theme.logo }]}>Escolha seu Perfil</Text>
               <FlatList
                 data={profiles.filter(p => p.toLowerCase() !== 'admin')}
-                renderItem={renderProfileItem}
+                renderItem={({ item }) => (
+                  <ProfileItemRow 
+                    item={item} theme={theme} 
+                    onSelect={handleSelectProfile} onDelete={handleDeleteProfile} 
+                  />
+                )}
                 keyExtractor={item => item}
                 style={{ marginBottom: 15 }}
               />
@@ -192,153 +177,3 @@ export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
     </KeyboardAvoidingView>
   );
 }
-
-const localStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden'
-  },
-  contentGroup: {
-    height: 150,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roadContainer: {
-    position: 'absolute',
-    width: width,
-    height: height,
-    alignItems: 'center'
-  },
-  roadLineLeft: {
-    position: 'absolute',
-    bottom: 0,
-    left: width * 0.2,
-    width: 2,
-    height: height,
-    backgroundColor: '#eee',
-    transform: [{ rotate: '15deg' }]
-  },
-  roadLineRight: {
-    position: 'absolute',
-    bottom: 0,
-    right: width * 0.2,
-    width: 2,
-    height: height,
-    backgroundColor: '#eee',
-    transform: [{ rotate: '-15deg' }]
-  },
-  logoText: {
-    fontSize: 48,
-    fontWeight: '900',
-    color: '#1B5E20', // Mantido para o modo light, mas o tema.logo já cobre isso
-    letterSpacing: -1
-  },
-  tagline: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#444',
-    marginTop: -5
-  },
-  particlesContainer: {
-    position: 'absolute',
-    top: height * 0.55,
-  },
-  particle: {
-    position: 'absolute',
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#ccc'
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f9f9f9',
-    borderRadius: 10,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#eee',
-    width: '100%',
-  },
-  input: {
-    backgroundColor: '#f9f9f9',
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#eee',
-    fontSize: 16,
-    width: '100%',
-    color: '#333'
-  },
-  enterBtn: {
-    padding: 15,
-    borderRadius: 30,
-    alignItems: 'center',
-    elevation: 3,
-  },
-  enterBtnText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold'
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#1B5E20',
-    marginBottom: 15,
-    textAlign: 'center'
-  },
-  profileItemContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-    gap: 8,
-  },
-  profileCard: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f9f9f9',
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#eee'
-  },
-  deleteProfileBtn: {
-    padding: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  profileIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#E8F5E9',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12
-  },
-  profileName: {
-    flex: 1,
-    fontSize: 16,
-    color: '#333',
-    fontWeight: '600'
-  },
-  addProfileBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 10,
-    gap: 5
-  },
-  addProfileText: {
-    color: '#4CAF50', // Mantido para o modo light, mas o tema.accent já cobre isso
-    fontWeight: 'bold',
-    fontSize: 16
-  }
-});

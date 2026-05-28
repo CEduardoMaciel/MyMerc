@@ -5,6 +5,7 @@ import { createStyles } from '../../app/(tabs)/style';
 import { formatDecimal } from '../../app/utils';
 import { Item, SummaryData } from '../../constants/constants';
 import { useAppTheme } from '../../constants/ThemeContext';
+import { SummaryItemRow } from '../SummaryItemRow';
 
 interface SummaryModalProps {
   visible: boolean;
@@ -40,16 +41,7 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
                 data={viewingList.items}
                 keyExtractor={(item) => item.id}
                 style={{ marginBottom: 15 }}
-                renderItem={({ item }) => (
-                  <View style={[localStyles.listItem, { borderBottomColor: theme.cardBorder }]}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: theme.text, fontSize: 16 }}>{item.name}</Text>
-                    </View>
-                    <Text style={{ color: theme.subtitle, fontSize: 14, fontWeight: 'bold' }}>
-                      Qtd: {formatDecimal(item.quantidade)}
-                    </Text>
-                  </View>
-                )}
+                renderItem={({ item }) => <SummaryItemRow item={item} theme={theme} />}
               />
               <TouchableOpacity style={[localStyles.actionButton, { backgroundColor: '#2196F3' }]} onPress={() => setViewingList(null)}>
                 <MaterialIcons name="arrow-back" size={24} color="white" />

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, Text, FlatList, TouchableOpacity, Platform, UIManager, ActivityIndicator, KeyboardAvoidingView } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, Platform, UIManager, KeyboardAvoidingView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -12,6 +12,10 @@ import { NotPurchasedModal } from '../components/modals/NotPurchasedModal';
 import { GroupSelectionModal } from '../components/modals/GroupSelectionModal';
 import { EditQuantityModal, SavePurchaseModal, ExtraItemModal } from '../components/modals/CheckoutModals';
 import { ConfirmationListRow } from '../components/ConfirmationListRow';
+import { ConfirmationLoading } from '../components/ConfirmationLoading';
+import { ConfirmationTopBar } from '../components/ConfirmationTopBar';
+import { ConfirmationListHeader } from '../components/ConfirmationListHeader';
+import { ConfirmationFooter } from '../components/ConfirmationFooter';
 import { useConfirmationLogic } from '../hooks/useConfirmationLogic';
 import { useAuthAndDataLoading } from '../hooks/useAuthAndDataLoading';
 import { useAppTheme } from '../constants/ThemeContext';
@@ -88,23 +92,7 @@ export default function ConfirmacaoScreen() {
   } = useConfirmationLogic({ sortBy, router });
 
   if (loading) {
-    return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: theme.background }]}>
-        <View style={{ marginBottom: 20 }}>
-          <Logo />
-        </View>
-        <ActivityIndicator size="large" color={theme.accent} />
-        <Text style={{ 
-          marginTop: 15, 
-          color: theme.title, 
-          fontWeight: '900', 
-          fontSize: 16,
-          textTransform: 'uppercase'
-        }}>
-          Organizando Carrinho...
-        </Text>
-      </View>
-    );
+    return <ConfirmationLoading theme={theme} />;
   }
 
   const anyExpanded = Object.values(expandedGroups).some(v => v);
@@ -121,65 +109,17 @@ export default function ConfirmacaoScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
     <View style={styles.container}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15, paddingTop: 10 }}>
-        <Logo />
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {sortedNotPurchasedItems.length > 0 && (
-            <TouchableOpacity 
-              onPress={() => setShowNotPurchasedModal(true)}
-              style={{ position: 'relative', padding: 5, marginRight: 5 }}
-            >
-              <MaterialIcons name="shopping-basket" size={32} color={theme.orange} />
-              <View style={{
-                position: 'absolute', top: 0, right: 0,
-                backgroundColor: theme.cancelBtn, borderRadius: 10,
-                minWidth: 20, height: 20, justifyContent: 'center', alignItems: 'center',
-                paddingHorizontal: 4, borderWidth: 2, borderColor: '#fff'
-              }}>
-                <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>{sortedNotPurchasedItems.length}</Text>
-              </View>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
+      <ConfirmationTopBar 
+        theme={theme} 
+        notPurchasedCount={sortedNotPurchasedItems.length} 
+        onShowNotPurchased={() => setShowNotPurchasedModal(true)} 
+      />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, marginBottom: 5 }}>
-        <Text style={[styles.title, { marginBottom: 0, fontSize: 24, letterSpacing: -1 }]}>
-          Itens para Compra ({totalActiveItems})
-        </Text>
-        
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <TouchableOpacity 
-            onPress={() => setIsTempAddModalVisible(true)} 
-            style={{ 
-              padding: 8,
-              backgroundColor: theme.title, 
-              borderRadius: 12,
-              elevation: 4,
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.23,
-              shadowRadius: 2.62,
-            }}
-          >
-            <MaterialIcons 
-              name="add-shopping-cart" 
-              size={24}
-              color={theme.addBtnText}
-            />
-          </TouchableOpacity>
-          <TouchableOpacity 
-            onPress={() => toggleAllGroups(!anyExpanded)} 
-            style={{ padding: 6, backgroundColor: theme.headerBg, borderRadius: 10 }}
-          >
-            <MaterialIcons 
-              name={anyExpanded ? "unfold-less" : "unfold-more"} 
-              size={24} 
-              color={theme.title} 
-            />
-          </TouchableOpacity>
-        </View>
-      </View>
+      <ConfirmationListHeader 
+        theme={theme} styles={styles} anyExpanded={anyExpanded}
+        totalActiveItems={totalActiveItems} onAddTemp={() => setIsTempAddModalVisible(true)}
+        onToggleAll={toggleAllGroups}
+      />
 
       <FlatList
         data={displayList}
@@ -195,14 +135,12 @@ export default function ConfirmacaoScreen() {
         ListEmptyComponent={<Text style={{ textAlign: 'center', marginVertical: 10, color: theme.subtitle }}>Nenhum item pendente.</Text>}
       />
 
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 20, paddingBottom: 20 }}>
-        <TouchableOpacity style={[styles.addBtn, { flex: 1, backgroundColor: theme.cancelBtn }]} onPress={handleCancelShopping}>
-          <Text style={styles.addBtnText}>Cancelar</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }]} onPress={handleFinishShopping}>
-          <Text style={styles.addBtnText}>Finalizar</Text>
-        </TouchableOpacity>
-      </View>
+      <ConfirmationFooter 
+        theme={theme} 
+        styles={styles} 
+        onCancel={handleCancelShopping} 
+        onFinish={handleFinishShopping} 
+      />
 
       <ExtraItemModal 
         visible={isTempAddModalVisible} input={tempInput} quantity={tempQuantidade}
