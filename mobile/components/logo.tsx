@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useAppTheme } from '../ThemeContext';
+import { useAppTheme } from '../constants/ThemeContext';
 
 export function Logo() {
   const theme = useAppTheme();

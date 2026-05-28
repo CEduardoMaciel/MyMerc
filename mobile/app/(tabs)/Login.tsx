@@ -5,8 +5,8 @@ import * as SecureStore from 'expo-secure-store';
 import { MaterialIcons } from '@expo/vector-icons';
 import { createStyles } from './style'; 
 import { AUTH_KEY } from '../utils'; // Importar AUTH_KEY de utils
-import { useAuthAndDataLoading } from '../../useAuthAndDataLoading';
-import { useAppTheme } from '../../ThemeContext';
+import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
+import { useAppTheme } from '../../constants/ThemeContext';
 
 
 interface LoginScreenProps {

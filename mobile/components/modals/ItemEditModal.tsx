@@ -1,47 +1,50 @@
 import React from 'react';
 import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { createStyles } from './app/(tabs)/style';
-import { useAppTheme } from './ThemeContext';
+import { createStyles } from '../../app/(tabs)/style';
+import { Item } from '../../constants/constants'; 
+import { useAppTheme } from '../../constants/ThemeContext';
 
-import { useAuthAndDataLoading } from './useAuthAndDataLoading';
-interface SaveListModalProps {
+interface ItemEditModalProps {
   visible: boolean;
-  saveName: string;
-  setSaveName: (name: string) => void;
-  savedPurchasesCount: number;
+  editingItem: Item | null;
+  editQuantity: string;
+  setEditQuantity: (qty: string) => void;
   onSave: () => void;
   onCancel: () => void;
 }
 
-export const SaveListModal: React.FC<SaveListModalProps> = ({
+export const ItemEditModal: React.FC<ItemEditModalProps> = ({
   visible,
-  saveName,
-  setSaveName,
-  savedPurchasesCount,
+  editingItem,
+  editQuantity,
+  setEditQuantity,
   onSave,
   onCancel,
 }) => {
   const theme = useAppTheme();
   const styles = createStyles(theme);
+  const isDark = theme.background !== '#fff';
 
   return (
-    <Modal visible={visible} transparent animationType="slide">
+    <Modal visible={visible} transparent animationType="fade">
       <View style={localStyles.modalOverlay}>
         <View style={[localStyles.modalContent, { backgroundColor: theme.modalBg }]}>
-          <Text style={[styles.title, { fontSize: 22 }]}>Salvar Lista Atual</Text>
-          <Text style={{ marginBottom: 15, textAlign: 'center', color: theme.subtitle }}>Dê um nome para identificar esta compra futuramente.</Text>
+          <Text style={[styles.title, {
+            fontSize: 24,
+            fontWeight: '900',
+            letterSpacing: -1
+          }]}>Editar Item</Text>
+          <Text style={{ marginBottom: 15, fontSize: 16, color: theme.text }}>{editingItem?.name}</Text>
           <TextInput
             style={[styles.input, { width: '100%' }]}
-            value={saveName}
-            onChangeText={setSaveName}
-            placeholder="Ex: Lista 1" // @ts-ignore
-            placeholderTextColor={theme.subtitle}
+            value={editQuantity}
+            onChangeText={setEditQuantity}
+            placeholder="Nova quantidade"
+            placeholderTextColor={isDark ? '#888' : '#999'}
+            keyboardType="numeric"
             autoFocus
           />
-          <Text style={{ fontSize: 12, color: theme.subtitle, marginTop: 5 }}>
-            {savedPurchasesCount}/5 listas salvas
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 15 }}>
+          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
             <TouchableOpacity
               style={[styles.addBtn, { flex: 1, backgroundColor: theme.cancelBtn }]}
               onPress={onCancel}
@@ -49,10 +52,10 @@ export const SaveListModal: React.FC<SaveListModalProps> = ({
               <Text style={styles.addBtnText}>Cancelar</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.addBtn, { flex: 1, backgroundColor: theme.orange }]}
+              style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }]}
               onPress={onSave}
             >
-              <Text style={styles.addBtnText}>Gravar</Text>
+              <Text style={styles.addBtnText}>Salvar</Text>
             </TouchableOpacity>
           </View>
         </View>

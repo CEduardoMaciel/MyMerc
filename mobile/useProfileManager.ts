@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { Alert } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { PROFILES_KEY, USER_CRED_KEY, getActiveListKey, getSavedKey } from './app/utils';
+import { PROFILES_KEY, USER_CRED_KEY, AUTH_KEY, getActiveListKey, getSavedKey } from './app/utils';
 
 export const useProfileManager = () => {
   const [profiles, setProfiles] = useState<string[]>([]);
@@ -81,7 +81,20 @@ export const useProfileManager = () => {
     );
   };
 
+  const handleSelectProfile = async (selectedUser: string) => {
+    try {
+      // Salva as credenciais do usuário selecionado para o useAuthAndDataLoading carregar
+      await SecureStore.setItemAsync(USER_CRED_KEY, JSON.stringify({ u: selectedUser }));
+      // Define o estado de autenticação como verdadeiro
+      await SecureStore.setItemAsync(AUTH_KEY, 'true');
+      return true;
+    } catch (error) {
+      Alert.alert('Erro', 'Não foi possível selecionar o perfil');
+      return false;
+    }
+  };
+
   useEffect(() => { loadProfiles(); }, [loadProfiles]);
 
-  return { profiles, username, setUsername, isCreatingProfile, setIsCreatingProfile, handleCreateProfile, handleDeleteProfile };
+  return { profiles, username, setUsername, isCreatingProfile, setIsCreatingProfile, handleCreateProfile, handleDeleteProfile, handleSelectProfile };
 };

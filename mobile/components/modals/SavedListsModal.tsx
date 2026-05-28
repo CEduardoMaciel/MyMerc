@@ -1,0 +1,61 @@
+import React from 'react';
+import { Modal, View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons'; // Assuming this path is correct
+import { createStyles } from '../../app/(tabs)/style';
+import { Item } from '../../constants/constants'; 
+import { useAppTheme } from '../../constants/ThemeContext';
+import { SavedListItemRow } from '../SavedListItemRow';
+
+interface SavedListsModalProps {
+  visible: boolean;
+  savedPurchases: { name: string; items: Item[] }[];
+  onOpenPreview: (list: { name: string; items: Item[] }) => void;
+  onDeleteList: (listName: string) => void;
+  onClose: () => void;
+}
+
+export const SavedListsModal: React.FC<SavedListsModalProps> = ({
+  visible,
+  savedPurchases,
+  onOpenPreview,
+  onDeleteList,
+  onClose,
+}) => {
+  const theme = useAppTheme();
+  const styles = createStyles(theme);
+
+  return (
+    <Modal visible={visible} transparent animationType="slide">
+      <View style={localStyles.modalOverlay}>
+        <View style={[localStyles.modalContent, { maxHeight: '70%', width: '90%', backgroundColor: theme.modalBg }]}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginBottom: 15, alignItems: 'center' }}>
+            <Text style={{ fontSize: 22, fontWeight: '900', color: theme.title }}>Listas Salvas</Text>
+            <TouchableOpacity onPress={onClose} style={{ padding: 5 }}>
+              <MaterialIcons name="close" size={28} color={theme.subtitle} />
+            </TouchableOpacity>
+          </View>
+
+          <FlatList
+            data={savedPurchases}
+            keyExtractor={p => p.name}
+            style={{ width: '100%' }}
+            renderItem={({ item }) => (
+              <SavedListItemRow 
+                item={item} 
+                theme={theme} 
+                onOpenPreview={onOpenPreview} 
+                onDeleteList={onDeleteList} 
+              />
+            )}
+            ListEmptyComponent={<Text style={{ textAlign: 'center', marginTop: 20, color: theme.subtitle }}>Nenhuma lista salva ainda.</Text>}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const localStyles = StyleSheet.create({
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
+  modalContent: { backgroundColor: 'white', padding: 20, borderRadius: 10, width: '85%', alignItems: 'center' },
+});
