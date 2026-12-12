@@ -1,7 +1,8 @@
 import React from 'react';
-import { Text, TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { groupIcons, type Grupo } from '../../constants/constants';
+import { groupColors, groupIcons, type Grupo } from '../../constants/constants';
+import { withAlpha } from '../../utils/color';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
 
@@ -32,7 +33,9 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({ grupo, count, collapse
         paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, backgroundColor: theme.background,
       }}
     >
-      <MaterialIcons name={groupIcons[grupo]} size={18} color={theme.title} />
+      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: withAlpha(groupColors[grupo], 0.16), alignItems: 'center', justifyContent: 'center' }}>
+        <MaterialIcons name={groupIcons[grupo]} size={16} color={groupColors[grupo]} />
+      </View>
       <Text style={{ fontSize: 14, fontWeight: '800', color: theme.title, letterSpacing: 0.3 }}>
         {grupo} <Text style={{ fontWeight: '500', color: theme.subtitle }}>· {countLabel ?? count}</Text>
       </Text>

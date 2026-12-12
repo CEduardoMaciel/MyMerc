@@ -68,13 +68,16 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
       );
     } else {
       const { id, name, grupo } = result.item;
-      undo.show(APP_STRINGS.home.itemAdded(name, grupo), {
+      // A cada 10 vezes que o item entra na lista, o aviso comemora.
+      const uses = (history[normalizeKey(name)]?.count ?? 0) + 1;
+      const message = uses % 10 === 0 ? APP_STRINGS.home.itemMilestone(name, uses) : APP_STRINGS.home.itemAdded(name, grupo);
+      undo.show(message, {
         icon: 'drive-file-move',
         accessibilityLabel: APP_STRINGS.buttons.changeCategory,
         onPress: () => setCategoryTarget({ id, name, grupo }),
       });
     }
-  }, [items, setItems, newItemExtra, recordUse, onItemAdded, undo]);
+  }, [items, setItems, newItemExtra, recordUse, onItemAdded, undo, history]);
 
   /** Adiciona vários itens de uma vez (ex.: "Adicionar todos" de um banner), com um único Desfazer. */
   const addSuggestions = useCallback((list: Suggestion[]) => {

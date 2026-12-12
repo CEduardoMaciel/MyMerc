@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { View, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type TextInputInstance, type LayoutChangeEvent } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSharedValue } from 'react-native-reanimated';
 import { Logo } from '@/components/logo';
@@ -14,6 +14,7 @@ import { SavedListPreviewSheet } from '../../components/sheets/SavedListPreviewS
 import { BannerCarousel } from '../../components/home/banners/BannerCarousel';
 import { useBanners } from '../../hooks/useBanners';
 import { normalizeKey } from '../../utils/text';
+import { greetingFor } from '../../utils/greeting';
 import { QuickListsSheet } from '../../components/sheets/QuickListsSheet';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
@@ -66,6 +67,10 @@ export default function HomeScreen() {
   const saved = useSavedLists({ items, setItems, savedPurchases, setSavedPurchases, userName, undo });
 
   const banners = useBanners({ items, undo });
+
+  // Hora da saudação: renovada sempre que a tela volta a ficar visível.
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useFocusEffect(useCallback(() => { setHour(new Date().getHours()); }, []));
   const listKeys = useMemo(() => new Set(items.map(i => normalizeKey(i.name))), [items]);
 
   const theme = useAppTheme();
@@ -198,7 +203,7 @@ export default function HomeScreen() {
                 onOpenSavedList={list => { banners.markUsed('savedList'); saved.openPreview(list); }}
                 onDismiss={banners.dismiss}
               />
-              <LargeTitle subtitle={listSummary(items)} />
+              <LargeTitle size="medium" title={greetingFor(hour, userName)} subtitle={listSummary(items)} />
             </>
           }
           ListEmptyComponent={<EmptyState frequent={entry.frequent} onSelect={entry.selectSuggestion} />}

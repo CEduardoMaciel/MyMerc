@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { GRUPOS, groupIcons, type Grupo } from '../../constants/constants';
+import { GRUPOS, groupIcons, groupColors, type Grupo } from '../../constants/constants';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { withAlpha } from '../../utils/color';
 
@@ -17,7 +17,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({ selected, onSelect }
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       {GRUPOS.map(grupo => {
         const isSelected = grupo === selected;
-        const color = isSelected ? theme.accent : theme.logo;
+        const color = groupColors[grupo];
         return (
           <TouchableOpacity
             key={grupo}

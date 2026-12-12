@@ -78,3 +78,16 @@ export const groupIcons: Record<Item['grupo'], keyof typeof MaterialIcons.glyphM
   Escolar: 'school',
   Outros: 'category',
 };
+/** Cor de cada categoria: tons médios, legíveis no tema claro e no escuro. Usada no ícone e na faixa do grupo. */
+export const groupColors: Record<Item['grupo'], string> = {
+  Alimentício: '#E07A2E',
+  Bebidas: '#2E8BD8',
+  Escolar: '#8E5CD9',
+  Frios: '#3BA7B5',
+  Frutas: '#4CAF50',
+  Higiene: '#D45C9E',
+  Outros: '#8D8D8D',
+  Padaria: '#C08A3E',
+  PetShop: '#9C6B4E',
+  Utilidades: '#5C7CBA',
+};

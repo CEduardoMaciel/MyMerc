@@ -7,12 +7,13 @@ import { haptics } from '../services/haptics';
 import { storageService } from '../services/storageService';
 import { decrementQuantity, incrementQuantity } from '../utils/listOps';
 import {
-  buildShoppingItems, buildShoppingSections, emptySession, getProgress, reconcileSession, removeExtra,
+  buildShoppingItems, buildShoppingSections, emptySession, getProgress, markStarted, reconcileSession, removeExtra,
   setExtras, setItemStatus, setSessionQuantity, type ShoppingSession,
 } from '../utils/shoppingSession';
 import { useAuthAndDataLoading } from './useAuthAndDataLoading';
 import { MAX_SAVED_LISTS } from './useSavedLists';
 import type { useUndo } from './useUndo';
+import { buildCelebration, type Celebration } from '../utils/celebration';
 
 /** Tempo em que o item marcado continua no grupo antes de descer para "No carrinho" (RF06). */
 export const SETTLE_DELAY_MS = 500;
@@ -60,7 +61,7 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
   const update = useCallback((change: (s: ShoppingSession) => ShoppingSession) => {
     setSession(prev => {
       if (!prev) return prev;
-      const next = change(prev);
+      const next = markStarted(change(prev), Date.now());
       storageService.saveShoppingSession(user, next).catch(error => console.error('Erro ao salvar a compra:', error));
       return next;
     });
@@ -77,12 +78,16 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
   const detailsItem = useMemo(() => shoppingItems.find(i => i.id === detailsId) ?? null, [shoppingItems, detailsId]);
 
   // Todos os itens resolvidos: vibração de sucesso (RF06/RF07). Só na transição, não ao abrir a tela.
+  const showMessage = undo.show;
   const wasResolved = useRef<boolean | null>(null);
   useEffect(() => {
     if (session === null) return;
-    if (wasResolved.current === false && progress.allResolved) haptics.success();
+    if (wasResolved.current === false && progress.allResolved) {
+      haptics.success();
+      showMessage(APP_STRINGS.shopping.allResolved);
+    }
     wasResolved.current = progress.allResolved;
-  }, [progress.allResolved, session]);
+  }, [progress.allResolved, session, showMessage]);
 
   const stopSettling = useCallback((id: string) => {
     const timer = timers.current.get(id);
@@ -242,8 +247,15 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
     }
   }, [summary, quickLists, saveQuickLists]);
 
-  /** Encerra a compra: a lista e a compra salva são apagadas. */
-  const finish = useCallback(async () => {
+  /** Encerra a compra: a lista e a compra salva são apagadas. Devolve o cartão de conquista. */
+  const finish = useCallback(async (): Promise<Celebration> => {
+    const celebration = buildCelebration({
+      bought: shoppingItems.filter(i => i.status === 'confirmed').length,
+      notFound: shoppingItems.filter(i => i.status === 'not_purchased').length,
+      pending: shoppingItems.filter(i => i.status === 'pending').length,
+      startedAt: current.startedAt,
+      finishedAt: Date.now(),
+    });
     timers.current.forEach(clearTimeout);
     setIsSummaryVisible(false);
     setItems([]);
@@ -253,7 +265,8 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
     } catch (error) {
       console.error('Erro ao encerrar a compra:', error);
     }
-  }, [setItems, user]);
+    return celebration;
+  }, [setItems, user, shoppingItems, current.startedAt]);
 
   return {
     loading: session === null,

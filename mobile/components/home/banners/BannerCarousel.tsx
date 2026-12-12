@@ -4,7 +4,7 @@ import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, 
 import { useFocusEffect } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ScrollView } from 'react-native-gesture-handler';
-import { groupIcons, GRUPOS, type Grupo, type QuickList } from '../../../constants/constants';
+import { groupColors, groupIcons, GRUPOS, type Grupo, type QuickList } from '../../../constants/constants';
 import { useAppTheme } from '../../../constants/ThemeContext';
 import { APP_STRINGS } from '../../../constants/strings';
 import type { Banner, SavedListLike } from '../../../utils/banners';
@@ -87,7 +87,7 @@ const GroupIcons = ({ items, color }: { items: { grupo: Grupo }[]; color: string
   const groups = listGroups(items);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      {groups.slice(0, MAX_GROUP_ICONS).map(g => <MaterialIcons key={g} name={groupIcons[g]} size={16} color={color} />)}
+      {groups.slice(0, MAX_GROUP_ICONS).map(g => <MaterialIcons key={g} name={groupIcons[g]} size={16} color={groupColors[g]} />)}
       {groups.length > MAX_GROUP_ICONS && <Text style={{ fontSize: 12, fontWeight: '700', color }}>+{groups.length - MAX_GROUP_ICONS}</Text>}
     </View>
   );

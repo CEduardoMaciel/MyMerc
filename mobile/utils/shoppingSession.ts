@@ -13,7 +13,13 @@ export interface ShoppingSession {
   quantities: Record<string, number>;
   /** Itens adicionados durante a compra (com estrela). Não afetam a lista original. */
   extras: Item[];
+  /** Quando a primeira mudança da compra aconteceu (para mostrar a duração ao finalizar). */
+  startedAt?: number;
 }
+
+/** Marca o início da compra na primeira mudança. */
+export const markStarted = (session: ShoppingSession, now: number): ShoppingSession =>
+  session.startedAt ? session : { ...session, startedAt: now };
 
 export const emptySession = (): ShoppingSession => ({ statuses: {}, quantities: {}, extras: [] });
 
@@ -32,6 +38,7 @@ export const reconcileSession = (session: ShoppingSession | null, list: Item[]):
     statuses: Object.fromEntries(Object.entries(session.statuses).filter(([id]) => keep(id))),
     quantities: Object.fromEntries(Object.entries(session.quantities).filter(([id]) => ids.has(id))),
     extras: session.extras,
+    startedAt: session.startedAt,
   };
 };
 

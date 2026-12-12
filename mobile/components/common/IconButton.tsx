@@ -1,8 +1,9 @@
 import React from 'react';
-import { TouchableOpacity, View, Text, StyleProp, ViewStyle } from 'react-native';
+import { TouchableOpacity, View, StyleProp, ViewStyle } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { withAlpha } from '../../utils/color';
+import { RollingNumber } from './RollingNumber';
 
 export type IconButtonVariant = 'tonal' | 'filled' | 'ghost';
 export type IconButtonSize = 'sm' | 'md' | 'lg';
@@ -61,7 +62,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
           paddingHorizontal: 4, backgroundColor: theme.cancelBtn, justifyContent: 'center', alignItems: 'center',
           borderWidth: 2, borderColor: theme.background,
         }}>
-          <Text style={{ color: '#fff', fontSize: 10, fontWeight: 'bold' }}>{badge}</Text>
+          <RollingNumber value={badge} style={{ color: '#fff', fontSize: 10, fontWeight: 'bold' }} />
         </View>
       )}
     </TouchableOpacity>

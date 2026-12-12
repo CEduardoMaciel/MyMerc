@@ -7,10 +7,12 @@ import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
 import { formatQuantityWithUnit } from '../../utils/text';
 import { SwipeableRow } from '../common/SwipeableRow';
+import type { Point } from './FlyToCart';
 
 interface ShoppingRowProps {
   item: Item;
-  onToggle: (item: Item) => void;
+  /** `from` é o ponto do toque na tela, de onde o item voa até o carrinho. */
+  onToggle: (item: Item, from?: Point) => void;
   onOpenDetails: (item: Item) => void;
   onNotFound: (item: Item) => void;
   onDeleteExtra: (item: Item) => void;
@@ -36,7 +38,7 @@ export const ShoppingRow = memo(({ item, onToggle, onOpenDetails, onNotFound, on
         onSwipeLeft={leftAction}
       >
         <Pressable
-          onPress={() => onToggle(item)}
+          onPress={e => onToggle(item, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })}
           onLongPress={() => onOpenDetails(item)}
           accessibilityRole="checkbox"
           accessibilityState={{ checked }}

@@ -51,15 +51,17 @@ interface LargeTitleProps {
   /** Sem título, o cabeçalho mostra só o subtítulo (ex.: o resumo da lista). */
   title?: string;
   subtitle?: string;
+  /** `medium` para títulos mais leves, como a saudação. Padrão: `large`. */
+  size?: 'large' | 'medium';
 }
 
 /** Título grande no início da lista. Ele rola junto com o conteúdo. */
-export const LargeTitle: React.FC<LargeTitleProps> = ({ title, subtitle }) => {
+export const LargeTitle: React.FC<LargeTitleProps> = ({ title, subtitle, size = 'large' }) => {
   const theme = useAppTheme();
   if (!title && !subtitle) return null;
   return (
     <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-      {!!title && <Text style={{ fontSize: 32, fontWeight: '900', letterSpacing: -1, color: theme.title }} accessibilityRole="header">{title}</Text>}
+      {!!title && <Text style={size === 'large' ? { fontSize: 32, fontWeight: '900', letterSpacing: -1, color: theme.title } : { fontSize: 22, fontWeight: '800', letterSpacing: -0.5, color: theme.title }} accessibilityRole="header">{title}</Text>}
       {!!subtitle && <Text style={{ fontSize: 14, color: theme.subtitle, marginTop: 2 }}>{subtitle}</Text>}
     </View>
   );

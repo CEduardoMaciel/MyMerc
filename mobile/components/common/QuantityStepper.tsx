@@ -7,6 +7,7 @@ import { isAtMinimum } from '../../utils/listOps';
 import { toQuantityNumber } from '../../utils/normalizeItem';
 import { formatQuantity } from '../../utils/text';
 import { IconButton } from './IconButton';
+import { RollingNumber } from './RollingNumber';
 
 interface QuantityStepperProps {
   quantidade: number;
@@ -72,9 +73,10 @@ export const QuantityStepper: React.FC<QuantityStepperProps> = ({
           hitSlop={6}
           style={{ minWidth: 56, alignItems: 'center' }}
         >
-          <Text style={{ fontSize: 16, fontWeight: '700', color: theme.text }}>
-            {formatQuantity(quantidade)} <Text style={{ fontSize: 13, fontWeight: '500', color: theme.subtitle }}>{unidade}</Text>
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+            <RollingNumber value={quantidade} text={formatQuantity(quantidade)} bounce style={{ fontSize: 16, fontWeight: '700', color: theme.text }} />
+            <Text style={{ fontSize: 13, fontWeight: '500', color: theme.subtitle }}>{unidade}</Text>
+          </View>
         </TouchableOpacity>
       )}
       <IconButton

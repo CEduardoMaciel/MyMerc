@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type LayoutChangeEvent } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,9 @@ import { GroupHeader } from '../components/home/GroupHeader';
 import { ShoppingRow } from '../components/shopping/ShoppingRow';
 import { ShoppingTopBar } from '../components/shopping/ShoppingTopBar';
 import { CartHeader } from '../components/shopping/CartHeader';
+import { FlyToCart, type Flight, type Point } from '../components/shopping/FlyToCart';
+import { CelebrationOverlay } from '../components/shopping/CelebrationOverlay';
+import type { Celebration } from '../utils/celebration';
 import { CategoryPickerSheet } from '../components/sheets/CategoryPickerSheet';
 import { MenuSheet, type MenuEntry } from '../components/sheets/MenuSheet';
 import { NotPurchasedSheet } from '../components/sheets/NotPurchasedSheet';
@@ -38,6 +41,10 @@ export default function ConfirmacaoScreen() {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [isNotFoundVisible, setIsNotFoundVisible] = useState(false);
   const [footerHeight, setFooterHeight] = useState(0);
+  const [cartPosition, setCartPosition] = useState<Point | null>(null);
+  const [flights, setFlights] = useState<Flight[]>([]);
+  const [bumpKey, setBumpKey] = useState(0);
+  const [celebration, setCelebration] = useState<{ data: Celebration; seed: number } | null>(null);
   const insets = useSafeAreaInsets();
   const theme = useAppTheme();
   const { settings } = useAuthAndDataLoading();
@@ -46,7 +53,7 @@ export default function ConfirmacaoScreen() {
   const undo = useUndo();
   const keyboardVisible = useKeyboardVisible();
   const shopping = useShoppingMode({ sortBy, undo });
-  const { checkout } = shopping;
+  const { checkout, toggleItem } = shopping;
 
   const entry = useItemEntry({ items: shopping.extras, setItems: shopping.setExtraItems, undo, newItemExtra: EXTRA_ITEM });
 
@@ -55,9 +62,29 @@ export default function ConfirmacaoScreen() {
     if (router.canGoBack()) router.back(); else router.replace('/');
   }, [router]);
 
-  const handleFinish = async () => {
-    await checkout.finish();
+  /** Marcar um item: ele voa do ponto tocado até o carrinho do topo. Desmarcar não anima. */
+  const handleToggle = useCallback((item: Item, from?: Point) => {
+    if (item.status !== 'confirmed' && from) setFlights(prev => [...prev, { id: Date.now() + Math.round(from.y), from }]);
+    toggleItem(item);
+  }, [toggleItem]);
+
+  const handleArrive = useCallback((id: number) => {
+    setFlights(prev => prev.filter(f => f.id !== id));
+    setBumpKey(k => k + 1);
+  }, []);
+
+  /** Saída depois da comemoração: só uma vez, mesmo com toque e tempo esgotado juntos. */
+  const leaving = useRef(false);
+  const leaveAfterCelebration = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
     exit();
+  }, [exit]);
+
+  /** Finaliza: confete e cartão de conquista; depois volta para a lista. */
+  const handleFinish = async () => {
+    const data = await checkout.finish();
+    setCelebration({ data, seed: Date.now() });
   };
 
   const menuEntries: MenuEntry[] = [
@@ -81,6 +108,8 @@ export default function ConfirmacaoScreen() {
         onExit={exit}
         onShowNotFound={() => setIsNotFoundVisible(true)}
         onMenu={() => setIsMenuVisible(true)}
+        onCartPosition={setCartPosition}
+        bumpKey={bumpKey}
       />
 
       <View style={{ flex: 1 }}>
@@ -97,7 +126,7 @@ export default function ConfirmacaoScreen() {
           renderItem={({ item }) => (
             <ShoppingRow
               item={item}
-              onToggle={shopping.toggleItem}
+              onToggle={handleToggle}
               onOpenDetails={shopping.openDetails}
               onNotFound={shopping.markNotFound}
               onDeleteExtra={shopping.deleteExtra}
@@ -148,6 +177,8 @@ export default function ConfirmacaoScreen() {
         bottom={footerHeight + 12}
       />
 
+      <FlyToCart flights={flights} to={cartPosition} onArrive={handleArrive} />
+
       <CategoryPickerSheet {...entry.categorySheet} />
 
       <ShoppingItemSheet
@@ -191,6 +222,7 @@ export default function ConfirmacaoScreen() {
         isDark={isDark}
         headerIcon="arrow-back"
       />
+      {celebration && <CelebrationOverlay celebration={celebration.data} seed={celebration.seed} onDone={leaveAfterCelebration} />}
     </KeyboardAvoidingView>
   );
 }
