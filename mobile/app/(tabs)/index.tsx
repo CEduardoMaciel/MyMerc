@@ -165,7 +165,7 @@ export default function HomeScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <CompactTopBar title={APP_STRINGS.home.title} scrollY={scrollY} actions={headerActions} />
+      <CompactTopBar title={APP_STRINGS.home.title} scrollY={scrollY} leading={<Logo />} actions={headerActions} />
 
       <SectionList<Item, ListSection>
         sections={list.sections}
