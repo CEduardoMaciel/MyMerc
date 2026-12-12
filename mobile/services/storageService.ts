@@ -2,8 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import {
   USER_CRED_KEY, PROFILES_KEY, SETTINGS_GLOBAL_KEY,
-  getActiveListKey, getSavedKey, getQuickListsKey, getHistoryKey,
+  getActiveListKey, getSavedKey, getQuickListsKey, getHistoryKey, getShoppingSessionKey,
 } from '../app/utils';
+import type { ShoppingSession } from '../utils/shoppingSession';
 import type { ItemHistory } from '../utils/itemHistory';
 import { Item, QuickList } from '../constants/constants';
 import { normalizeItems } from '../utils/normalizeItem';
@@ -133,6 +134,22 @@ export const storageService = {
     await writeJson(getHistoryKey(user), history);
   },
 
+  /** Progresso do modo compras (RF06). Null quando não há compra em andamento. */
+  async getShoppingSession(user: string): Promise<ShoppingSession | null> {
+    const raw = await AsyncStorage.getItem(getShoppingSessionKey(user));
+    if (!raw) return null;
+    const session = JSON.parse(raw) as ShoppingSession;
+    return { statuses: session.statuses ?? {}, quantities: session.quantities ?? {}, extras: normalizeItems(session.extras) };
+  },
+
+  async saveShoppingSession(user: string, session: ShoppingSession) {
+    await writeJson(getShoppingSessionKey(user), session);
+  },
+
+  async clearShoppingSession(user: string) {
+    await AsyncStorage.removeItem(getShoppingSessionKey(user));
+  },
+
   async getSettings<T>(): Promise<T | null> {
     return readJson<T | null>(SETTINGS_GLOBAL_KEY, null);
   },
@@ -141,10 +158,10 @@ export const storageService = {
     await writeJson(SETTINGS_GLOBAL_KEY, settings);
   },
 
-  /** Apaga lista ativa, listas salvas, listagens rápidas e histórico de um perfil, nos dois armazenamentos. */
+  /** Apaga lista ativa, listas salvas, listagens rápidas, histórico e compra em andamento de um perfil. */
   async deleteUserData(user: string) {
     const legacyKeys = [getActiveListKey(user), getSavedKey(user), getQuickListsKey(user)];
-    await AsyncStorage.multiRemove([...legacyKeys, getHistoryKey(user)]);
+    await AsyncStorage.multiRemove([...legacyKeys, getHistoryKey(user), getShoppingSessionKey(user)]);
     for (const key of legacyKeys) await SecureStore.deleteItemAsync(key);
   },
 };

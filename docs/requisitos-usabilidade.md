@@ -452,9 +452,13 @@ Marque cada uma quando estiver decidida e anote a decisão embaixo dela.
 
 - [x] **Número com unidade no fim fica no nome?** A proposta trata "arroz 5kg" como 1 pacote de Arroz 5kg. A alternativa trataria como 5 kg de arroz.
     - Decidido (12/12/2026): fica no nome, como na proposta. Para pesar, digita-se a quantidade no início ("5 kg arroz").
-- [ ] **Título da tela inicial:** "Compras", "Minha lista" ou o nome do perfil?
+- [x] **Título da tela inicial:** "Compras", "Minha lista" ou o nome do perfil?
+    - Decidido (12/12/2026): "Compras", como na proposta. O nome do perfil aparece no menu ⋯ (Trocar perfil).
 - [x] **Passo do + e − para kg e L:** 0,5 é bom, ou prefere 1?
     - Decidido (12/12/2026): passo 1 em todas as unidades. A lista é anotada em unidades ("1 arroz, 3 feijões"); valores quebrados continuam possíveis tocando no número.
-- [ ] **Sair do modo compras sem perguntar:** confirmar que o progresso salvo e o Recomeçar com Desfazer substituem o alerta de hoje.
-- [ ] **Ordem dos grupos:** manter a ordem fixa atual das categorias, ou permitir arrastar para ficar na ordem dos corredores do mercado (seria um requisito novo)?
-- [ ] **Painel inferior:** usar a biblioteca `@gorhom/bottom-sheet` ou um componente próprio. Decidir depois do teste de compatibilidade com o SDK 58 na etapa 1.
+- [x] **Sair do modo compras sem perguntar:** confirmar que o progresso salvo e o Recomeçar com Desfazer substituem o alerta de hoje.
+    - Decidido (12/12/2026): sai sem perguntar, como na proposta. A compra fica salva no aparelho até ser finalizada.
+- [x] **Ordem dos grupos:** manter a ordem fixa atual das categorias, ou permitir arrastar para ficar na ordem dos corredores do mercado (seria um requisito novo)?
+    - Decidido (12/12/2026): mantida a ordem fixa. Arrastar fica para um requisito futuro.
+- [x] **Painel inferior:** usar a biblioteca `@gorhom/bottom-sheet` ou um componente próprio. Decidir depois do teste de compatibilidade com o SDK 58 na etapa 1.
+    - Decidido (12/12/2026): componente próprio (`components/common/BottomSheet.tsx`), sobre `Modal` e Reanimated, sem biblioteca nova.

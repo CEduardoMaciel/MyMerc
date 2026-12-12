@@ -1,0 +1,122 @@
+import type { Grupo, Item } from '../constants/constants';
+
+export type ResolvedStatus = 'confirmed' | 'not_purchased';
+
+/**
+ * Progresso salvo do modo compras (RF06, "Sair no meio da compra").
+ * Guarda só o que muda durante a compra: o estado de cada item, quantidades alteradas e os itens extras.
+ */
+export interface ShoppingSession {
+  /** Itens resolvidos, por id. Itens ausentes estão pendentes. */
+  statuses: Record<string, ResolvedStatus>;
+  /** Quantidades alteradas durante a compra, por id (itens da lista original). */
+  quantities: Record<string, number>;
+  /** Itens adicionados durante a compra (com estrela). Não afetam a lista original. */
+  extras: Item[];
+}
+
+export const emptySession = (): ShoppingSession => ({ statuses: {}, quantities: {}, extras: [] });
+
+/**
+ * Ajusta uma sessão salva à lista atual. Estados de itens que saíram da lista são descartados.
+ * Se nenhum item da sessão existe mais (a lista foi trocada), a sessão inteira é antiga e começa do zero.
+ */
+export const reconcileSession = (session: ShoppingSession | null, list: Item[]): ShoppingSession => {
+  if (!session) return emptySession();
+  const ids = new Set(list.map(i => i.id));
+  const trackedIds = [...Object.keys(session.statuses), ...Object.keys(session.quantities)].filter(id => !session.extras.some(e => e.id === id));
+  if (trackedIds.length > 0 && !trackedIds.some(id => ids.has(id))) return emptySession();
+
+  const keep = (id: string) => ids.has(id) || session.extras.some(e => e.id === id);
+  return {
+    statuses: Object.fromEntries(Object.entries(session.statuses).filter(([id]) => keep(id))),
+    quantities: Object.fromEntries(Object.entries(session.quantities).filter(([id]) => ids.has(id))),
+    extras: session.extras,
+  };
+};
+
+/** Itens da compra: a lista original com estado e quantidade da sessão, seguida dos extras. */
+export const buildShoppingItems = (list: Item[], session: ShoppingSession): Item[] =>
+  [...list, ...session.extras].map(item => ({
+    ...item,
+    quantidade: session.quantities[item.id] ?? item.quantidade,
+    status: session.statuses[item.id] ?? 'pending',
+  }));
+
+export const setItemStatus = (session: ShoppingSession, id: string, status: ResolvedStatus | 'pending'): ShoppingSession => {
+  const statuses = { ...session.statuses };
+  if (status === 'pending') delete statuses[id]; else statuses[id] = status;
+  return { ...session, statuses };
+};
+
+export const setSessionQuantity = (session: ShoppingSession, id: string, quantidade: number): ShoppingSession =>
+  session.extras.some(e => e.id === id)
+    ? { ...session, extras: session.extras.map(e => (e.id === id ? { ...e, quantidade } : e)) }
+    : { ...session, quantities: { ...session.quantities, [id]: quantidade } };
+
+export const setExtras = (session: ShoppingSession, extras: Item[]): ShoppingSession => ({ ...session, extras });
+
+export const removeExtra = (session: ShoppingSession, id: string): ShoppingSession => {
+  const statuses = { ...session.statuses };
+  delete statuses[id];
+  return { ...session, statuses, extras: session.extras.filter(e => e.id !== id) };
+};
+
+export interface ShoppingProgress {
+  total: number;
+  /** Comprados (no carrinho). É o número do texto "8 de 20 no carrinho". */
+  inCart: number;
+  /** Comprados + não encontrados. É o que enche a barra de progresso. */
+  resolved: number;
+  notFound: number;
+  allResolved: boolean;
+}
+
+export const getProgress = (items: Item[]): ShoppingProgress => {
+  const inCart = items.filter(i => i.status === 'confirmed').length;
+  const notFound = items.filter(i => i.status === 'not_purchased').length;
+  const resolved = inCart + notFound;
+  return { total: items.length, inCart, resolved, notFound, allResolved: items.length > 0 && resolved === items.length };
+};
+
+export interface ShoppingSection {
+  key: string;
+  /** Categoria (itens a pegar) ou null para a seção "No carrinho". */
+  grupo: Grupo | null;
+  count: number;
+  collapsed: boolean;
+  data: Item[];
+}
+
+export const CART_SECTION_KEY = 'cart';
+
+/**
+ * Seções do modo compras (RF06): itens pendentes por categoria, na ordem fixa, e no fim a seção "No carrinho".
+ * Um grupo sem pendentes some da parte de cima (se recolhe sozinho). Não encontrados ficam fora (painel da cesta).
+ */
+export const buildShoppingSections = (
+  items: Item[],
+  sortBy: 'none' | 'alphabetical',
+  collapsed: ReadonlySet<string>,
+  order: readonly Grupo[],
+  /** Itens recém-marcados que ainda aparecem no grupo durante o atraso de meio segundo. */
+  settling: ReadonlySet<string> = new Set(),
+): ShoppingSection[] => {
+  const sort = (list: Item[]) => (sortBy === 'alphabetical' ? [...list].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')) : list);
+  const pending = items.filter(i => i.status === 'pending' || settling.has(i.id));
+  const cart = items.filter(i => i.status === 'confirmed' && !settling.has(i.id));
+
+  const sections: ShoppingSection[] = order
+    .map(grupo => {
+      const data = sort(pending.filter(i => i.grupo === grupo));
+      const isCollapsed = collapsed.has(grupo);
+      return { key: grupo, grupo, count: data.length, collapsed: isCollapsed, data: isCollapsed ? [] : data };
+    })
+    .filter(s => s.count > 0);
+
+  if (cart.length > 0) {
+    const isCollapsed = collapsed.has(CART_SECTION_KEY);
+    sections.push({ key: CART_SECTION_KEY, grupo: null, count: cart.length, collapsed: isCollapsed, data: isCollapsed ? [] : sort(cart) });
+  }
+  return sections;
+};

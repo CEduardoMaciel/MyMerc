@@ -1,221 +1,193 @@
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import React, { useMemo } from 'react';
-import { View, Text, FlatList, TouchableOpacity, Platform, UIManager, KeyboardAvoidingView } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, Text, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type LayoutChangeEvent } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
-import { createStyles } from './(tabs)/style';
-import { 
-  GroupSelectionModal, 
-  ExtraItemModal, 
-  ConfirmationListRow, 
-  ConfirmationLoading, 
-  ConfirmationTopBar, 
-  ConfirmationListHeader, 
-  ConfirmationFooter 
-} from '../components';
-import { useConfirmationLogic, useAuthAndDataLoading } from '../hooks';
+import type { Item } from '../constants/constants';
 import { useAppTheme } from '../constants/ThemeContext';
 import { APP_STRINGS } from '../constants/strings';
+import { useAuthAndDataLoading } from '../hooks/useAuthAndDataLoading';
+import { useShoppingMode } from '../hooks/useShoppingMode';
+import { useItemEntry } from '../hooks/useItemEntry';
+import { useUndo } from '../hooks/useUndo';
+import { useKeyboardVisible } from '../hooks/useKeyboardVisible';
+import { Snackbar, Fab } from '../components/common';
+import { EntryBar } from '../components/home/EntryBar';
+import { SuggestionChips } from '../components/home/SuggestionChips';
+import { GroupHeader } from '../components/home/GroupHeader';
+import { ShoppingRow } from '../components/shopping/ShoppingRow';
+import { ShoppingTopBar } from '../components/shopping/ShoppingTopBar';
+import { CartHeader } from '../components/shopping/CartHeader';
+import { CategoryPickerSheet } from '../components/sheets/CategoryPickerSheet';
+import { MenuSheet, type MenuEntry } from '../components/sheets/MenuSheet';
 import { NotPurchasedSheet } from '../components/sheets/NotPurchasedSheet';
 import { SummarySheet } from '../components/sheets/SummarySheet';
 import { SaveListSheet } from '../components/sheets/SaveListSheet';
 import { ShoppingItemSheet } from '../components/sheets/ShoppingItemSheet';
-import { decrementQuantity, incrementQuantity } from '../utils/listOps';
-import { haptics } from '../services/haptics';
+import { CART_SECTION_KEY, type ShoppingSection } from '../utils/shoppingSession';
 
-// Habilita animações de layout no Android
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
+/** Itens adicionados na barra durante a compra entram como extras (com estrela). */
+const EXTRA_ITEM: Partial<Item> = { isTemp: true };
 
-
+/** Modo compras (RF06). */
 export default function ConfirmacaoScreen() {
-  useKeepAwake(); // Mantém a tela ligada enquanto esta tela estiver aberta
+  useKeepAwake(); // Mantém a tela ligada enquanto a compra estiver aberta
   const router = useRouter();
-  const { sortBy } = useLocalSearchParams<{ sortBy: 'none' | 'alphabetical' }>();
-  const { settings, setItems } = useAuthAndDataLoading();
+  const params = useLocalSearchParams<{ sortBy?: 'none' | 'alphabetical' }>();
+  const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>(params.sortBy === 'alphabetical' ? 'alphabetical' : 'none');
+  const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const [isNotFoundVisible, setIsNotFoundVisible] = useState(false);
+  const [footerHeight, setFooterHeight] = useState(0);
+  const insets = useSafeAreaInsets();
   const theme = useAppTheme();
-  const styles = createStyles(theme);
+  const { settings } = useAuthAndDataLoading();
   const isDark = settings.theme === 'dark';
 
-  const {
-    shoppingList,
-    loading,
-    editingItem,
-    setEditingItem,
-    newQuantity,
-    setNewQuantity,
-    modalVisible,
-    setModalVisible,
-    showSummaryModal,
-    setShowSummaryModal,
-    showNotPurchasedModal,
-    setShowNotPurchasedModal,
-    summaryData,
-    setSummaryData,
-    isSaveModalVisible,
-    setIsSaveModalVisible,
-    tempInput,
-    setTempInput,
-    tempQuantidade,
-    setTempQuantidade,
-    showTempSuggestions,
-    setShowTempSuggestions,
-    isTempAddModalVisible,
-    setIsTempAddModalVisible,
-    isTempGroupModalVisible,
-    setTempGroupModalVisible,
-    saveName,
-    setSaveName,
-    sortedNotPurchasedItems,
-    displayList,
-    expandedGroups,
-    toggleGroup,
-    toggleAllGroups,
-    handleConfirmItem,
-    handleCancelConfirm,
-    handleMoveToNotPurchased,
-    tempItems,
-    pendingTempItemName,
-    setPendingTempItemName,
-    pendingTempItemQuantity,
-    setPendingTempItemQuantity,
-    filteredTempSuggestions,
-    handleMoveBack,
-    openEditModal,
-    setQuantityOf,
-    handleSavePurchase,
-    handleFinishShopping,
-    handleAddNewTempItem,
-    finalizeAddNewTempItem,
-    handleDeleteTempItem,
-    handleCancelShopping,
-    handleSaveQuickList,
-    normalizeString,
-    handleResetAndGoHome,
-  } = useConfirmationLogic({ sortBy, router });
+  const undo = useUndo();
+  const keyboardVisible = useKeyboardVisible();
+  const shopping = useShoppingMode({ sortBy, undo });
+  const { checkout } = shopping;
 
-  const insets = useSafeAreaInsets(); // Reserva espaço para a barra de navegação do Android
+  const entry = useItemEntry({ items: shopping.extras, setItems: shopping.setExtraItems, undo, newItemExtra: EXTRA_ITEM });
 
-  const totalActiveItems = useMemo(() => {
-    const activeInList = shoppingList.filter(i => i.status !== 'not_purchased').length;
-    const activeInTemp = tempItems.filter(i => i.status !== 'not_purchased').length;
-    return activeInList + activeInTemp;
-  }, [shoppingList, tempItems]);
+  /** Volta para a lista. A compra fica salva no aparelho (RF06). */
+  const exit = useCallback(() => {
+    if (router.canGoBack()) router.back(); else router.replace('/');
+  }, [router]);
 
-  if (loading) {
-    return <ConfirmationLoading theme={theme} message={typeof loading === 'string' ? loading : undefined} />;
-  }
-
-  const anyExpanded = Object.values(expandedGroups).some(v => v);
-  // Item do painel de detalhes, lido da lista para refletir a quantidade na hora.
-  const detailsItem = modalVisible && editingItem
-    ? [...shoppingList, ...tempItems].find(i => i.id === editingItem.id) ?? null
-    : null;
-  const stepQuantity = (item: typeof editingItem, step: (q: number) => number) => {
-    if (!item) return;
-    setQuantityOf(item.id, step(item.quantidade));
-    haptics.light();
+  const handleFinish = async () => {
+    await checkout.finish();
+    exit();
   };
 
+  const menuEntries: MenuEntry[] = [
+    { key: 'sort-category', icon: 'category', label: APP_STRINGS.menu.sortByCategory, checked: sortBy === 'none', onPress: () => setSortBy('none') },
+    { key: 'sort-az', icon: 'sort-by-alpha', label: APP_STRINGS.menu.sortAlphabetical, checked: sortBy === 'alphabetical', onPress: () => setSortBy('alphabetical') },
+    { key: 'restart', icon: 'restart-alt', label: APP_STRINGS.shopping.restart, destructive: true, disabled: shopping.progress.resolved === 0 && shopping.extras.length === 0, onPress: shopping.restart },
+  ];
+
+  if (shopping.loading) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color={theme.accent} />
+      </View>
+    );
+  }
+
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-    <View style={[styles.container, { paddingBottom: 16 + insets.bottom }]}>
-      <ConfirmationTopBar 
-        theme={theme} 
-        notPurchasedCount={sortedNotPurchasedItems.length} 
-        onShowNotPurchased={() => setShowNotPurchasedModal(true)} 
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ShoppingTopBar
+        progress={shopping.progress}
+        onExit={exit}
+        onShowNotFound={() => setIsNotFoundVisible(true)}
+        onMenu={() => setIsMenuVisible(true)}
       />
 
-      <ConfirmationListHeader 
-        theme={theme} styles={styles} anyExpanded={anyExpanded}
-        totalActiveItems={totalActiveItems} onAddTemp={() => setIsTempAddModalVisible(true)}
-        onToggleAll={toggleAllGroups}
-      />
-
-      <FlatList
-        data={displayList}
-        keyExtractor={(row) => row.id}
-        renderItem={({ item: row }) => (
-          <ConfirmationListRow 
-            row={row} theme={theme} styles={styles} isDark={isDark}
-            onToggleGroup={toggleGroup} onConfirm={handleConfirmItem}
-            onCancelConfirm={handleCancelConfirm} onEdit={openEditModal}
-            onMoveToNotPurchased={handleMoveToNotPurchased} onDeleteTemp={handleDeleteTempItem}
+      <SectionList<Item, ShoppingSection>
+        sections={shopping.sections}
+        keyExtractor={item => item.id}
+        renderSectionHeader={({ section }) => (
+          section.grupo === null ? (
+            <CartHeader count={section.count} collapsed={section.collapsed} onToggle={() => shopping.toggleGroup(CART_SECTION_KEY)} />
+          ) : (
+            <GroupHeader grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={shopping.toggleGroup} />
+          )
+        )}
+        renderItem={({ item }) => (
+          <ShoppingRow
+            item={item}
+            onToggle={shopping.toggleItem}
+            onOpenDetails={shopping.openDetails}
+            onNotFound={shopping.markNotFound}
+            onDeleteExtra={shopping.deleteExtra}
           />
         )}
-        ListEmptyComponent={<Text style={{ textAlign: 'center', marginVertical: 10, color: theme.subtitle }}>Nenhum item pendente.</Text>}
+        stickySectionHeadersEnabled
+        ListEmptyComponent={
+          shopping.shoppingItems.length === 0 ? (
+            <Text style={{ textAlign: 'center', marginTop: 40, paddingHorizontal: 24, fontSize: 16, color: theme.subtitle }}>
+              {APP_STRINGS.shopping.emptyList}
+            </Text>
+          ) : undefined
+        }
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingBottom: 88 }}
+        style={{ flex: 1 }}
       />
 
-      <ConfirmationFooter 
-        theme={theme} 
-        onCancel={handleCancelShopping} 
-        onFinish={handleFinishShopping} 
+      {/* Rodapé: aviso, chips e barra de entrada para itens extras (RF01). */}
+      <View
+        onLayout={(e: LayoutChangeEvent) => setFooterHeight(e.nativeEvent.layout.height)}
+        style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: keyboardVisible ? 8 : 12 + insets.bottom, backgroundColor: theme.background }}
+      >
+        <Snackbar snackbar={undo.snackbar} style={{ marginBottom: 6 }} />
+        <SuggestionChips suggestions={entry.suggestions} onSelect={entry.selectSuggestion} />
+        <EntryBar
+          value={entry.input}
+          onChangeText={entry.setInput}
+          onSubmit={entry.submit}
+          canSubmit={entry.canSubmit}
+          isDark={isDark}
+          placeholder={APP_STRINGS.shopping.entryPlaceholder}
+          onFocus={() => entry.setFocused(true)}
+          onBlur={() => entry.setFocused(false)}
+        />
+      </View>
+
+      <Fab
+        icon="done-all"
+        accessibilityLabel={APP_STRINGS.buttons.finish}
+        onPress={checkout.openSummary}
+        visible={!keyboardVisible}
+        disabled={shopping.shoppingItems.length === 0}
+        pulse={shopping.progress.allResolved}
+        bottom={footerHeight + 12}
       />
 
-      <ExtraItemModal 
-        visible={isTempAddModalVisible} input={tempInput} quantity={tempQuantidade}
-        onClose={() => { setIsTempAddModalVisible(false); setTempInput(''); setTempQuantidade(''); }}
-        onAdd={handleAddNewTempItem}
-        onChangeInput={(val) => { setTempInput(val); setShowTempSuggestions(true); }}
-        onChangeQuantity={setTempQuantidade}
-        showSuggestions={showTempSuggestions}
-        suggestions={filteredTempSuggestions}
-        onSelectSuggestion={(item) => { setTempInput(item); setShowTempSuggestions(false); }}
-        onBlurInput={() => setShowTempSuggestions(false)}
-      />
+      <CategoryPickerSheet {...entry.categorySheet} />
 
       <ShoppingItemSheet
-        item={detailsItem}
-        onClose={() => setModalVisible(false)}
-        onIncrement={item => stepQuantity(item, incrementQuantity)}
-        onDecrement={item => stepQuantity(item, decrementQuantity)}
-        onSetQuantity={(item, q) => setQuantityOf(item.id, q)}
-        onNotFound={item => { handleMoveToNotPurchased(item); setModalVisible(false); }}
-        onDelete={item => { handleDeleteTempItem(item.id); setModalVisible(false); }}
+        item={shopping.detailsItem}
+        onClose={shopping.closeDetails}
+        onIncrement={shopping.increment}
+        onDecrement={shopping.decrement}
+        onSetQuantity={shopping.setQuantity}
+        onNotFound={shopping.markNotFound}
+        onDelete={shopping.deleteExtra}
       />
 
-      <SaveListSheet
-        visible={isSaveModalVisible}
-        title={APP_STRINGS.sheets.savePurchase}
-        description={APP_STRINGS.shopping.savePurchaseDescription}
-        name={saveName}
-        onChangeName={setSaveName}
-        onSave={handleSavePurchase}
-        onClose={() => { setIsSaveModalVisible(false); setShowSummaryModal(true); }}
-        isDark={isDark}
-        headerIcon="arrow-back"
+      <MenuSheet visible={isMenuVisible} onClose={() => setIsMenuVisible(false)} entries={menuEntries} />
+
+      <NotPurchasedSheet
+        visible={isNotFoundVisible}
+        items={shopping.notFoundItems}
+        onClose={() => setIsNotFoundVisible(false)}
+        onRestore={shopping.restoreItem}
       />
 
       <SummarySheet
-        visible={showSummaryModal}
-        summary={summaryData}
-        onClose={() => setShowSummaryModal(false)}
-        onSaveQuickList={handleSaveQuickList}
-        onFinish={handleResetAndGoHome}
+        visible={checkout.isSummaryVisible}
+        summary={checkout.summary}
+        onClose={checkout.closeSummary}
+        onSavePurchase={checkout.openSavePurchase}
+        purchaseSaved={checkout.purchaseSaved}
+        onSaveQuickList={checkout.generateQuickList}
+        quickListGenerated={checkout.quickListGenerated}
+        onFinish={handleFinish}
       />
 
-      <NotPurchasedSheet
-        visible={showNotPurchasedModal}
-        items={sortedNotPurchasedItems}
-        onClose={() => setShowNotPurchasedModal(false)}
-        onRestore={handleMoveBack}
+      <SaveListSheet
+        visible={checkout.isSavePurchaseVisible}
+        title={APP_STRINGS.sheets.savePurchase}
+        description={APP_STRINGS.shopping.savePurchaseDescription}
+        name={checkout.purchaseName}
+        onChangeName={checkout.setPurchaseName}
+        onSave={checkout.savePurchase}
+        onClose={checkout.closeSavePurchase}
+        isDark={isDark}
+        headerIcon="arrow-back"
       />
-
-      <GroupSelectionModal
-        visible={isTempGroupModalVisible}
-        pendingItemName={pendingTempItemName}
-        onSelectGroup={finalizeAddNewTempItem}
-        onCancel={() => {
-          setTempGroupModalVisible(false);
-          setPendingTempItemName('');
-          setPendingTempItemQuantity('');
-        }}
-      />
-    </View>
     </KeyboardAvoidingView>
   );
 }

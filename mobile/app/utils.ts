@@ -22,6 +22,11 @@ export const getHistoryKey = (user: string) => {
   return `itemHistory${sanitized}`;
 };
 
+export const getShoppingSessionKey = (user: string) => {
+  const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `shoppingSession${sanitized}`;
+};
+
 export const getSettingsKey = (user: string) => {
   const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
   return `settings${sanitized}`;

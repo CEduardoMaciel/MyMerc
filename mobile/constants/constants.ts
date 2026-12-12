@@ -66,10 +66,6 @@ export interface AppTheme {
   addBtnText: string;
 }
 
-export type ConfirmationListRow = 
-  | { type: 'header'; id: string; grupo: Item['grupo']; count: number; allConfirmed: boolean; isExpanded: boolean }
-  | { type: 'item'; id: string; item: Item };
-
 export const groupIcons: Record<Item['grupo'], keyof typeof MaterialIcons.glyphMap> = {
   Alimentício: 'restaurant',
   Higiene: 'wash',

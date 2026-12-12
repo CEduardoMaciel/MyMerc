@@ -13,6 +13,8 @@ interface EntryBarProps {
   isDark: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
+  /** Texto de exemplo do campo. Padrão: o da tela da lista. */
+  placeholder?: string;
 }
 
 /**
@@ -20,7 +22,7 @@ interface EntryBarProps {
  * Enviar (botão ou Enter) mantém o teclado aberto para o próximo item.
  */
 export const EntryBar = forwardRef<TextInputInstance, EntryBarProps>(
-  ({ value, onChangeText, onSubmit, canSubmit, isDark, onFocus, onBlur }, ref) => {
+  ({ value, onChangeText, onSubmit, canSubmit, isDark, onFocus, onBlur, placeholder }, ref) => {
     const theme = useAppTheme();
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -33,7 +35,7 @@ export const EntryBar = forwardRef<TextInputInstance, EntryBarProps>(
           returnKeyType="send"
           autoCapitalize="sentences"
           autoCorrect={false}
-          placeholder={APP_STRINGS.home.entryPlaceholder}
+          placeholder={placeholder ?? APP_STRINGS.home.entryPlaceholder}
           placeholderTextColor={isDark ? '#858585' : '#999'}
           accessibilityLabel={APP_STRINGS.home.entryLabel}
           onFocus={onFocus}
