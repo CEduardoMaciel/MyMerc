@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.ceduardomaciel1602.mobile"
+      "package": "com.ceduardomaciel.mymerc"
     },
     "web": {
       "output": "static",

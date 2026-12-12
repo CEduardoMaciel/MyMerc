@@ -53,6 +53,7 @@ Redesenho da usabilidade no celular. Os requisitos e as decisões estão em [doc
 - Vibrações leves nas ações e animações (item voando para o carrinho, números que rolam).
 - Dados guardados no AsyncStorage em vez do SecureStore, que tinha limite de tamanho.
 - Remoção da tela de login antiga.
+- Identificador do app no Android passa a ser `com.ceduardomaciel.mymerc` (definitivo, para a Google Play). Instala como um app novo: quem tinha um APK anterior precisa desinstalá-lo.
 
 ## 1.0.0
 
