@@ -203,7 +203,7 @@ Abre um painel inferior com as ações menos frequentes, cada uma com ícone e n
 
 1. **À esquerda:** o nome do item.
 2. **À direita:** o controle de quantidade **− 2 un +** (*stepper*: um número entre dois botões de diminuir e aumentar).
-3. **+ e −** mudam a quantidade em 1 (em 0,5 quando a unidade é kg ou L). Cada toque vibra de leve.
+3. **+ e −** mudam a quantidade em 1, em qualquer unidade. Cada toque vibra de leve.
 4. Quando a quantidade está no mínimo, o **−** vira uma **lixeira**. Tocar nela remove o item, com Desfazer.
 5. **Tocar no número** transforma ele num campo com teclado numérico, para digitar valores como 1,5 ou 12. Enter ou tocar fora confirma.
 6. **Tocar no nome** abre o painel de detalhes do item (RF05): nome, quantidade, unidade e categoria, todos editáveis.
@@ -450,9 +450,11 @@ Ao fim da etapa 6, a branch é revisada como um todo e segue para um pull reques
 
 Marque cada uma quando estiver decidida e anote a decisão embaixo dela.
 
-- [ ] **Número com unidade no fim fica no nome?** A proposta trata "arroz 5kg" como 1 pacote de Arroz 5kg. A alternativa trataria como 5 kg de arroz.
+- [x] **Número com unidade no fim fica no nome?** A proposta trata "arroz 5kg" como 1 pacote de Arroz 5kg. A alternativa trataria como 5 kg de arroz.
+    - Decidido (12/12/2026): fica no nome, como na proposta. Para pesar, digita-se a quantidade no início ("5 kg arroz").
 - [ ] **Título da tela inicial:** "Compras", "Minha lista" ou o nome do perfil?
-- [ ] **Passo do + e − para kg e L:** 0,5 é bom, ou prefere 1?
+- [x] **Passo do + e − para kg e L:** 0,5 é bom, ou prefere 1?
+    - Decidido (12/12/2026): passo 1 em todas as unidades. A lista é anotada em unidades ("1 arroz, 3 feijões"); valores quebrados continuam possíveis tocando no número.
 - [ ] **Sair do modo compras sem perguntar:** confirmar que o progresso salvo e o Recomeçar com Desfazer substituem o alerta de hoje.
 - [ ] **Ordem dos grupos:** manter a ordem fixa atual das categorias, ou permitir arrastar para ficar na ordem dos corredores do mercado (seria um requisito novo)?
 - [ ] **Painel inferior:** usar a biblioteca `@gorhom/bottom-sheet` ou um componente próprio. Decidir depois do teste de compatibilidade com o SDK 58 na etapa 1.

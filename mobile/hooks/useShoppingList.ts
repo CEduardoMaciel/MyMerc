@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
 import { Alert, TextInput, LayoutAnimation, type TextInputInstance } from 'react-native';
-import { formatDecimal, normalizeString } from './app/utils';
-import { Item } from './constants/constants';
-import { sugestoes } from './sugestoes';
+import { formatDecimal, normalizeString } from '../app/utils';
+import { Item } from '../constants/constants';
+import { toQuantityNumber } from '../utils/normalizeItem';
+import { sugestoes } from '../sugestoes';
 
 interface UseShoppingListProps {
   items: Item[];
@@ -101,7 +102,8 @@ export const useShoppingList = ({
       const newItem: Item = {
         id: `${Date.now()}-${Math.random()}`,
         name: inputValue,
-        quantidade: formatDecimal(quantidade),
+        quantidade: toQuantityNumber(quantidade),
+        unidade: 'un',
         grupo,
       };
       setItems((current) => [newItem, ...current]);
@@ -121,7 +123,8 @@ export const useShoppingList = ({
     const newItem: Item = {
       id: `${Date.now()}-${Math.random()}`,
       name: pendingItemName,
-      quantidade: formatDecimal(pendingItemQuantity),
+      quantidade: toQuantityNumber(pendingItemQuantity),
+      unidade: 'un',
       grupo,
     };
     setItems((current) => [newItem, ...current]);
@@ -151,13 +154,13 @@ export const useShoppingList = ({
 
   const openEditModal = (item: Item) => {
     setEditingItem(item);
-    setEditQuantity(item.quantidade);
+    setEditQuantity(formatDecimal(item.quantidade));
     setIsEditModalVisible(true);
   };
 
   const handleSaveEdit = () => {
     if (!editingItem) return;
-    setItems(prev => prev.map(i => i.id === editingItem.id ? { ...i, quantidade: formatDecimal(editQuantity) } : i));
+    setItems(prev => prev.map(i => i.id === editingItem.id ? { ...i, quantidade: toQuantityNumber(editQuantity) } : i));
     setIsEditModalVisible(false);
     setEditingItem(null);
   };

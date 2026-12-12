@@ -1,6 +1,7 @@
 import { LayoutAnimation } from 'react-native';
 import { Item } from '../constants/constants';
 import { formatDecimal } from '../app/utils';
+import { toQuantityNumber } from '../utils/normalizeItem';
 
 export const useConfirmationItemActions = (
   setShoppingList: React.Dispatch<React.SetStateAction<Item[]>>,
@@ -48,12 +49,12 @@ export const useConfirmationItemActions = (
 
   const openEditModal = (item: Item) => {
     setEditingItem(item);
-    setNewQuantity(item.quantidade);
+    setNewQuantity(formatDecimal(item.quantidade));
     setModalVisible(true);
   };
 
   const saveEdit = () => {
-    const update = (list: Item[]) => list.map(i => i.id === editingItem?.id ? { ...i, quantidade: formatDecimal(newQuantity) } : i);
+    const update = (list: Item[]) => list.map(i => i.id === editingItem?.id ? { ...i, quantidade: toQuantityNumber(newQuantity) } : i);
     setShoppingList(update);
     setTempItems(update);
     setModalVisible(false);

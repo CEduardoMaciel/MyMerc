@@ -1,40 +1,139 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import { USER_CRED_KEY, getActiveListKey, getSavedKey, getQuickListsKey } from '../app/utils';
+import {
+  USER_CRED_KEY, PROFILES_KEY, SETTINGS_GLOBAL_KEY,
+  getActiveListKey, getSavedKey, getQuickListsKey,
+} from '../app/utils';
+import { Item, QuickList } from '../constants/constants';
+import { normalizeItems } from '../utils/normalizeItem';
+
+/**
+ * Armazenamento:
+ * - SecureStore: só a sessão (perfil atual, flag de login e lista de perfis).
+ * - AsyncStorage: listas, listas salvas, listagens rápidas e configurações.
+ *   O SecureStore limita cada valor a ~2 KB, pequeno demais para listas grandes.
+ */
+
+/** Marca no AsyncStorage que a cópia do SecureStore já foi feita. */
+export const STORAGE_VERSION_KEY = 'storageVersion';
+const STORAGE_VERSION = '2';
+
+export type SavedPurchase = { name: string; items: Item[] };
+
+/** Lê do AsyncStorage. Se a chave ainda não existir lá, usa a cópia antiga do SecureStore. */
+const readRaw = async (key: string): Promise<string | null> => {
+  const value = await AsyncStorage.getItem(key);
+  if (value !== null) return value;
+  return SecureStore.getItemAsync(key);
+};
+
+const readJson = async <T>(key: string, fallback: T): Promise<T> => {
+  const raw = await readRaw(key);
+  return raw ? (JSON.parse(raw) as T) : fallback;
+};
+
+const writeJson = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.stringify(value));
+
+const normalizeSaved = (lists: any[]): SavedPurchase[] =>
+  (Array.isArray(lists) ? lists : []).map(l => ({ ...l, items: normalizeItems(l?.items) }));
+
+const normalizeQuick = (lists: any[]): QuickList[] =>
+  (Array.isArray(lists) ? lists : []).map(l => ({ ...l, items: normalizeItems(l?.items) }));
+
+/** Perfis cujos dados podem estar no SecureStore: lista de perfis, perfil atual e o padrão Admin. */
+const getKnownUsers = async (): Promise<string[]> => {
+  const users = new Set<string>(['admin']);
+  const profiles = await SecureStore.getItemAsync(PROFILES_KEY);
+  if (profiles) (JSON.parse(profiles) as string[]).forEach(p => users.add(p));
+  const creds = await SecureStore.getItemAsync(USER_CRED_KEY);
+  if (creds) {
+    const u = JSON.parse(creds)?.u;
+    if (u) users.add(u);
+  }
+  return [...users];
+};
+
+/** Copia uma chave do SecureStore para o AsyncStorage, confere a cópia e só então apaga a original. */
+const migrateKey = async (key: string) => {
+  const legacy = await SecureStore.getItemAsync(key);
+  if (legacy === null) return;
+
+  const current = await AsyncStorage.getItem(key);
+  // Se já existe no AsyncStorage, aquele valor é o mais recente (foi gravado depois da atualização).
+  if (current === null) {
+    await AsyncStorage.setItem(key, legacy);
+    if ((await AsyncStorage.getItem(key)) !== legacy) {
+      throw new Error(`Falha ao conferir a cópia da chave ${key}`);
+    }
+  }
+  await SecureStore.deleteItemAsync(key);
+};
 
 export const storageService = {
+  /**
+   * Na primeira abertura depois da atualização, move os dados do SecureStore para o AsyncStorage.
+   * Se algo falhar, nada é apagado sem cópia e a migração é tentada de novo na próxima abertura.
+   */
+  async migrateFromSecureStore() {
+    if ((await AsyncStorage.getItem(STORAGE_VERSION_KEY)) === STORAGE_VERSION) return;
+
+    const users = await getKnownUsers();
+    const keys = [
+      SETTINGS_GLOBAL_KEY,
+      ...users.flatMap(u => [getActiveListKey(u), getSavedKey(u), getQuickListsKey(u)]),
+    ];
+    for (const key of new Set(keys)) {
+      await migrateKey(key);
+    }
+    await AsyncStorage.setItem(STORAGE_VERSION_KEY, STORAGE_VERSION);
+  },
+
   async getCurrentUser() {
     const creds = await SecureStore.getItemAsync(USER_CRED_KEY);
     return creds ? JSON.parse(creds).u : 'admin';
   },
 
-  async getActiveList(user: string) {
-    const data = await SecureStore.getItemAsync(getActiveListKey(user));
-    return data ? JSON.parse(data) : null;
+  async getActiveList(user: string): Promise<Item[] | null> {
+    const data = await readJson<any[] | null>(getActiveListKey(user), null);
+    return data ? normalizeItems(data) : null;
   },
 
-  async saveActiveList(user: string, items: any[]) {
-    await SecureStore.setItemAsync(getActiveListKey(user), JSON.stringify(items));
+  async saveActiveList(user: string, items: Item[]) {
+    await writeJson(getActiveListKey(user), items);
   },
 
   async deleteActiveList(user: string) {
-    await SecureStore.deleteItemAsync(getActiveListKey(user));
+    await AsyncStorage.removeItem(getActiveListKey(user));
   },
 
-  async getSavedPurchases(user: string) {
-    const data = await SecureStore.getItemAsync(getSavedKey(user));
-    return data ? JSON.parse(data) : [];
+  async getSavedPurchases(user: string): Promise<SavedPurchase[]> {
+    return normalizeSaved(await readJson<any[]>(getSavedKey(user), []));
   },
 
-  async savePurchases(user: string, lists: any[]) {
-    await SecureStore.setItemAsync(getSavedKey(user), JSON.stringify(lists));
+  async savePurchases(user: string, lists: SavedPurchase[]) {
+    await writeJson(getSavedKey(user), lists);
   },
 
-  async getQuickLists(user: string) {
-    const data = await SecureStore.getItemAsync(getQuickListsKey(user));
-    return data ? JSON.parse(data) : [];
+  async getQuickLists(user: string): Promise<QuickList[]> {
+    return normalizeQuick(await readJson<any[]>(getQuickListsKey(user), []));
   },
 
-  async saveQuickLists(user: string, lists: any[]) {
-    await SecureStore.setItemAsync(getQuickListsKey(user), JSON.stringify(lists));
-  }
+  async saveQuickLists(user: string, lists: QuickList[]) {
+    await writeJson(getQuickListsKey(user), lists);
+  },
+
+  async getSettings<T>(): Promise<T | null> {
+    return readJson<T | null>(SETTINGS_GLOBAL_KEY, null);
+  },
+
+  async saveSettings(settings: unknown) {
+    await writeJson(SETTINGS_GLOBAL_KEY, settings);
+  },
+
+  /** Apaga lista ativa, listas salvas e listagens rápidas de um perfil, nos dois armazenamentos. */
+  async deleteUserData(user: string) {
+    const keys = [getActiveListKey(user), getSavedKey(user), getQuickListsKey(user)];
+    await AsyncStorage.multiRemove(keys);
+    for (const key of keys) await SecureStore.deleteItemAsync(key);
+  },
 };

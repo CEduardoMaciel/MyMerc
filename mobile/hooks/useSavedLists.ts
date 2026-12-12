@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
-import { setItemAsync, getItemAsync } from 'expo-secure-store';
-import { getSavedKey } from './app/utils';
-import { Item } from './constants/constants';
+import { Item } from '../constants/constants';
+import { storageService } from '../services/storageService';
 
 interface UseSavedListsProps {
   items: Item[];
@@ -68,7 +67,7 @@ export const useSavedLists = ({
               const newList = [...savedPurchases];
               newList[existingListIndex] = { name: saveName.trim(), items };
               const user = userName.toLowerCase();
-              await setItemAsync(getSavedKey(user), JSON.stringify(newList));
+              await storageService.savePurchases(user, newList);
               setSavedPurchases(newList);
               setIsSaveModalVisible(false);
               setSaveName('');
@@ -83,7 +82,7 @@ export const useSavedLists = ({
     const newList = [...savedPurchases, { name: saveName.trim(), items }];
     const user = userName.toLowerCase(); // Use the userName from props
     
-    await setItemAsync(getSavedKey(user), JSON.stringify(newList));
+    await storageService.savePurchases(user, newList);
     setSavedPurchases(newList);
     setIsSaveModalVisible(false);
     setSaveName('');
@@ -119,7 +118,7 @@ export const useSavedLists = ({
       { text: 'Excluir', style: 'destructive', onPress: async () => {
         const newList = savedPurchases.filter(p => p.name !== listName);
         const user = userName.toLowerCase(); // Use the userName from props
-        await setItemAsync(getSavedKey(user), JSON.stringify(newList));
+        await storageService.savePurchases(user, newList);
         setSavedPurchases(newList);
       }}
     ]);

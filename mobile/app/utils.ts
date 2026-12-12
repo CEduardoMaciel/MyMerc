@@ -22,7 +22,10 @@ export const getSettingsKey = (user: string) => {
   return `settings${sanitized}`;
 };
 
-export const formatDecimal = (val: string) => {
+export const SETTINGS_GLOBAL_KEY = 'settings_global';
+
+export const formatDecimal = (val: string | number) => {
+  if (typeof val === 'number') return Number.isFinite(val) ? val.toFixed(2) : '0.00';
   if (!val) return '0.00';
   const num = parseFloat(val.replace(',', '.'));
   return isNaN(num) ? '0.00' : num.toFixed(2);

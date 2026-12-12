@@ -1,9 +1,14 @@
 import { MaterialIcons } from '@expo/vector-icons';
 
+/** Unidades de medida aceitas em um item. `un` é o padrão. */
+export const UNIDADES = ['un', 'kg', 'g', 'l', 'ml', 'pct', 'cx', 'dz', 'bdj'] as const;
+export type Unidade = typeof UNIDADES[number];
+
 export interface Item {
   id: string;
   name: string;
-  quantidade: string;
+  quantidade: number;
+  unidade: Unidade;
   grupo: 'Alimentício' | 'Higiene' | 'Frios' | 'Frutas' | 'Padaria' | 'Bebidas' | 'PetShop' | 'Utilidades' | 'Escolar' | 'Outros';
   isTemp?: boolean;
   status?: 'pending' | 'confirmed' | 'not_purchased';

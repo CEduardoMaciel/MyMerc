@@ -2,7 +2,8 @@ import { useState, useMemo } from 'react';
 import { Alert } from 'react-native';
 import { Item } from '../constants/constants';
 import { sugestoes } from '../sugestoes';
-import { formatDecimal, normalizeString } from '../app/utils';
+import { normalizeString } from '../app/utils';
+import { toQuantityNumber } from '../utils/normalizeItem';
 
 export const useConfirmationTempItems = (
   shoppingList: Item[],
@@ -51,11 +52,11 @@ export const useConfirmationTempItems = (
       if (matchedGroup) {
         const grupo = matchedGroup[0] as Item['grupo'];
         if (isUpdate) {
-          const update = (list: Item[]): Item[] => list.map((i): Item => i.name.toLowerCase() === lowerInput ? { ...i, quantidade: formatDecimal(tempQuantidade), grupo, status: 'pending', isConfirmed: false, isConfirming: false } : i);
+          const update = (list: Item[]): Item[] => list.map((i): Item => i.name.toLowerCase() === lowerInput ? { ...i, quantidade: toQuantityNumber(tempQuantidade), grupo, status: 'pending', isConfirmed: false, isConfirming: false } : i);
           setShoppingList(update);
           setTempItems(update);
         } else {
-          const newItem: Item = { id: `${Date.now()}-${Math.random()}`, name: inputValue, quantidade: formatDecimal(tempQuantidade), grupo, status: 'pending', isTemp: true };
+          const newItem: Item = { id: `${Date.now()}-${Math.random()}`, name: inputValue, quantidade: toQuantityNumber(tempQuantidade), unidade: 'un', grupo, status: 'pending', isTemp: true };
           setTempItems((current) => [newItem, ...current]);
         }
         setTempInput('');
@@ -83,11 +84,11 @@ export const useConfirmationTempItems = (
     const existingItem = [...shoppingList, ...tempItems].find(i => i.name.toLowerCase() === lowerName);
 
     if (existingItem) {
-      const update = (list: Item[]): Item[] => list.map((i): Item => i.name.toLowerCase() === lowerName ? { ...i, quantidade: formatDecimal(pendingTempItemQuantity), grupo, status: 'pending', isConfirmed: false, isConfirming: false } : i);
+      const update = (list: Item[]): Item[] => list.map((i): Item => i.name.toLowerCase() === lowerName ? { ...i, quantidade: toQuantityNumber(pendingTempItemQuantity), grupo, status: 'pending', isConfirmed: false, isConfirming: false } : i);
       setShoppingList(update);
       setTempItems(update);
     } else {
-      const newItem: Item = { id: `${Date.now()}-${Math.random()}`, name: pendingTempItemName, quantidade: formatDecimal(pendingTempItemQuantity), grupo, status: 'pending', isTemp: true };
+      const newItem: Item = { id: `${Date.now()}-${Math.random()}`, name: pendingTempItemName, quantidade: toQuantityNumber(pendingTempItemQuantity), unidade: 'un', grupo, status: 'pending', isTemp: true };
       setTempItems((current) => [newItem, ...current]);
     }
     setTempInput('');
