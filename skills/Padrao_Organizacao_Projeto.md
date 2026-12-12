@@ -11,21 +11,24 @@
 
 2. **`/components` (UI Reutilizável):**
    - Componentes visuais que não possuem lógica de negócio complexa.
-   - **Subpastas:** `common/` (botões, inputs), `modals/` (conforme Skill de Decomposição), e pastas específicas por tela se o componente for usado apenas nela.
+   - **Subpastas:** `common/` (botões, painel, aviso, gestos), `sheets/` (painéis inferiores, um por arquivo), e pastas por tela quando o componente só é usado nela (`home/` para a lista, `shopping/` para o modo compras).
 
 3. **`/hooks` (Lógica de Negócio):**
    - Onde reside a "inteligência" do app.
    - **Hooks Globais:** Lógicas compartilhadas (ex: `useAuthAndDataLoading.ts`).
-   - **Hooks de Tela/Domínio:** Lógicas extraídas de páginas específicas para reduzir sua complexidade (ex: `useConfirmationLogic.ts` e seus sub-hooks).
+   - **Hooks de Tela/Domínio:** Lógicas extraídas de páginas específicas para reduzir sua complexidade (ex: `useShoppingList.ts` para a lista, `useShoppingMode.ts` para o modo compras, `useItemEntry.ts` para a barra de entrada).
+   - Hooks não importam de componentes. Tipos usados pelos dois ficam em `/utils` ou `/constants`.
 
 4. **`/services` (Infraestrutura e Dados):**
-   - Arquivos que lidam com persistência local (`storageService.ts`), chamadas de API ou integração com bibliotecas externas (Push Notifications, etc).
+   - Arquivos que lidam com persistência local (`storageService.ts`), chamadas de API ou integração com bibliotecas externas (vibração em `haptics.ts`, Push Notifications, etc).
+   - Dados do app ficam no AsyncStorage; o SecureStore guarda só a sessão (perfil atual e lista de perfis). Todo acesso passa pelo `storageService.ts`.
 
 5. **`/constants` (Verdades do Projeto):**
    - Arquivos de configuração global, definições de temas (`ThemeContext.tsx`), interfaces TypeScript (`constants.ts`) e dados estáticos (`sugestoes.ts`).
 
 6. **`/utils` (Utilitários Puros):**
-   - Funções auxiliares que recebem uma entrada e retornam uma saída sem efeitos colaterais (ex: `formatDecimal`, `normalizeString`).
+   - Funções auxiliares que recebem uma entrada e retornam uma saída sem efeitos colaterais (ex: `parseItemInput`, `listOps`, `shoppingSession`, `formatQuantity`).
+   - Testes ficam em `__tests__/` ao lado do arquivo testado (ex: `utils/__tests__/parseItemInput.test.ts`).
 
 7. **`/assets` (Recursos Estáticos):**
    - Imagens, fontes, ícones e arquivos de animação (Lottie/GIFs).
@@ -36,7 +39,7 @@
 ### Regras de Ouro:
 
 - **Co-localização:** Se um componente ou estilo é usado em apenas uma tela, ele pode ficar em uma subpasta dentro da pasta daquela tela em `/app`. Se for usado em duas ou mais, deve ir para `/components`.
-- **Nomenclatura de Pastas:** Usar `kebab-case` para pastas (ex: `shopping-list`) e `PascalCase` para pastas de componentes (ex: `ConfirmationRow`).
+- **Nomenclatura de Pastas:** Usar `kebab-case` para pastas (ex: `shopping-list`) e `PascalCase` para arquivos de componentes (ex: `ShoppingRow.tsx`).
 - **Interfaces:** Nunca definir interfaces dentro de arquivos de componentes ou hooks se elas representarem modelos de dados (ex: `Item`). Estas devem estar em `/constants` ou em um arquivo `.types.ts` dedicado.
 
 ### Fluxo de Dependência:

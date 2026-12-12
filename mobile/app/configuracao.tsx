@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch, TextInput } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthAndDataLoading } from '../hooks/useAuthAndDataLoading';
 import { Logo } from '@/components/logo';
@@ -91,6 +92,9 @@ export default function ConfiguracaoScreen() {
           <MaterialIcons name="info-outline" size={24} color={theme.subtitle} />
           <Text style={{ color: theme.subtitle, textAlign: 'center', marginTop: 10, fontSize: 12 }}>
             As configurações são aplicadas globalmente para todos os perfis.
+          </Text>
+          <Text style={{ color: theme.subtitle, textAlign: 'center', marginTop: 16, fontSize: 12 }}>
+            {APP_STRINGS.settings.version(Constants.expoConfig?.version ?? '')}
           </Text>
         </View>
       </ScrollView>

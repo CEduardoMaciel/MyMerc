@@ -2,7 +2,9 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthAndDataProvider, useAuthAndDataLoading } from '../hooks/useAuthAndDataLoading';
+import { ItemHistoryProvider } from '../hooks/useItemHistory';
 import { ThemeProvider as AppThemeProvider } from '../constants/ThemeContext';
 
 export const unstable_settings = {
@@ -33,8 +35,12 @@ function RootLayoutContent() {
 
 export default function RootLayout() {
   return (
-    <AuthAndDataProvider>
-      <RootLayoutContent />
-    </AuthAndDataProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AuthAndDataProvider>
+        <ItemHistoryProvider>
+          <RootLayoutContent />
+        </ItemHistoryProvider>
+      </AuthAndDataProvider>
+    </GestureHandlerRootView>
   );
 }

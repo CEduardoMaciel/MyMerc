@@ -1,6 +1,6 @@
 import React, { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { AUTH_KEY, USER_CRED_KEY, getQuickListsKey } from '../app/utils';
+import { AUTH_KEY, USER_CRED_KEY } from '../app/utils';
 import { storageService } from '../services/storageService';
 import { Item, QuickList } from '../constants/constants';
 
@@ -14,8 +14,13 @@ interface AuthAndDataLoadingResult {
   isAuthLoading: boolean;
   userName: string;
   isUserContextLoaded: boolean;
-  handleLoginSuccess: () => Promise<void>;
-  handleLogout: () => Promise<void>;
+  /** Carrega o perfil escolhido. Devolve as listagens rápidas dele, para a tela avisar que existem. */
+  handleLoginSuccess: () => Promise<QuickList[]>;
+  /**
+   * Trocar perfil (RF07): volta à tela de perfis sem apagar o perfil padrão.
+   * Se o app for fechado ali, a próxima abertura entra direto no último perfil.
+   */
+  handleSwitchProfile: () => void;
   items: Item[];
   setItems: React.Dispatch<React.SetStateAction<Item[]>>;
   savedPurchases: { name: string; items: Item[]; }[];
@@ -23,6 +28,8 @@ interface AuthAndDataLoadingResult {
   quickLists: QuickList[];
   setQuickLists: React.Dispatch<React.SetStateAction<QuickList[]>>;
   handleDeleteQuickList: (id: string) => Promise<void>;
+  /** Substitui e grava as listagens rápidas (usado pelo Desfazer). */
+  saveQuickLists: (lists: QuickList[]) => Promise<void>;
   settings: UserSettings;
   updateSettings: (newSettings: UserSettings) => Promise<void>;
 }
@@ -39,7 +46,6 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
   const [items, setItems] = useState<Item[]>([]);
   const [savedPurchases, setSavedPurchases] = useState<{ name: string; items: Item[]; }[]>([]);
   const [quickLists, setQuickLists] = useState<QuickList[]>([]);
-  const GLOBAL_SETTINGS_KEY = 'settings_global';
   const [settings, setSettings] = useState<UserSettings>({
     theme: 'light',
     expirationDays: 7,
@@ -48,8 +54,15 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
   useEffect(() => {
     const loadAuth = async () => {
       try {
-        const storedSettings = await SecureStore.getItemAsync(GLOBAL_SETTINGS_KEY);
-        if (storedSettings) setSettings(JSON.parse(storedSettings));
+        try {
+          await storageService.migrateFromSecureStore();
+        } catch (error) {
+          // Sem a migração, as leituras usam a cópia antiga do SecureStore e ela é tentada de novo na próxima abertura.
+          console.error('Erro ao migrar armazenamento:', error);
+        }
+
+        const storedSettings = await storageService.getSettings<UserSettings>();
+        if (storedSettings) setSettings(storedSettings);
 
         const auth = await SecureStore.getItemAsync(AUTH_KEY);
 
@@ -67,9 +80,7 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
               const saved = await storageService.getSavedPurchases(u);
               setSavedPurchases(saved);
               
-              const qlKey = getQuickListsKey(u);
-              const storedQL = await SecureStore.getItemAsync(qlKey);
-              if (storedQL) setQuickLists(JSON.parse(storedQL));
+              setQuickLists(await storageService.getQuickLists(u));
 
               setIsLoggedIn(true);
               setIsUserContextLoaded(true);
@@ -103,7 +114,7 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
     persistActiveList();
   }, [items, userName, isLoggedIn, isUserContextLoaded]);
 
-  const handleLoginSuccess = async () => {
+  const handleLoginSuccess = async (): Promise<QuickList[]> => {
     try {
       await SecureStore.setItemAsync(AUTH_KEY, 'true');
       const creds = await SecureStore.getItemAsync(USER_CRED_KEY);
@@ -119,36 +130,29 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
         const saved = await storageService.getSavedPurchases(u);
         setSavedPurchases(saved);
 
-        const qlKey = getQuickListsKey(u);
-        const storedQL = await SecureStore.getItemAsync(qlKey);
-        if (storedQL) {
-          setQuickLists(JSON.parse(storedQL));
-        }
+        const loadedQuickLists = await storageService.getQuickLists(u);
+        setQuickLists(loadedQuickLists);
 
         setIsLoggedIn(true);
         setIsUserContextLoaded(true);
-      } else {
-        setUserName('Admin');
-        setIsLoggedIn(true);
-        setIsUserContextLoaded(true);
+        return loadedQuickLists;
       }
+      setUserName('Admin');
+      setIsLoggedIn(true);
+      setIsUserContextLoaded(true);
     } catch (error) {
       console.error('Erro ao salvar login:', error);
     }
+    return [];
   };
 
-  const handleLogout = async () => {
-    try {
-      setIsUserContextLoaded(false);
-      await SecureStore.deleteItemAsync(AUTH_KEY);
-      setItems([]);
-      setSavedPurchases([]);
-      setQuickLists([]);
-      setUserName('');
-      setIsLoggedIn(false);
-    } catch (error) {
-      console.error('Erro ao deslogar:', error);
-    }
+  const handleSwitchProfile = () => {
+    setIsUserContextLoaded(false);
+    setItems([]);
+    setSavedPurchases([]);
+    setQuickLists([]);
+    setUserName('');
+    setIsLoggedIn(false);
   };
 
   const handleDeleteQuickList = async (id: string) => {
@@ -156,17 +160,26 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
     try {
       const updated = quickLists.filter(ql => ql.id !== id);
       setQuickLists(updated);
-      const qlKey = getQuickListsKey(userName.toLowerCase());
-      await SecureStore.setItemAsync(qlKey, JSON.stringify(updated));
+      await storageService.saveQuickLists(userName.toLowerCase(), updated);
     } catch (error) {
       console.error('Erro ao excluir listagem rápida:', error);
+    }
+  };
+
+  const saveQuickLists = async (lists: QuickList[]) => {
+    if (!userName) return;
+    try {
+      setQuickLists(lists);
+      await storageService.saveQuickLists(userName.toLowerCase(), lists);
+    } catch (error) {
+      console.error('Erro ao salvar listagens rápidas:', error);
     }
   };
 
   const updateSettings = async (newSettings: UserSettings) => {
     try {
       setSettings(newSettings);
-      await SecureStore.setItemAsync(GLOBAL_SETTINGS_KEY, JSON.stringify(newSettings));
+      await storageService.saveSettings(newSettings);
     } catch (error) {
       console.error('Erro ao salvar configurações:', error);
     }
@@ -178,7 +191,7 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
     userName,
     isUserContextLoaded,
     handleLoginSuccess,
-    handleLogout,
+    handleSwitchProfile,
     items,
     setItems,
     savedPurchases,
@@ -186,6 +199,7 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
     quickLists,
     setQuickLists,
     handleDeleteQuickList,
+    saveQuickLists,
     settings,
     updateSettings,
   };

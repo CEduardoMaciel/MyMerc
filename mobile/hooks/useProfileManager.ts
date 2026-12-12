@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from 'react';
 import { Alert } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { PROFILES_KEY, USER_CRED_KEY, AUTH_KEY, getActiveListKey, getSavedKey } from '../app/utils';
+import { PROFILES_KEY, USER_CRED_KEY, AUTH_KEY } from '../app/utils';
+import { storageService } from '../services/storageService';
 
 export const useProfileManager = () => {
   const [profiles, setProfiles] = useState<string[]>([]);
@@ -69,8 +70,13 @@ export const useProfileManager = () => {
             try {
               const newList = profiles.filter(p => p !== profileToDelete);
               await SecureStore.setItemAsync(PROFILES_KEY, JSON.stringify(newList));
-              await SecureStore.deleteItemAsync(getActiveListKey(profileToDelete));
-              await SecureStore.deleteItemAsync(getSavedKey(profileToDelete));
+              await storageService.deleteUserData(profileToDelete);
+              // Excluir o perfil padrão: sem padrão, a próxima abertura volta à tela de perfis.
+              const creds = await SecureStore.getItemAsync(USER_CRED_KEY);
+              if (creds && JSON.parse(creds)?.u?.toLowerCase() === profileToDelete.toLowerCase()) {
+                await SecureStore.deleteItemAsync(AUTH_KEY);
+                await SecureStore.deleteItemAsync(USER_CRED_KEY);
+              }
               setProfiles(newList);
             } catch (error) {
               Alert.alert('Erro', 'Não foi possível excluir o perfil');

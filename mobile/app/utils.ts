@@ -17,12 +17,35 @@ export const getQuickListsKey = (user: string) => {
   return `quickLists${sanitized}`;
 };
 
+export const getHistoryKey = (user: string) => {
+  const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `itemHistory${sanitized}`;
+};
+
+export const getShoppingSessionKey = (user: string) => {
+  const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `shoppingSession${sanitized}`;
+};
+
+export const getBannerStateKey = (user: string) => {
+  const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `bannerState${sanitized}`;
+};
+
+export const getPurchaseHistoryKey = (user: string) => {
+  const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `purchaseHistory${sanitized}`;
+};
+
 export const getSettingsKey = (user: string) => {
   const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
   return `settings${sanitized}`;
 };
 
-export const formatDecimal = (val: string) => {
+export const SETTINGS_GLOBAL_KEY = 'settings_global';
+
+export const formatDecimal = (val: string | number) => {
+  if (typeof val === 'number') return Number.isFinite(val) ? val.toFixed(2) : '0.00';
   if (!val) return '0.00';
   const num = parseFloat(val.replace(',', '.'));
   return isNaN(num) ? '0.00' : num.toFixed(2);

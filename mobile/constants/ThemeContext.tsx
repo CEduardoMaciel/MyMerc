@@ -29,6 +29,11 @@ export const themeColors = {
     expiredText: '#C62828',
     notExpiredText: '#1976D2',
     border: '#eee',
+    snackbarBg: '#323232', // Aviso no rodapé (cores invertidas em relação ao tema)
+    snackbarText: '#fff',
+    snackbarAction: '#A5D6A7',
+    backdrop: 'rgba(0,0,0,0.45)', // Fundo escurecido atrás dos painéis inferiores
+    handle: '#ccc', // Alça dos painéis inferiores
   },
   dark: {
     background: '#1E1E1E',
@@ -57,6 +62,11 @@ export const themeColors = {
     expiredText: '#C62828',
     notExpiredText: '#1976D2',
     border: '#333',
+    snackbarBg: '#E0E0E0',
+    snackbarText: '#1E1E1E',
+    snackbarAction: '#1B5E20',
+    backdrop: 'rgba(0,0,0,0.6)',
+    handle: '#555',
   }
 };
 

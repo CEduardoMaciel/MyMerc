@@ -1,122 +1,114 @@
-﻿﻿﻿﻿﻿﻿import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, Alert, Modal, type TextInputInstance } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
+import { View, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type TextInputInstance, type LayoutChangeEvent } from 'react-native';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@expo/vector-icons';
+import { useSharedValue } from 'react-native-reanimated';
 import { Logo } from '@/components/logo';
 import SplashScreen from '../SplashScreen';
-import { formatDecimal } from '../utils';
-import { groupIcons, QuickList, Item } from '../../constants/constants';
+import { QuickList, type Item } from '../../constants/constants';
 import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
-import { useShoppingList } from '../../useShoppingList';
-import { useSavedLists } from '../../useSavedLists';
-import { ItemEditModal } from '../../components/modals/ItemEditModal';
-import { SaveListModal } from '../../components/modals/SaveListModal';
-import { SavedListsModal } from '../../components/modals/SavedListsModal';
-import { PreviewSavedListModal } from '../../components/modals/PreviewSavedListModal';
-import { GroupSelectionModal } from '../../components/modals/GroupSelectionModal';
-import { QuickListsModal } from '../../components/modals/QuickListsModal';
-import { HomeShoppingItemRow } from '../../components/HomeShoppingItemRow';
-import { createStyles } from './style';
+import { useShoppingList } from '../../hooks/useShoppingList';
+import { useSavedLists, MAX_SAVED_LISTS } from '../../hooks/useSavedLists';
+import { SaveListSheet } from '../../components/sheets/SaveListSheet';
+import { SavedListPreviewSheet } from '../../components/sheets/SavedListPreviewSheet';
+import { SavedListsSheet } from '../../components/sheets/SavedListsSheet';
+import { BannerCarousel } from '../../components/home/banners/BannerCarousel';
+import { RestoreBannersButton } from '../../components/home/banners/RestoreBannersButton';
+import { useBanners } from '../../hooks/useBanners';
+import { normalizeKey } from '../../utils/text';
+import { greetingFor } from '../../utils/greeting';
+import { estimateMinutes } from '../../utils/purchaseHistory';
+import { QuickListsSheet } from '../../components/sheets/QuickListsSheet';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
-import { IconButton } from '../../components/common';
+import { IconButton, Snackbar, Fab, CompactTopBar, LargeTitle, Watermark } from '../../components/common';
+import { EntryBar } from '../../components/home/EntryBar';
+import { SuggestionChips } from '../../components/home/SuggestionChips';
+import { GroupHeader } from '../../components/home/GroupHeader';
+import { ItemRow } from '../../components/home/ItemRow';
+import { EmptyState } from '../../components/home/EmptyState';
+import { CategoryPickerSheet } from '../../components/sheets/CategoryPickerSheet';
+import { PasteListSheet } from '../../components/sheets/PasteListSheet';
+import { shareList } from '../../services/share';
+import { ItemDetailsSheet } from '../../components/sheets/ItemDetailsSheet';
+import { MenuSheet, type MenuEntry } from '../../components/sheets/MenuSheet';
+import { useUndo } from '../../hooks/useUndo';
+import { useItemEntry } from '../../hooks/useItemEntry';
+import { useKeyboardVisible } from '../../hooks/useKeyboardVisible';
+import { listSummary, type ListSection } from '../../utils/listOps';
+import { haptics } from '../../services/haptics';
 
 export default function HomeScreen() {
   const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>('none');
-  const [isQuickListsModalVisible, setIsQuickListsModalVisible] = useState(false);
-  const quantidadeInputRef = useRef<TextInputInstance>(null);
-  const [previewQuickList, setPreviewQuickList] = useState<QuickList | null>(null);
-  const [showQuickListPromptOnLogin, setShowQuickListPromptOnLogin] = useState(false); // Novo estado
+  const [isQuickListsVisible, setIsQuickListsVisible] = useState(false);
+  const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const [isSavedListsVisible, setIsSavedListsVisible] = useState(false);
+  const [footerHeight, setFooterHeight] = useState(0);
+  const [lastAddedId, setLastAddedId] = useState<string | null>(null);
   const router = useRouter();
   const insets = useSafeAreaInsets(); // Reserva espaço para a barra de navegação do Android
-  const initialCheckDone = useRef(false);
   const inputRef = useRef<TextInputInstance>(null);
+  const scrollY = useSharedValue(0);
 
   const {
     isLoggedIn, isAuthLoading, userName, isUserContextLoaded,
-    handleLoginSuccess, handleLogout, items, setItems,
+    handleLoginSuccess, handleSwitchProfile, items, setItems,
     savedPurchases, setSavedPurchases,
-    quickLists, handleDeleteQuickList, settings
+    quickLists, saveQuickLists, settings
   } = useAuthAndDataLoading();
 
-  const {
-    input, setInput, quantidade, setQuantidade, showSuggestions, setShowSuggestions,
-    pendingItemName, setPendingItemName, pendingItemQuantity, setPendingItemQuantity,
-    isGroupModalVisible, setIsGroupModalVisible,
-    editingItem, setEditingItem, editQuantity, setEditQuantity,
-    isEditModalVisible, setIsEditModalVisible,
-    filteredSuggestions, handleAddItem, finalizeAddItem, handleDeleteItem,
-    openEditModal, handleSaveEdit, handleDeleteAll, handleLoadQuickListItems,
-    displayList, toggleGroup, totalItems, setExpandedGroups
-  } = useShoppingList({ items, setItems, inputRef, quantidadeInputRef, sortBy });
+  const undo = useUndo();
+  const keyboardVisible = useKeyboardVisible();
 
-  const {
-    isSavedListsModalVisible, setIsSavedListsModalVisible, isSaveModalVisible, setIsSaveModalVisible,
-    saveName, setSaveName, isPreviewModalVisible, setIsPreviewModalVisible,
-    previewData, handleSaveCurrentList, handleLoadSavedList, handleOpenPreview, handleDeleteSavedList
-  } = useSavedLists({ 
-    items, 
-    setItems, 
-    savedPurchases, 
-    setSavedPurchases, 
-    userName 
-  });
+  const list = useShoppingList({ items, setItems, sortBy, undo });
+  const { expandGroup } = list;
+
+  const handleItemAdded = useCallback((item: Item) => {
+    expandGroup(item.grupo);
+    setLastAddedId(item.id);
+  }, [expandGroup]);
+
+  const entry = useItemEntry({ items, setItems, undo, onItemAdded: handleItemAdded });
+
+  const saved = useSavedLists({ items, setItems, savedPurchases, setSavedPurchases, userName, undo });
+
+  const banners = useBanners({ items, undo });
+
+  // Hora da saudação: renovada sempre que a tela volta a ficar visível.
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useFocusEffect(useCallback(() => { setHour(new Date().getHours()); }, []));
+  const listKeys = useMemo(() => new Set(items.map(i => normalizeKey(i.name))), [items]);
 
   const theme = useAppTheme();
-  const styles = createStyles(theme);
   const isDark = settings.theme === 'dark';
 
-  // Handler modificado para ser chamado pelo SplashScreen
+  /** Depois de escolher o perfil: se houver listagens de não comprados, avisa no rodapé com atalho para abri-las. */
   const handleLoginSuccessAndPromptCheck = async () => {
-    await handleLoginSuccess();
-    setShowQuickListPromptOnLogin(true); // Ativa o flag para exibir o prompt após o login
-  };
-
-  useEffect(() => {
-    // Este useEffect agora depende de 'showQuickListPromptOnLogin'
-    if (isUserContextLoaded && showQuickListPromptOnLogin) {
-      setShowQuickListPromptOnLogin(false); // Reseta o flag imediatamente para evitar repetição
-
-      if (quickLists.length > 0) {
-        const title = quickLists.length === 1 
-          ? "Existe listagem de não comprados" 
-          : `Existem ${quickLists.length} listagens de não comprados`;
-        
-        Alert.alert(
-          title,
-          "Deseja exibi-las?",
-          [
-            { text: "Agora não", style: "cancel" },
-            { text: "Sim", onPress: () => setIsQuickListsModalVisible(true) }
-          ]
-        );
-      }
+    const loadedQuickLists = await handleLoginSuccess();
+    if (loadedQuickLists.length > 0) {
+      undo.show(APP_STRINGS.quickLists.available(loadedQuickLists.length), {
+        icon: 'flash-on',
+        accessibilityLabel: APP_STRINGS.buttons.quickLists,
+        onPress: () => { undo.dismiss(); setIsQuickListsVisible(true); },
+      });
     }
-  }, [isUserContextLoaded, showQuickListPromptOnLogin, quickLists]);
+  };
 
   const handleConfirm = () => {
-    router.push({
-      pathname: '/confirmacao',
-      params: { sortBy }
-    });
-  };
-  
-  const handleSortChange = () => {
-    setSortBy(prev => prev === 'alphabetical' ? 'none' : 'alphabetical');
+    router.push({ pathname: '/confirmacao', params: { sortBy } });
   };
 
   if (isAuthLoading) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <View style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }}>
         <Logo />
-        <ActivityIndicator size="large" color="#4CAF50" style={{ marginTop: 20 }} />
+        <ActivityIndicator size="large" color={theme.accent} style={{ marginTop: 20 }} />
       </View>
     );
   }
 
   if (!isLoggedIn) {
-    return <SplashScreen onFinish={handleLoginSuccessAndPromptCheck} />; // Usa o novo handler
+    return <SplashScreen onFinish={handleLoginSuccessAndPromptCheck} />;
   }
 
   const getExpirationInfo = (ql: QuickList) => {
@@ -126,250 +118,212 @@ export default function HomeScreen() {
     return {
       daysRemaining,
       isExpired: daysRemaining <= 0,
-      text: daysRemaining <= 0 ? 'Expirada' : `Expira em ${daysRemaining}d`
+      text: daysRemaining <= 0 ? APP_STRINGS.quickLists.expired : APP_STRINGS.quickLists.expiresIn(daysRemaining),
     };
   };
 
-  const handleQuickListLoad = (item: QuickList) => {
-    const confirmLoad = () => {
-      // A lógica de processamento de itens agora fica no hook useShoppingList
-      handleLoadQuickListItems(item.items);
-      setExpandedGroups({});
-      handleDeleteQuickList(item.id);
-      setIsQuickListsModalVisible(false);
-      Alert.alert('Sucesso', 'A lista foi substituída pelos itens da listagem rápida.');
-    };
-
-    if (items.length > 0) {
-      Alert.alert('Substituir Lista?', 'Sua lista atual já possui itens.', [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Substituir Tudo', style: 'destructive', onPress: confirmLoad }
-      ]);
-    } else {
-      confirmLoad();
-    }
+  /** Usa a listagem rápida no lugar da lista atual, na hora, com Desfazer (a listagem usada sai da lista de listagens). */
+  const handleQuickListLoad = (ql: QuickList) => {
+    const previousItems = items;
+    const previousQuickLists = quickLists;
+    list.handleLoadQuickListItems(ql.items);
+    saveQuickLists(quickLists.filter(q => q.id !== ql.id));
+    setIsQuickListsVisible(false);
+    undo.showUndo(APP_STRINGS.quickLists.loaded, () => {
+      setItems(previousItems);
+      saveQuickLists(previousQuickLists);
+    });
   };
+
+  const handleQuickListDelete = (ql: QuickList) => {
+    const previous = quickLists;
+    saveQuickLists(quickLists.filter(q => q.id !== ql.id));
+    haptics.medium();
+    undo.showUndo(APP_STRINGS.quickLists.deleted(ql.date), () => saveQuickLists(previous));
+  };
+
+  const menuEntries: MenuEntry[] = [
+    { key: 'sort-category', icon: 'category', label: APP_STRINGS.menu.sortByCategory, checked: sortBy === 'none', onPress: () => setSortBy('none') },
+    { key: 'sort-az', icon: 'sort-by-alpha', label: APP_STRINGS.menu.sortAlphabetical, checked: sortBy === 'alphabetical', onPress: () => setSortBy('alphabetical') },
+    { key: 'save', icon: 'bookmark-add', label: APP_STRINGS.menu.saveList, disabled: items.length === 0, onPress: saved.openSave },
+    { key: 'clear', icon: 'delete-sweep', label: APP_STRINGS.menu.clearList, destructive: true, disabled: items.length === 0, onPress: list.clearList },
+    { key: 'profile', icon: 'switch-account', label: APP_STRINGS.menu.switchProfile(userName), onPress: handleSwitchProfile },
+  ];
+
+  const headerActions = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {quickLists.length > 0 && (
+        <IconButton
+          icon="flash-on"
+          variant="ghost"
+          color={theme.orange}
+          badge={quickLists.length}
+          accessibilityLabel={APP_STRINGS.buttons.quickLists}
+          onPress={() => setIsQuickListsVisible(true)}
+        />
+      )}
+    </View>
+  );
 
   return (
-    <View style={[styles.container, { paddingBottom: 16 + insets.bottom }]}>
-      <View style={{ alignSelf: 'flex-start', marginBottom: 10, marginLeft: -10 }}>
-        <Logo />
-      </View>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <CompactTopBar scrollY={scrollY} actions={headerActions} />
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
-        <Text style={{ fontSize: 20, fontWeight: '900', color: theme.title }}>
-          Perfil {userName}
-        </Text>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <IconButton
-            icon="list-alt"
-            badge={savedPurchases.length}
-            accessibilityLabel={APP_STRINGS.buttons.savedLists}
-            onPress={() => setIsSavedListsModalVisible(true)}
-          />
-          {quickLists.length > 0 && (
-            <IconButton
-              icon="flash-on"
-              color={theme.orange}
-              badge={quickLists.length}
-              accessibilityLabel={APP_STRINGS.buttons.quickLists}
-              onPress={() => setIsQuickListsModalVisible(true)}
+      <View style={{ flex: 1 }}>
+        <SectionList<Item, ListSection>
+          sections={list.sections}
+          keyExtractor={item => item.id}
+          renderSectionHeader={({ section }) => (
+            <GroupHeader compact grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={list.toggleGroup} />
+          )}
+          renderItem={({ item }) => (
+            <ItemRow
+              item={item}
+              animateIn={item.id === lastAddedId}
+              onOpenDetails={list.openDetails}
+              onIncrement={list.increment}
+              onDecrement={list.decrement}
+              onSetQuantity={list.setQuantity}
+              onDelete={list.deleteItem}
             />
           )}
-          <IconButton
-            icon="logout"
-            variant="ghost"
-            color={theme.subtitle}
-            accessibilityLabel={APP_STRINGS.buttons.logout}
-            onPress={handleLogout}
-          />
-        </View>
-      </View>
-
-      <View style={{ marginBottom: 20 }}>
-        <Text style={{ color: theme.subtitle, marginBottom: 8 }}>O que vamos comprar hoje?</Text>
-      <View style={{ zIndex: 10 }}>
-        <TextInput
-          ref={inputRef}
-          style={styles.input}
-          placeholder="Nome do item"
-          value={input}
-          placeholderTextColor={isDark ? '#858585' : '#999'}
-          onChangeText={(value) => {
-            setInput(value);
-            setShowSuggestions(true);
-          }}
-          onFocus={() => setShowSuggestions(true)}
-        />
-        {showSuggestions && filteredSuggestions.length > 0 && (
-          <View style={styles.suggestionBox}>
-            {filteredSuggestions.map(({ item }) => (
-              <TouchableOpacity
-                key={item}
-                style={styles.suggestionItem}
-                onPress={() => {
-                  setInput(item);
-                  setShowSuggestions(false);
-                  quantidadeInputRef.current?.focus(); // Foca na quantidade após selecionar a sugestão
-                }}>
-                <Text style={{ color: theme.text }}>{item}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-      </View>
-
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <TextInput
-            ref={quantidadeInputRef}
-            style={[styles.quantidadeText, { width: 110 }]}
-            placeholder="Quantidade"
-            value={quantidade}
-            placeholderTextColor={isDark ? '#858585' : '#999'}
-            onChangeText={setQuantidade}
-            onFocus={() => setShowSuggestions(false)} // Esconde sugestões ao focar na quantidade
-            keyboardType="numeric"
-          />
-          <IconButton
-            icon="add"
-            variant="filled"
-            size="lg"
-            color={theme.accent}
-            accessibilityLabel={APP_STRINGS.buttons.add}
-            onPress={handleAddItem}
-            style={{ marginBottom: 12 }}
-          />
-        </View>
-      </View>
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 20, marginBottom: 10 }}>
-        <Text style={[styles.title, { marginBottom: 0, fontSize: 24, letterSpacing: -1 }]}>
-          Sua lista ({totalItems})
-        </Text>
-        <View style={{ flexDirection: 'row', gap: 4 }}>
-          <IconButton
-            icon="sort"
-            variant={sortBy === 'alphabetical' ? 'tonal' : 'ghost'}
-            color={sortBy === 'alphabetical' ? theme.accent : theme.subtitle}
-            accessibilityLabel={APP_STRINGS.buttons.sort}
-            onPress={handleSortChange}
-          />
-          <IconButton
-            icon="delete-sweep"
-            variant="ghost"
-            color={theme.cancelBtn}
-            accessibilityLabel={APP_STRINGS.buttons.clearList}
-            onPress={handleDeleteAll}
-            disabled={items.length === 0}
-          />
-        </View>
-      </View>
-
-      <FlatList
-        data={displayList}
-        keyExtractor={(row) => row.id}
-        renderItem={({ item: row }) => {
-          if (row.type === 'header') {
-            return (
-              <TouchableOpacity onPress={() => toggleGroup(row.grupo)} style={styles.headerGroup}>
-                <MaterialIcons name={groupIcons[row.grupo]} size={18} color={theme.title} />
-                <Text style={styles.headerGroupText}>
-                  {row.grupo} ({row.count})
-                </Text>
-                <MaterialIcons
-                  name={row.isExpanded ? "keyboard-arrow-up" : "keyboard-arrow-down"}
-                  size={24}
-                  color={theme.title}
-                  style={{ marginLeft: 'auto' }}
-                />
-              </TouchableOpacity>
-            );
-          } else {
-            return <HomeShoppingItemRow item={row.item} theme={theme} styles={styles} onEdit={openEditModal} onDelete={handleDeleteItem} />;
+          stickySectionHeadersEnabled
+          ListHeaderComponent={
+            <>
+              <LargeTitle
+                size="medium"
+                title={greetingFor(hour, userName)}
+                action={banners.dismissedCount > 0 && <RestoreBannersButton count={banners.dismissedCount} onPress={banners.restoreDismissed} />}
+              />
+              <BannerCarousel
+                banners={banners.banners}
+                listKeys={listKeys}
+                onResume={() => { banners.markUsed('resume'); handleConfirm(); }}
+                onOpenQuickList={() => { banners.markUsed('quickList'); setIsQuickListsVisible(true); }}
+                onAddSuggestion={(s, kind) => { banners.markUsed(kind); entry.addSuggestion(s); }}
+                onAddAll={(list, kind) => { banners.markUsed(kind); entry.addSuggestions(list); }}
+                onSaveCurrent={() => { banners.markUsed('saveCurrent'); saved.openSave(); }}
+                onStartList={() => { banners.markUsed('rhythm'); inputRef.current?.focus(); }}
+                onOpenSavedList={list => { banners.markUsed('monthly'); saved.openPreview(list); }}
+                onOpenSavedLists={() => { banners.markUsed('savedList'); setIsSavedListsVisible(true); }}
+                onDismiss={banners.dismiss}
+              />
+              {/* Resumo da lista com compartilhar e ⋮: logo acima dos itens, para ficar claro que agem sobre a lista. */}
+              <LargeTitle subtitle={listSummary(items, estimateMinutes(banners.purchases, items.length))}
+                action={
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    {items.length > 0 && (
+                      <IconButton
+                        icon="share"
+                        variant="ghost"
+                        color={theme.accent}
+                        accessibilityLabel={APP_STRINGS.menu.shareList}
+                        onPress={() => shareList(items)}
+                      />
+                    )}
+                    <IconButton
+                      icon="more-vert"
+                      variant="ghost"
+                      color={theme.subtitle}
+                      accessibilityLabel={APP_STRINGS.buttons.more}
+                      onPress={() => setIsMenuVisible(true)}
+                    />
+                  </View>
+                }
+              />
+            </>
           }
-        }}
-        ListEmptyComponent={<Text style={{ textAlign: 'center', color: theme.subtitle, marginTop: 10 }}>Nenhum item salvo.</Text>}
-        style={styles.list}
-      />
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, paddingBottom: 10 }}>
-        <IconButton
-          icon="bookmark-add"
-          color={theme.orange}
-          accessibilityLabel={APP_STRINGS.buttons.saveList}
-          onPress={() => setIsSaveModalVisible(true)}
-          disabled={items.length === 0}
+          ListEmptyComponent={<EmptyState frequent={entry.frequent} onSelect={entry.addSuggestion} />}
+          onScroll={e => scrollY.set(e.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={16}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: 88 }}
+          style={{ flex: 1 }}
         />
-        <IconButton
-          icon="shopping-cart-checkout"
-          variant="filled"
-          size="lg"
-          accessibilityLabel={APP_STRINGS.buttons.confirm}
-          onPress={handleConfirm}
-          disabled={items.length === 0}
+        {items.length > 0 && <Watermark />}
+      </View>
+
+      {/* Rodapé: aviso, chips e barra de entrada. Com o teclado aberto, ele já cobre a barra de navegação. */}
+      <View
+        onLayout={(e: LayoutChangeEvent) => setFooterHeight(e.nativeEvent.layout.height)}
+        style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: keyboardVisible ? 8 : 12 + insets.bottom, backgroundColor: theme.background }}
+      >
+        <Snackbar snackbar={undo.snackbar} style={{ marginBottom: 6 }} />
+        <SuggestionChips suggestions={entry.suggestions} onSelect={entry.selectSuggestion} />
+        <EntryBar
+          ref={inputRef}
+          value={entry.input}
+          onChangeText={entry.setInput}
+          onSubmit={entry.submit}
+          canSubmit={entry.canSubmit}
+          isDark={isDark}
+          onFocus={() => entry.setFocused(true)}
+          onBlur={() => entry.setFocused(false)}
         />
       </View>
 
-      <ItemEditModal
-        visible={isEditModalVisible}
-        editingItem={editingItem}
-        editQuantity={editQuantity}
-        setEditQuantity={setEditQuantity}
-        onSave={handleSaveEdit}
-        onCancel={() => setIsEditModalVisible(false)}
+      <Fab
+        icon="shopping-cart-checkout"
+        accessibilityLabel={APP_STRINGS.buttons.goShopping}
+        onPress={handleConfirm}
+        visible={!keyboardVisible}
+        disabled={items.length === 0}
+        bottom={footerHeight + 12}
       />
 
-      <SaveListModal
-        visible={isSaveModalVisible}
-        saveName={saveName}
-        setSaveName={setSaveName}
-        savedPurchasesCount={savedPurchases.length}
-        onSave={handleSaveCurrentList}
-        onCancel={() => setIsSaveModalVisible(false)}
+      <CategoryPickerSheet {...entry.categorySheet} />
+
+      <PasteListSheet {...entry.pasteSheet} />
+
+      <ItemDetailsSheet
+        item={list.detailsItem}
+        onClose={list.closeDetails}
+        isDark={isDark}
+        onIncrement={list.increment}
+        onDecrement={list.decrement}
+        onSetQuantity={list.setQuantity}
+        onSave={list.saveDetails}
+        onDelete={list.deleteItem}
       />
 
-      <SavedListsModal
-        visible={isSavedListsModalVisible}
-        savedPurchases={savedPurchases}
-        onOpenPreview={handleOpenPreview}
-        onDeleteList={handleDeleteSavedList}
-        onClose={() => setIsSavedListsModalVisible(false)}
+      <MenuSheet visible={isMenuVisible} onClose={() => setIsMenuVisible(false)} entries={menuEntries} />
+
+      <SaveListSheet
+        visible={saved.isSaveVisible}
+        title={APP_STRINGS.sheets.saveList}
+        description={APP_STRINGS.saveList.description}
+        name={saved.saveName}
+        onChangeName={saved.setSaveName}
+        onSave={saved.handleSaveCurrentList}
+        onClose={() => saved.setIsSaveVisible(false)}
+        isDark={isDark}
+        hint={APP_STRINGS.saveList.counter(savedPurchases.length, MAX_SAVED_LISTS)}
       />
 
-      <PreviewSavedListModal
-        visible={isPreviewModalVisible}
-        previewData={previewData}
-        onLoadList={handleLoadSavedList}
-        onCancel={() => setIsPreviewModalVisible(false)}
+      <SavedListsSheet
+        visible={isSavedListsVisible}
+        lists={savedPurchases}
+        onLoad={saved.handleLoadSavedList}
+        onDelete={saved.handleDeleteSavedList}
+        onClose={() => setIsSavedListsVisible(false)}
       />
 
-      <GroupSelectionModal
-        visible={isGroupModalVisible}
-        pendingItemName={pendingItemName}
-        onSelectGroup={finalizeAddItem}
-        onCancel={() => {
-          setIsGroupModalVisible(false);
-          setPendingItemName('');
-          setPendingItemQuantity('');
-        }}
+      <SavedListPreviewSheet
+        list={saved.previewList}
+        onLoad={saved.handleLoadSavedList}
+        onDelete={saved.previewList && savedPurchases.includes(saved.previewList) ? saved.handleDeleteSavedList : undefined}
+        onClose={saved.closePreview}
       />
 
-      <QuickListsModal 
-        visible={isQuickListsModalVisible}
+      <QuickListsSheet
+        visible={isQuickListsVisible}
         quickLists={quickLists}
-        onClose={() => setIsQuickListsModalVisible(false)}
-        onPreview={setPreviewQuickList}
-        onLoad={handleQuickListLoad}
-        onDelete={handleDeleteQuickList}
         getExpirationInfo={getExpirationInfo}
+        onLoad={handleQuickListLoad}
+        onDelete={handleQuickListDelete}
+        onClose={() => setIsQuickListsVisible(false)}
       />
-
-      <PreviewSavedListModal
-        visible={!!previewQuickList}
-        previewData={previewQuickList ? { name: `Itens de ${previewQuickList.date}`, items: previewQuickList.items } : null}
-        onCancel={() => setPreviewQuickList(null)}
-      />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
