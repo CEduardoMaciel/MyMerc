@@ -453,7 +453,7 @@ Marque cada uma quando estiver decidida e anote a decisão embaixo dela.
 - [x] **Número com unidade no fim fica no nome?** A proposta trata "arroz 5kg" como 1 pacote de Arroz 5kg. A alternativa trataria como 5 kg de arroz.
     - Decidido (12/12/2026): fica no nome, como na proposta. Para pesar, digita-se a quantidade no início ("5 kg arroz").
 - [x] **Título da tela inicial:** "Compras", "Minha lista" ou o nome do perfil?
-    - Decidido (12/12/2026): "Compras", como na proposta. O nome do perfil aparece no menu ⋯ (Trocar perfil).
+    - Decidido (12/12/2026): sem título. No início da lista fica só o resumo ("12 itens · 4 categorias"), e a marca d'água do MyMerc identifica o app. O nome do perfil aparece no menu ⋯ (Trocar perfil).
 - [x] **Passo do + e − para kg e L:** 0,5 é bom, ou prefere 1?
     - Decidido (12/12/2026): passo 1 em todas as unidades. A lista é anotada em unidades ("1 arroz, 3 feijões"); valores quebrados continuam possíveis tocando no número.
 - [x] **Sair do modo compras sem perguntar:** confirmar que o progresso salvo e o Recomeçar com Desfazer substituem o alerta de hoje.

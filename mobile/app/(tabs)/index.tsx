@@ -165,7 +165,7 @@ export default function HomeScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <CompactTopBar title={APP_STRINGS.home.title} scrollY={scrollY} actions={headerActions} />
+      <CompactTopBar scrollY={scrollY} actions={headerActions} />
 
       <View style={{ flex: 1 }}>
         <SectionList<Item, ListSection>
@@ -186,7 +186,7 @@ export default function HomeScreen() {
             />
           )}
           stickySectionHeadersEnabled
-          ListHeaderComponent={<LargeTitle title={APP_STRINGS.home.title} subtitle={listSummary(items)} />}
+          ListHeaderComponent={<LargeTitle subtitle={listSummary(items)} />}
           ListEmptyComponent={<EmptyState frequent={entry.frequent} onSelect={entry.selectSuggestion} />}
           onScroll={e => scrollY.set(e.nativeEvent.contentOffset.y)}
           scrollEventThrottle={16}

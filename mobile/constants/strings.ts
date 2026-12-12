@@ -78,7 +78,6 @@ export const APP_STRINGS = {
     itemDeleted: (name: string) => `${name} excluído`,
     itemUpdated: (name: string) => `${name} atualizado`,
     listCleared: 'Lista limpa',
-    title: 'Compras',
     groupHeaderLabel: (grupo: string, count: number) => `${grupo}, ${count} ${count === 1 ? 'item' : 'itens'}`,
     emptyTitle: 'Sua lista está vazia',
     emptyWithHistory: 'Comece pelos itens que você mais compra',
