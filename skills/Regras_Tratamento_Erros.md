@@ -6,7 +6,8 @@
 - Nunca deixar blocos `catch` vazios.
 - Usar o utilitário `handleError` para processar falhas inesperadas.
 - Logs de erro devem conter o contexto (nome da função/fluxo) para facilitar o debug.
-- Erros de persistência (SecureStore) ou lógica de negócio crítica devem ser exibidos via `Alert`.
+- Erros de persistência (`storageService`) ou lógica de negócio crítica devem ser exibidos via `Alert`.
+- Gravações automáticas em segundo plano (lista ativa, histórico, progresso da compra) só registram o erro com contexto no `console.error`, para não interromper a pessoa a cada mudança.
 
 ### Padrão de Uso:
 ```typescript

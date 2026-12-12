@@ -16,7 +16,11 @@ interface AuthAndDataLoadingResult {
   isUserContextLoaded: boolean;
   /** Carrega o perfil escolhido. Devolve as listagens rápidas dele, para a tela avisar que existem. */
   handleLoginSuccess: () => Promise<QuickList[]>;
-  handleLogout: () => Promise<void>;
+  /**
+   * Trocar perfil (RF07): volta à tela de perfis sem apagar o perfil padrão.
+   * Se o app for fechado ali, a próxima abertura entra direto no último perfil.
+   */
+  handleSwitchProfile: () => void;
   items: Item[];
   setItems: React.Dispatch<React.SetStateAction<Item[]>>;
   savedPurchases: { name: string; items: Item[]; }[];
@@ -142,18 +146,13 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
     return [];
   };
 
-  const handleLogout = async () => {
-    try {
-      setIsUserContextLoaded(false);
-      await SecureStore.deleteItemAsync(AUTH_KEY);
-      setItems([]);
-      setSavedPurchases([]);
-      setQuickLists([]);
-      setUserName('');
-      setIsLoggedIn(false);
-    } catch (error) {
-      console.error('Erro ao deslogar:', error);
-    }
+  const handleSwitchProfile = () => {
+    setIsUserContextLoaded(false);
+    setItems([]);
+    setSavedPurchases([]);
+    setQuickLists([]);
+    setUserName('');
+    setIsLoggedIn(false);
   };
 
   const handleDeleteQuickList = async (id: string) => {
@@ -192,7 +191,7 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
     userName,
     isUserContextLoaded,
     handleLoginSuccess,
-    handleLogout,
+    handleSwitchProfile,
     items,
     setItems,
     savedPurchases,

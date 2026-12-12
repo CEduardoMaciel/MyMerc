@@ -27,6 +27,7 @@ import { useUndo } from '../../hooks/useUndo';
 import { useItemEntry } from '../../hooks/useItemEntry';
 import { useKeyboardVisible } from '../../hooks/useKeyboardVisible';
 import { listSummary, type ListSection } from '../../utils/listOps';
+import { haptics } from '../../services/haptics';
 
 export default function HomeScreen() {
   const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>('none');
@@ -41,7 +42,7 @@ export default function HomeScreen() {
 
   const {
     isLoggedIn, isAuthLoading, userName, isUserContextLoaded,
-    handleLoginSuccess, handleLogout, items, setItems,
+    handleLoginSuccess, handleSwitchProfile, items, setItems,
     savedPurchases, setSavedPurchases,
     quickLists, saveQuickLists, settings
   } = useAuthAndDataLoading();
@@ -120,6 +121,7 @@ export default function HomeScreen() {
   const handleQuickListDelete = (ql: QuickList) => {
     const previous = quickLists;
     saveQuickLists(quickLists.filter(q => q.id !== ql.id));
+    haptics.medium();
     undo.showUndo(APP_STRINGS.quickLists.deleted(ql.date), () => saveQuickLists(previous));
   };
 
@@ -128,7 +130,7 @@ export default function HomeScreen() {
     { key: 'sort-az', icon: 'sort-by-alpha', label: APP_STRINGS.menu.sortAlphabetical, checked: sortBy === 'alphabetical', onPress: () => setSortBy('alphabetical') },
     { key: 'save', icon: 'bookmark-add', label: APP_STRINGS.menu.saveList, disabled: items.length === 0, onPress: saved.openSave },
     { key: 'clear', icon: 'delete-sweep', label: APP_STRINGS.menu.clearList, destructive: true, disabled: items.length === 0, onPress: list.clearList },
-    { key: 'profile', icon: 'switch-account', label: APP_STRINGS.menu.switchProfile(userName), onPress: handleLogout },
+    { key: 'profile', icon: 'switch-account', label: APP_STRINGS.menu.switchProfile(userName), onPress: handleSwitchProfile },
     { key: 'settings', icon: 'settings', label: APP_STRINGS.menu.settings, onPress: () => router.push('/configuracao') },
   ];
 

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import type { Item } from '../constants/constants';
 import { APP_STRINGS } from '../constants/strings';
+import { haptics } from '../services/haptics';
 import { storageService, type SavedPurchase } from '../services/storageService';
 import type { useUndo } from './useUndo';
 
@@ -83,6 +84,7 @@ export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchas
   const handleDeleteSavedList = useCallback(async (list: SavedPurchase) => {
     const previous = savedPurchases;
     if (!(await persist(previous.filter(p => p.name !== list.name)))) return;
+    haptics.medium();
     undo.showUndo(APP_STRINGS.savedLists.deleted(list.name), () => { persist(previous); });
   }, [savedPurchases, persist, undo]);
 

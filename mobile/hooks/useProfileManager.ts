@@ -71,6 +71,12 @@ export const useProfileManager = () => {
               const newList = profiles.filter(p => p !== profileToDelete);
               await SecureStore.setItemAsync(PROFILES_KEY, JSON.stringify(newList));
               await storageService.deleteUserData(profileToDelete);
+              // Excluir o perfil padrão: sem padrão, a próxima abertura volta à tela de perfis.
+              const creds = await SecureStore.getItemAsync(USER_CRED_KEY);
+              if (creds && JSON.parse(creds)?.u?.toLowerCase() === profileToDelete.toLowerCase()) {
+                await SecureStore.deleteItemAsync(AUTH_KEY);
+                await SecureStore.deleteItemAsync(USER_CRED_KEY);
+              }
               setProfiles(newList);
             } catch (error) {
               Alert.alert('Erro', 'Não foi possível excluir o perfil');

@@ -46,7 +46,6 @@ export const APP_STRINGS = {
     useList: 'Usar lista',
     restart: 'Reiniciar',
     createProfile: 'Criar perfil',
-    logout: 'Sair do perfil',
     saveList: 'Salvar lista',
     savedLists: 'Listas salvas',
     quickLists: 'Listagens rápidas',
