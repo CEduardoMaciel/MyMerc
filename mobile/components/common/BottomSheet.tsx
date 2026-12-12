@@ -154,7 +154,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
                 )}
               </View>
             </GestureDetector>
-            <View style={expandable ? { flex: 1 } : undefined}>{children}</View>
+            <View style={expandable ? { flex: 1 } : { flexShrink: 1 }}>{children}</View>
           </Animated.View>
         </KeyboardAvoidingView>
       </GestureHandlerRootView>

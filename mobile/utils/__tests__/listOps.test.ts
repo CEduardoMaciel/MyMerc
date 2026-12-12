@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import type { Item } from '../../constants/constants';
-import { addOrMergeItem, changeItemGroup } from '../listOps';
+import { addOrMergeItem, buildSections, changeItemGroup, decrementQuantity, incrementQuantity, isAtMinimum, listSummary, removeItem, setItemQuantity } from '../listOps';
 import { formatQuantity, formatQuantityWithUnit, normalizeKey } from '../text';
 
 const leite: Item = { id: 'a', name: 'Leite', quantidade: 2, unidade: 'un', grupo: 'Alimentício' };
@@ -48,5 +48,56 @@ describe('text', () => {
     expect(formatQuantity(1.5)).toBe('1,5');
     expect(formatQuantityWithUnit(1.5, 'kg')).toBe('1,5 kg');
     expect(formatQuantityWithUnit(3, 'un')).toBe('3');
+  });
+});
+
+describe('quantidade (RF04)', () => {
+  test('+ e − mudam em 1, inclusive em kg', () => {
+    expect(incrementQuantity(1)).toBe(2);
+    expect(incrementQuantity(1.5)).toBe(2.5);
+    expect(decrementQuantity(3)).toBe(2);
+    expect(decrementQuantity(1.5)).toBe(0.5);
+  });
+
+  test('no mínimo o − não diminui (vira lixeira)', () => {
+    expect(isAtMinimum(1)).toBe(true);
+    expect(isAtMinimum(0.5)).toBe(true);
+    expect(isAtMinimum(2)).toBe(false);
+    expect(decrementQuantity(1)).toBe(1);
+  });
+
+  test('setItemQuantity e removeItem', () => {
+    expect(setItemQuantity([leite, carne], 'a', 5)[0].quantidade).toBe(5);
+    expect(removeItem([leite, carne], 'a').map(i => i.id)).toEqual(['b']);
+  });
+});
+
+describe('buildSections (RF04)', () => {
+  const order = ['Alimentício', 'Frios', 'Padaria'] as const;
+  const pao: Item = { id: 'c', name: 'Pão', quantidade: 1, unidade: 'un', grupo: 'Padaria' };
+  const arroz: Item = { id: 'd', name: 'Arroz', quantidade: 1, unidade: 'un', grupo: 'Alimentício' };
+
+  test('grupos na ordem fixa, sem grupos vazios, todos abertos', () => {
+    const s = buildSections([pao, leite, arroz], 'none', new Set(), order);
+    expect(s.map(x => x.grupo)).toEqual(['Alimentício', 'Padaria']);
+    expect(s[0].data.map(i => i.name)).toEqual(['Leite', 'Arroz']);
+  });
+
+  test('ordem A a Z dentro do grupo', () => {
+    const s = buildSections([leite, arroz], 'alphabetical', new Set(), order);
+    expect(s[0].data.map(i => i.name)).toEqual(['Arroz', 'Leite']);
+  });
+
+  test('grupo recolhido mantém a contagem e fica sem linhas', () => {
+    const s = buildSections([leite, arroz], 'none', new Set(['Alimentício']), order);
+    expect(s[0]).toMatchObject({ count: 2, collapsed: true, data: [] });
+  });
+});
+
+describe('listSummary', () => {
+  test('plural e singular', () => {
+    expect(listSummary([])).toBe('');
+    expect(listSummary([leite])).toBe('1 item · 1 categoria');
+    expect(listSummary([leite, carne])).toBe('2 itens · 2 categorias');
   });
 });

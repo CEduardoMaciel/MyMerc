@@ -59,6 +59,13 @@ export const APP_STRINGS = {
     undo: 'Desfazer',
     sendItem: 'Adicionar item',
     changeCategory: 'Mudar categoria',
+    more: 'Mais opções',
+    goShopping: 'Ir às compras',
+    deleteItem: (name: string) => `Excluir ${name}`,
+    increase: (name: string) => `Aumentar ${name}`,
+    decrease: (name: string) => `Diminuir ${name}`,
+    typeQuantity: (name: string) => `Digitar quantidade de ${name}`,
+    itemDetails: (name: string) => `Detalhes de ${name}`,
   },
   /** Tela da lista e entrada de itens (RF01 a RF04). */
   home: {
@@ -69,10 +76,35 @@ export const APP_STRINGS = {
     itemAdded: (name: string, grupo: string) => `${name} adicionado em ${grupo}`,
     itemMerged: (name: string, before: string, after: string) => `${name}: ${before} → ${after}`,
     itemMoved: (name: string, grupo: string) => `${name} movido para ${grupo}`,
+    itemDeleted: (name: string) => `${name} excluído`,
+    itemUpdated: (name: string) => `${name} atualizado`,
+    listCleared: 'Lista limpa',
+    title: 'Compras',
+    groupHeaderLabel: (grupo: string, count: number) => `${grupo}, ${count} ${count === 1 ? 'item' : 'itens'}`,
+    emptyTitle: 'Sua lista está vazia',
+    emptyWithHistory: 'Comece pelos itens que você mais compra',
+    emptyNoHistory: 'Digite o primeiro item lá embaixo, ex.: 2 leite',
+  },
+  /** Menu ⋯ da lista (RF04). */
+  menu: {
+    sortByCategory: 'Ordenar: por categoria',
+    sortAlphabetical: 'Ordenar: A a Z',
+    saveList: 'Salvar lista',
+    clearList: 'Limpar lista',
+    switchProfile: (name: string) => `Trocar perfil (${name})`,
+    settings: 'Configurações',
+  },
+  /** Painel de detalhes do item (RF05). */
+  details: {
+    name: 'Nome do item',
+    quantity: 'Quantidade',
+    unit: 'Unidade',
+    category: 'Categoria',
   },
   /** Títulos dos painéis inferiores (RF05). */
   sheets: {
     chooseCategory: 'Escolher categoria',
+    itemDetails: 'Detalhes do item',
   },
   errors: {
     title: 'Erro',

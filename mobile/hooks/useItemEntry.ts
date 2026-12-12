@@ -41,11 +41,15 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
 
   const parsed = useMemo(() => parseItemInput(input), [input]);
 
+  const listKeys = useMemo(() => new Set(items.map(i => normalizeKey(i.name))), [items]);
+
   const suggestions = useMemo(() => {
     if (!focused) return [];
-    const listKeys = new Set(items.map(i => normalizeKey(i.name)));
     return getSuggestions({ query: parseItemQuery(input).query, history, catalog, listKeys });
-  }, [focused, input, items, history]);
+  }, [focused, input, listKeys, history]);
+
+  /** Mais usados do histórico que não estão na lista (tela vazia, RF07). */
+  const frequent = useMemo(() => getSuggestions({ query: '', history, catalog, listKeys }), [history, listKeys]);
 
   const addDraft = useCallback((draft: ItemDraft) => {
     const snapshot = items;
@@ -117,6 +121,7 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     focused,
     setFocused,
     suggestions,
+    frequent,
     submit,
     selectSuggestion,
     categorySheet: {

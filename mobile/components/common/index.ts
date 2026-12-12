@@ -3,3 +3,7 @@ export * from './ModalHeader';
 export * from './Snackbar';
 export * from './Chip';
 export * from './BottomSheet';
+export * from './QuantityStepper';
+export * from './SwipeableRow';
+export * from './Fab';
+export * from './LargeTitleHeader';

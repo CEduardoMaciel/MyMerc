@@ -38,6 +38,61 @@ export const addOrMergeItem = (
   return { kind: 'added', items: [item, ...items], item };
 };
 
+/** Campos que o painel de detalhes confirma (a quantidade é salva na hora). */
+export type ItemDetailsChanges = Pick<Item, 'name' | 'unidade' | 'grupo'>;
+
 /** Move um item para outra categoria. */
 export const changeItemGroup = (items: Item[], id: string, grupo: Grupo): Item[] =>
   items.map(i => (i.id === id ? { ...i, grupo } : i));
+
+/** Altera a quantidade de um item. */
+export const setItemQuantity = (items: Item[], id: string, quantidade: number): Item[] =>
+  items.map(i => (i.id === id ? { ...i, quantidade } : i));
+
+/** Remove um item. */
+export const removeItem = (items: Item[], id: string): Item[] => items.filter(i => i.id !== id);
+
+/** Passo do + e − (decisão de 12/12/2026: 1 em qualquer unidade). */
+export const QUANTITY_STEP = 1;
+
+/** No mínimo, o − vira lixeira (RF04). */
+export const isAtMinimum = (quantidade: number) => quantidade <= QUANTITY_STEP;
+
+export const incrementQuantity = (q: number) => Math.round((q + QUANTITY_STEP) * 100) / 100;
+
+/** Diminui sem chegar a zero: abaixo do mínimo, a ação é excluir. */
+export const decrementQuantity = (q: number) => (isAtMinimum(q) ? q : Math.round((q - QUANTITY_STEP) * 100) / 100);
+
+export interface ListSection {
+  grupo: Grupo;
+  /** Quantidade de itens do grupo, mesmo recolhido. */
+  count: number;
+  collapsed: boolean;
+  data: Item[];
+}
+
+/**
+ * Seções da lista (RF04): uma por categoria com itens, na ordem fixa das categorias.
+ * Dentro do grupo, ordem de inclusão (mais novo primeiro) ou A a Z. Grupo recolhido fica sem linhas.
+ */
+export const buildSections = (
+  items: Item[],
+  sortBy: 'none' | 'alphabetical',
+  collapsed: ReadonlySet<string>,
+  order: readonly Grupo[],
+): ListSection[] =>
+  order
+    .map(grupo => {
+      let groupItems = items.filter(i => i.grupo === grupo);
+      if (sortBy === 'alphabetical') groupItems = [...groupItems].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      const isCollapsed = collapsed.has(grupo);
+      return { grupo, count: groupItems.length, collapsed: isCollapsed, data: isCollapsed ? [] : groupItems };
+    })
+    .filter(s => s.count > 0);
+
+/** Resumo do cabeçalho: "12 itens · 4 categorias". Lista vazia: texto vazio. */
+export const listSummary = (items: Item[]) => {
+  if (items.length === 0) return '';
+  const groups = new Set(items.map(i => i.grupo)).size;
+  return `${items.length} ${items.length === 1 ? 'item' : 'itens'} · ${groups} ${groups === 1 ? 'categoria' : 'categorias'}`;
+};

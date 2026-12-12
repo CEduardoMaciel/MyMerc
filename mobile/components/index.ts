@@ -7,7 +7,6 @@ export * from './SavedListItemRow';
 export * from './ConfirmationTopBar';
 export * from './QuickListItemRow';
 export * from './ConfirmationListHeader';
-export * from './HomeShoppingItemRow';
 export * from './SummaryItemRow';
 export * from './ConfirmationFooter';
 export * from './ConfirmationLoading';

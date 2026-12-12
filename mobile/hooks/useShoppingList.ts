@@ -1,155 +1,121 @@
-import { useState, useMemo, useCallback } from 'react';
-import { Alert, LayoutAnimation } from 'react-native';
-import { formatDecimal } from '../app/utils';
-import { Item } from '../constants/constants';
-import { toQuantityNumber } from '../utils/normalizeItem';
+import { useCallback, useMemo, useState } from 'react';
+import { GRUPOS, type Grupo, type Item } from '../constants/constants';
+import { APP_STRINGS } from '../constants/strings';
+import { haptics } from '../services/haptics';
+import {
+  buildSections, decrementQuantity, incrementQuantity, removeItem, setItemQuantity, type ItemDetailsChanges,
+} from '../utils/listOps';
+import { useItemHistory } from './useItemHistory';
+import type { useUndo } from './useUndo';
 
 interface UseShoppingListProps {
   items: Item[];
   setItems: React.Dispatch<React.SetStateAction<Item[]>>;
-  sortBy?: 'none' | 'alphabetical';
+  sortBy: 'none' | 'alphabetical';
+  undo: Pick<ReturnType<typeof useUndo>, 'showUndo'>;
 }
 
-export type ShoppingListRow = 
-  | { type: 'header'; id: string; grupo: Item['grupo']; count: number; isExpanded: boolean }
-  | { type: 'item'; id: string; item: Item };
+/**
+ * Lógica da tela da lista (RF04): grupos abertos que podem ser recolhidos, controle de quantidade,
+ * excluir e limpar com Desfazer, e o painel de detalhes do item.
+ */
+export const useShoppingList = ({ items, setItems, sortBy, undo }: UseShoppingListProps) => {
+  const { recordGroup } = useItemHistory();
+  // Grupos recolhidos. Começa vazio: ao abrir o app, todos os grupos aparecem abertos.
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [detailsId, setDetailsId] = useState<string | null>(null);
 
-export const useShoppingList = ({
-  items,
-  setItems,
-  sortBy = 'none',
-}: UseShoppingListProps) => {
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({}); // Começa vazio = tudo colapsado
+  const sections = useMemo(() => buildSections(items, sortBy, collapsed, GRUPOS), [items, sortBy, collapsed]);
+  const detailsItem = useMemo(() => items.find(i => i.id === detailsId) ?? null, [items, detailsId]);
 
-  const [editingItem, setEditingItem] = useState<Item | null>(null);
-  const [editQuantity, setEditQuantity] = useState('');
-  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
-
-  const handleDeleteItem = (item: Item) => {
-    Alert.alert(
-      'Excluir Item',
-      `Tem certeza que deseja excluir "${item.name}" da sua lista?`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Excluir',
-          style: 'destructive',
-          onPress: () => setItems((current) => current.filter((i) => i.id !== item.id)),
-        },
-      ]
-    );
-  };
-
-  const openEditModal = (item: Item) => {
-    setEditingItem(item);
-    setEditQuantity(formatDecimal(item.quantidade));
-    setIsEditModalVisible(true);
-  };
-
-  const handleSaveEdit = () => {
-    if (!editingItem) return;
-    setItems(prev => prev.map(i => i.id === editingItem.id ? { ...i, quantidade: toQuantityNumber(editQuantity) } : i));
-    setIsEditModalVisible(false);
-    setEditingItem(null);
-  };
-
-  const handleDeleteAll = () => {
-    if (items.length === 0) return;
-    Alert.alert(
-      'Limpar Lista',
-      'Tem certeza que deseja excluir todos os itens da sua lista?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Excluir Tudo', style: 'destructive', onPress: () => setItems([]) },
-      ]
-    );
-  };
-
-  /** Substitui a lista atual pelos itens de uma listagem rápida, removendo nomes repetidos. */
-  const handleLoadQuickListItems = (quickListItems: Item[]) => {
-    const uniqueItems = quickListItems.filter((val, index, self) =>
-      index === self.findIndex((t) => t.name.toLowerCase() === val.name.toLowerCase())
-    );
-    setItems(uniqueItems);
-  };
-
-  const toggleGroup = (grupo: string) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setExpandedGroups(prev => ({
-      ...prev,
-      [grupo]: !prev[grupo]
-    }));
-  };
-
-  /** Abre o grupo, para que um item recém-adicionado fique visível. */
-  const expandGroup = useCallback((grupo: string) => {
-    setExpandedGroups(prev => (prev[grupo] ? prev : { ...prev, [grupo]: true }));
+  const toggleGroup = useCallback((grupo: Grupo) => {
+    setCollapsed(prev => {
+      const next = new Set(prev);
+      if (next.has(grupo)) next.delete(grupo); else next.add(grupo);
+      return next;
+    });
   }, []);
 
-  const toggleAllGroups = (expand: boolean) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    const groups = Array.from(new Set(items.map(i => i.grupo)));
-    const newState: Record<string, boolean> = {};
-    groups.forEach(g => { newState[g] = expand; });
-    setExpandedGroups(newState);
-  };
-
-  const displayList = useMemo(() => {
-    const sorted = [...items].sort((a, b) => {
-      const groupCompare = a.grupo.localeCompare(b.grupo);
-      if (groupCompare !== 0) return groupCompare;
-      if (sortBy === 'alphabetical') return a.name.localeCompare(b.name);
-      return 0;
+  /** Abre o grupo, para que um item recém-adicionado fique visível. */
+  const expandGroup = useCallback((grupo: Grupo) => {
+    setCollapsed(prev => {
+      if (!prev.has(grupo)) return prev;
+      const next = new Set(prev);
+      next.delete(grupo);
+      return next;
     });
+  }, []);
 
-    const rows: ShoppingListRow[] = [];
-    let currentGroup: string | null = null;
+  const increment = useCallback((item: Item) => {
+    setItems(prev => setItemQuantity(prev, item.id, incrementQuantity(prev.find(i => i.id === item.id)?.quantidade ?? item.quantidade)));
+    haptics.light();
+  }, [setItems]);
 
-    sorted.forEach(item => {
-      if (item.grupo !== currentGroup) {
-        currentGroup = item.grupo;
-        const groupItems = sorted.filter(i => i.grupo === (currentGroup as string));
-        const isExpanded = !!expandedGroups[currentGroup as string];
+  const decrement = useCallback((item: Item) => {
+    setItems(prev => setItemQuantity(prev, item.id, decrementQuantity(prev.find(i => i.id === item.id)?.quantidade ?? item.quantidade)));
+    haptics.light();
+  }, [setItems]);
 
-        rows.push({
-          type: 'header',
-          id: `header-${currentGroup}`,
-          grupo: currentGroup as Item['grupo'],
-          count: groupItems.length,
-          isExpanded: isExpanded
-        });
-      }
+  const setQuantity = useCallback((item: Item, q: number) => {
+    setItems(prev => setItemQuantity(prev, item.id, q));
+  }, [setItems]);
 
-      if (currentGroup && !!expandedGroups[currentGroup]) {
-        rows.push({
-          type: 'item',
-          id: item.id,
-          item
-        });
-      }
-    });
+  const deleteItem = useCallback((item: Item) => {
+    const snapshot = items;
+    setItems(removeItem(items, item.id));
+    setDetailsId(id => (id === item.id ? null : id));
+    haptics.medium();
+    undo.showUndo(APP_STRINGS.home.itemDeleted(item.name), () => setItems(snapshot));
+  }, [items, setItems, undo]);
 
-    return rows;
-  }, [items, expandedGroups]);
+  /** Limpar lista: age na hora e oferece Desfazer, sem alerta de confirmação. */
+  const clearList = useCallback(() => {
+    if (items.length === 0) return;
+    const snapshot = items;
+    setItems([]);
+    haptics.medium();
+    undo.showUndo(APP_STRINGS.home.listCleared, () => setItems(snapshot));
+  }, [items, setItems, undo]);
+
+  const openDetails = useCallback((item: Item) => setDetailsId(item.id), []);
+  const closeDetails = useCallback(() => setDetailsId(null), []);
+
+  /** Confirma o painel de detalhes. Mudar a categoria ensina o histórico e oferece Desfazer. */
+  const saveDetails = useCallback((item: Item, changes: ItemDetailsChanges) => {
+    const snapshot = items;
+    setItems(items.map(i => (i.id === item.id ? { ...i, ...changes } : i)));
+    setDetailsId(null);
+    if (changes.grupo !== item.grupo) {
+      recordGroup(changes.name, changes.grupo);
+      undo.showUndo(APP_STRINGS.home.itemMoved(changes.name, changes.grupo), () => {
+        setItems(snapshot);
+        recordGroup(changes.name, item.grupo);
+      });
+    }
+  }, [items, setItems, recordGroup, undo]);
+
+  /** Substitui a lista atual pelos itens de uma listagem rápida, removendo nomes repetidos. */
+  const handleLoadQuickListItems = useCallback((quickListItems: Item[]) => {
+    const uniqueItems = quickListItems.filter((val, index, self) =>
+      index === self.findIndex(t => t.name.toLowerCase() === val.name.toLowerCase())
+    );
+    setItems(uniqueItems);
+    setCollapsed(new Set());
+  }, [setItems]);
 
   return {
-    editingItem,
-    setEditingItem,
-    editQuantity,
-    setEditQuantity,
-    isEditModalVisible,
-    setIsEditModalVisible,
-    displayList,
-    expandedGroups,
-    setExpandedGroups,
+    sections,
     toggleGroup,
     expandGroup,
-    toggleAllGroups,
-    totalItems: items.length,
-    handleDeleteItem,
-    openEditModal,
-    handleSaveEdit,
-    handleDeleteAll,
+    increment,
+    decrement,
+    setQuantity,
+    deleteItem,
+    clearList,
+    detailsItem,
+    openDetails,
+    closeDetails,
+    saveDetails,
     handleLoadQuickListItems,
   };
 };
