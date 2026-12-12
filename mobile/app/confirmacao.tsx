@@ -4,14 +4,8 @@ import { View, Text, FlatList, TouchableOpacity, Platform, UIManager, KeyboardAv
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { createStyles } from './(tabs)/style';
-import { USER_CRED_KEY, getActiveListKey } from './utils';
 import { 
-  Logo,
-  SummaryModal, 
-  NotPurchasedModal, 
   GroupSelectionModal, 
-  EditQuantityModal, 
-  SavePurchaseModal, 
   ExtraItemModal, 
   ConfirmationListRow, 
   ConfirmationLoading, 
@@ -21,6 +15,13 @@ import {
 } from '../components';
 import { useConfirmationLogic, useAuthAndDataLoading } from '../hooks';
 import { useAppTheme } from '../constants/ThemeContext';
+import { APP_STRINGS } from '../constants/strings';
+import { NotPurchasedSheet } from '../components/sheets/NotPurchasedSheet';
+import { SummarySheet } from '../components/sheets/SummarySheet';
+import { SaveListSheet } from '../components/sheets/SaveListSheet';
+import { ShoppingItemSheet } from '../components/sheets/ShoppingItemSheet';
+import { decrementQuantity, incrementQuantity } from '../utils/listOps';
+import { haptics } from '../services/haptics';
 
 // Habilita animações de layout no Android
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -82,7 +83,7 @@ export default function ConfirmacaoScreen() {
     filteredTempSuggestions,
     handleMoveBack,
     openEditModal,
-    saveEdit,
+    setQuantityOf,
     handleSavePurchase,
     handleFinishShopping,
     handleAddNewTempItem,
@@ -107,6 +108,15 @@ export default function ConfirmacaoScreen() {
   }
 
   const anyExpanded = Object.values(expandedGroups).some(v => v);
+  // Item do painel de detalhes, lido da lista para refletir a quantidade na hora.
+  const detailsItem = modalVisible && editingItem
+    ? [...shoppingList, ...tempItems].find(i => i.id === editingItem.id) ?? null
+    : null;
+  const stepQuantity = (item: typeof editingItem, step: (q: number) => number) => {
+    if (!item) return;
+    setQuantityOf(item.id, step(item.quantidade));
+    haptics.light();
+  };
 
   return (
     <KeyboardAvoidingView
@@ -158,27 +168,37 @@ export default function ConfirmacaoScreen() {
         onBlurInput={() => setShowTempSuggestions(false)}
       />
 
-      <EditQuantityModal 
-        visible={modalVisible} item={editingItem} quantity={newQuantity}
-        onClose={() => setModalVisible(false)} onSave={saveEdit}
-        onChangeQuantity={setNewQuantity}
+      <ShoppingItemSheet
+        item={detailsItem}
+        onClose={() => setModalVisible(false)}
+        onIncrement={item => stepQuantity(item, incrementQuantity)}
+        onDecrement={item => stepQuantity(item, decrementQuantity)}
+        onSetQuantity={(item, q) => setQuantityOf(item.id, q)}
+        onNotFound={item => { handleMoveToNotPurchased(item); setModalVisible(false); }}
+        onDelete={item => { handleDeleteTempItem(item.id); setModalVisible(false); }}
       />
 
-      <SavePurchaseModal 
-        visible={isSaveModalVisible} name={saveName}
+      <SaveListSheet
+        visible={isSaveModalVisible}
+        title={APP_STRINGS.sheets.savePurchase}
+        description={APP_STRINGS.shopping.savePurchaseDescription}
+        name={saveName}
+        onChangeName={setSaveName}
+        onSave={handleSavePurchase}
         onClose={() => { setIsSaveModalVisible(false); setShowSummaryModal(true); }}
-        onSave={handleSavePurchase} onChangeName={setSaveName}
+        isDark={isDark}
+        headerIcon="arrow-back"
       />
 
-      <SummaryModal
+      <SummarySheet
         visible={showSummaryModal}
         summary={summaryData}
         onClose={() => setShowSummaryModal(false)}
         onSaveQuickList={handleSaveQuickList}
-        onGoHome={handleResetAndGoHome}
+        onFinish={handleResetAndGoHome}
       />
 
-      <NotPurchasedModal
+      <NotPurchasedSheet
         visible={showNotPurchasedModal}
         items={sortedNotPurchasedItems}
         onClose={() => setShowNotPurchasedModal(false)}

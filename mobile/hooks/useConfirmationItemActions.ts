@@ -53,6 +53,13 @@ export const useConfirmationItemActions = (
     setModalVisible(true);
   };
 
+  /** Altera a quantidade na hora (controle do painel de detalhes). */
+  const setQuantityOf = (id: string, quantidade: number) => {
+    const update = (list: Item[]) => list.map(i => (i.id === id ? { ...i, quantidade } : i));
+    setShoppingList(update);
+    setTempItems(update);
+  };
+
   const saveEdit = () => {
     const update = (list: Item[]) => list.map(i => i.id === editingItem?.id ? { ...i, quantidade: toQuantityNumber(newQuantity) } : i);
     setShoppingList(update);
@@ -60,5 +67,5 @@ export const useConfirmationItemActions = (
     setModalVisible(false);
   };
 
-  return { handleConfirmItem, handleCancelConfirm, handleMoveToNotPurchased, handleMoveBack, openEditModal, saveEdit };
+  return { handleConfirmItem, handleCancelConfirm, handleMoveToNotPurchased, handleMoveBack, openEditModal, saveEdit, setQuantityOf };
 };

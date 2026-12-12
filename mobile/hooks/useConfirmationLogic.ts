@@ -61,6 +61,7 @@ interface UseConfirmationLogicResult {
   handleMoveBack: (item: Item) => void;
   openEditModal: (item: Item) => void;
   saveEdit: () => void;
+  setQuantityOf: (id: string, quantidade: number) => void;
   handleSavePurchase: () => Promise<void>;
   handleFinishShopping: () => void;
   handleAddNewTempItem: () => void;
@@ -117,7 +118,7 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
   } = useConfirmationTempItems(shoppingList, tempItems, setShoppingList, setTempItems); 
 
   const { 
-    handleConfirmItem, handleCancelConfirm, handleMoveToNotPurchased, handleMoveBack, openEditModal, saveEdit 
+    handleConfirmItem, handleCancelConfirm, handleMoveToNotPurchased, handleMoveBack, openEditModal, saveEdit, setQuantityOf
   } = useConfirmationItemActions(setShoppingList, setTempItems, setEditingItem, setNewQuantity, setModalVisible, newQuantity, editingItem);
 
   const {
@@ -241,6 +242,7 @@ export const useConfirmationLogic = ({ sortBy, router }: UseConfirmationLogicPro
     handleMoveBack,
     openEditModal,
     saveEdit,
+    setQuantityOf,
     handleSavePurchase,
     handleFinishShopping,
     handleAddNewTempItem,

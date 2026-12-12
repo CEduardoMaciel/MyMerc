@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { View, SectionList, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, type TextInputInstance, type LayoutChangeEvent } from 'react-native';
+import React, { useState, useRef, useCallback } from 'react';
+import { View, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type TextInputInstance, type LayoutChangeEvent } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSharedValue } from 'react-native-reanimated';
@@ -8,11 +8,10 @@ import SplashScreen from '../SplashScreen';
 import { QuickList, type Item } from '../../constants/constants';
 import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
 import { useShoppingList } from '../../hooks/useShoppingList';
-import { useSavedLists } from '../../hooks/useSavedLists';
-import { SaveListModal } from '../../components/modals/SaveListModal';
-import { SavedListsModal } from '../../components/modals/SavedListsModal';
-import { PreviewSavedListModal } from '../../components/modals/PreviewSavedListModal';
-import { QuickListsModal } from '../../components/modals/QuickListsModal';
+import { useSavedLists, MAX_SAVED_LISTS } from '../../hooks/useSavedLists';
+import { SaveListSheet } from '../../components/sheets/SaveListSheet';
+import { SavedListsSheet } from '../../components/sheets/SavedListsSheet';
+import { QuickListsSheet } from '../../components/sheets/QuickListsSheet';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
 import { IconButton, Snackbar, Fab, CompactTopBar, LargeTitle } from '../../components/common';
@@ -31,9 +30,7 @@ import { listSummary, type ListSection } from '../../utils/listOps';
 
 export default function HomeScreen() {
   const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>('none');
-  const [isQuickListsModalVisible, setIsQuickListsModalVisible] = useState(false);
-  const [previewQuickList, setPreviewQuickList] = useState<QuickList | null>(null);
-  const [showQuickListPromptOnLogin, setShowQuickListPromptOnLogin] = useState(false);
+  const [isQuickListsVisible, setIsQuickListsVisible] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [footerHeight, setFooterHeight] = useState(0);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
@@ -46,7 +43,7 @@ export default function HomeScreen() {
     isLoggedIn, isAuthLoading, userName, isUserContextLoaded,
     handleLoginSuccess, handleLogout, items, setItems,
     savedPurchases, setSavedPurchases,
-    quickLists, handleDeleteQuickList, settings
+    quickLists, saveQuickLists, settings
   } = useAuthAndDataLoading();
 
   const undo = useUndo();
@@ -62,40 +59,22 @@ export default function HomeScreen() {
 
   const entry = useItemEntry({ items, setItems, undo, onItemAdded: handleItemAdded });
 
-  const {
-    isSavedListsModalVisible, setIsSavedListsModalVisible, isSaveModalVisible, setIsSaveModalVisible,
-    saveName, setSaveName, isPreviewModalVisible, setIsPreviewModalVisible,
-    previewData, handleSaveCurrentList, handleLoadSavedList, handleOpenPreview, handleDeleteSavedList
-  } = useSavedLists({ items, setItems, savedPurchases, setSavedPurchases, userName });
+  const saved = useSavedLists({ items, setItems, savedPurchases, setSavedPurchases, userName, undo });
 
   const theme = useAppTheme();
   const isDark = settings.theme === 'dark';
 
+  /** Depois de escolher o perfil: se houver listagens de não comprados, avisa no rodapé com atalho para abri-las. */
   const handleLoginSuccessAndPromptCheck = async () => {
-    await handleLoginSuccess();
-    setShowQuickListPromptOnLogin(true);
-  };
-
-  useEffect(() => {
-    if (isUserContextLoaded && showQuickListPromptOnLogin) {
-      setShowQuickListPromptOnLogin(false); // Reseta o flag imediatamente para evitar repetição
-
-      if (quickLists.length > 0) {
-        const title = quickLists.length === 1
-          ? "Existe listagem de não comprados"
-          : `Existem ${quickLists.length} listagens de não comprados`;
-
-        Alert.alert(
-          title,
-          "Deseja exibi-las?",
-          [
-            { text: "Agora não", style: "cancel" },
-            { text: "Sim", onPress: () => setIsQuickListsModalVisible(true) }
-          ]
-        );
-      }
+    const loadedQuickLists = await handleLoginSuccess();
+    if (loadedQuickLists.length > 0) {
+      undo.show(APP_STRINGS.quickLists.available(loadedQuickLists.length), {
+        icon: 'flash-on',
+        accessibilityLabel: APP_STRINGS.buttons.quickLists,
+        onPress: () => { undo.dismiss(); setIsQuickListsVisible(true); },
+      });
     }
-  }, [isUserContextLoaded, showQuickListPromptOnLogin, quickLists]);
+  };
 
   const handleConfirm = () => {
     router.push({ pathname: '/confirmacao', params: { sortBy } });
@@ -121,32 +100,33 @@ export default function HomeScreen() {
     return {
       daysRemaining,
       isExpired: daysRemaining <= 0,
-      text: daysRemaining <= 0 ? 'Expirada' : `Expira em ${daysRemaining}d`
+      text: daysRemaining <= 0 ? APP_STRINGS.quickLists.expired : APP_STRINGS.quickLists.expiresIn(daysRemaining),
     };
   };
 
-  const handleQuickListLoad = (item: QuickList) => {
-    const confirmLoad = () => {
-      list.handleLoadQuickListItems(item.items);
-      handleDeleteQuickList(item.id);
-      setIsQuickListsModalVisible(false);
-      Alert.alert('Sucesso', 'A lista foi substituída pelos itens da listagem rápida.');
-    };
+  /** Usa a listagem rápida no lugar da lista atual, na hora, com Desfazer (a listagem usada sai da lista de listagens). */
+  const handleQuickListLoad = (ql: QuickList) => {
+    const previousItems = items;
+    const previousQuickLists = quickLists;
+    list.handleLoadQuickListItems(ql.items);
+    saveQuickLists(quickLists.filter(q => q.id !== ql.id));
+    setIsQuickListsVisible(false);
+    undo.showUndo(APP_STRINGS.quickLists.loaded, () => {
+      setItems(previousItems);
+      saveQuickLists(previousQuickLists);
+    });
+  };
 
-    if (items.length > 0) {
-      Alert.alert('Substituir Lista?', 'Sua lista atual já possui itens.', [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Substituir Tudo', style: 'destructive', onPress: confirmLoad }
-      ]);
-    } else {
-      confirmLoad();
-    }
+  const handleQuickListDelete = (ql: QuickList) => {
+    const previous = quickLists;
+    saveQuickLists(quickLists.filter(q => q.id !== ql.id));
+    undo.showUndo(APP_STRINGS.quickLists.deleted(ql.date), () => saveQuickLists(previous));
   };
 
   const menuEntries: MenuEntry[] = [
     { key: 'sort-category', icon: 'category', label: APP_STRINGS.menu.sortByCategory, checked: sortBy === 'none', onPress: () => setSortBy('none') },
     { key: 'sort-az', icon: 'sort-by-alpha', label: APP_STRINGS.menu.sortAlphabetical, checked: sortBy === 'alphabetical', onPress: () => setSortBy('alphabetical') },
-    { key: 'save', icon: 'bookmark-add', label: APP_STRINGS.menu.saveList, disabled: items.length === 0, onPress: () => setIsSaveModalVisible(true) },
+    { key: 'save', icon: 'bookmark-add', label: APP_STRINGS.menu.saveList, disabled: items.length === 0, onPress: saved.openSave },
     { key: 'clear', icon: 'delete-sweep', label: APP_STRINGS.menu.clearList, destructive: true, disabled: items.length === 0, onPress: list.clearList },
     { key: 'profile', icon: 'switch-account', label: APP_STRINGS.menu.switchProfile(userName), onPress: handleLogout },
     { key: 'settings', icon: 'settings', label: APP_STRINGS.menu.settings, onPress: () => router.push('/configuracao') },
@@ -159,7 +139,7 @@ export default function HomeScreen() {
         variant="ghost"
         badge={savedPurchases.length}
         accessibilityLabel={APP_STRINGS.buttons.savedLists}
-        onPress={() => setIsSavedListsModalVisible(true)}
+        onPress={() => saved.setIsSavedListsVisible(true)}
       />
       {quickLists.length > 0 && (
         <IconButton
@@ -168,7 +148,7 @@ export default function HomeScreen() {
           color={theme.orange}
           badge={quickLists.length}
           accessibilityLabel={APP_STRINGS.buttons.quickLists}
-          onPress={() => setIsQuickListsModalVisible(true)}
+          onPress={() => setIsQuickListsVisible(true)}
         />
       )}
       <IconButton
@@ -256,44 +236,33 @@ export default function HomeScreen() {
 
       <MenuSheet visible={isMenuVisible} onClose={() => setIsMenuVisible(false)} entries={menuEntries} />
 
-      <SaveListModal
-        visible={isSaveModalVisible}
-        saveName={saveName}
-        setSaveName={setSaveName}
-        savedPurchasesCount={savedPurchases.length}
-        onSave={handleSaveCurrentList}
-        onCancel={() => setIsSaveModalVisible(false)}
+      <SaveListSheet
+        visible={saved.isSaveVisible}
+        title={APP_STRINGS.sheets.saveList}
+        description={APP_STRINGS.saveList.description}
+        name={saved.saveName}
+        onChangeName={saved.setSaveName}
+        onSave={saved.handleSaveCurrentList}
+        onClose={() => saved.setIsSaveVisible(false)}
+        isDark={isDark}
+        hint={APP_STRINGS.saveList.counter(savedPurchases.length, MAX_SAVED_LISTS)}
       />
 
-      <SavedListsModal
-        visible={isSavedListsModalVisible}
+      <SavedListsSheet
+        visible={saved.isSavedListsVisible}
         savedPurchases={savedPurchases}
-        onOpenPreview={handleOpenPreview}
-        onDeleteList={handleDeleteSavedList}
-        onClose={() => setIsSavedListsModalVisible(false)}
+        onLoad={saved.handleLoadSavedList}
+        onDelete={saved.handleDeleteSavedList}
+        onClose={() => saved.setIsSavedListsVisible(false)}
       />
 
-      <PreviewSavedListModal
-        visible={isPreviewModalVisible}
-        previewData={previewData}
-        onLoadList={handleLoadSavedList}
-        onCancel={() => setIsPreviewModalVisible(false)}
-      />
-
-      <QuickListsModal
-        visible={isQuickListsModalVisible}
+      <QuickListsSheet
+        visible={isQuickListsVisible}
         quickLists={quickLists}
-        onClose={() => setIsQuickListsModalVisible(false)}
-        onPreview={setPreviewQuickList}
-        onLoad={handleQuickListLoad}
-        onDelete={handleDeleteQuickList}
         getExpirationInfo={getExpirationInfo}
-      />
-
-      <PreviewSavedListModal
-        visible={!!previewQuickList}
-        previewData={previewQuickList ? { name: `Itens de ${previewQuickList.date}`, items: previewQuickList.items } : null}
-        onCancel={() => setPreviewQuickList(null)}
+        onLoad={handleQuickListLoad}
+        onDelete={handleQuickListDelete}
+        onClose={() => setIsQuickListsVisible(false)}
       />
     </KeyboardAvoidingView>
   );

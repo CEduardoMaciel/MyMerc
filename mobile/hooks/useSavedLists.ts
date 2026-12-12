@@ -1,143 +1,101 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
-import { Item } from '../constants/constants';
-import { storageService } from '../services/storageService';
+import type { Item } from '../constants/constants';
+import { APP_STRINGS } from '../constants/strings';
+import { storageService, type SavedPurchase } from '../services/storageService';
+import type { useUndo } from './useUndo';
+
+export const MAX_SAVED_LISTS = 5;
 
 interface UseSavedListsProps {
   items: Item[];
-  setItems: React.Dispatch<React.SetStateAction<Item[]>>;
-  savedPurchases: { name: string; items: Item[] }[];
-  setSavedPurchases: React.Dispatch<React.SetStateAction<{ name: string; items: Item[] }[]>>;
+  setItems: (items: Item[]) => void;
+  savedPurchases: SavedPurchase[];
+  setSavedPurchases: (lists: SavedPurchase[]) => void;
   userName: string;
+  undo: Pick<ReturnType<typeof useUndo>, 'show' | 'showUndo'>;
 }
 
-interface UseSavedListsResult {
-  isSavedListsModalVisible: boolean;
-  setIsSavedListsModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
-  isSaveModalVisible: boolean;
-  setIsSaveModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
-  saveName: string;
-  setSaveName: React.Dispatch<React.SetStateAction<string>>;
-  isPreviewModalVisible: boolean;
-  setIsPreviewModalVisible: React.Dispatch<React.SetStateAction<boolean>>;
-  previewData: { name: string; items: Item[] } | null;
-  setPreviewData: React.Dispatch<React.SetStateAction<{ name: string; items: Item[] } | null>>;
-  handleSaveCurrentList: () => Promise<void>;
-  handleLoadSavedList: (savedItems: Item[]) => void;
-  handleOpenPreview: (list: { name: string; items: Item[] }) => void;
-  handleDeleteSavedList: (listName: string) => Promise<void>;
-}
-
-export const useSavedLists = ({
-  items,
-  setItems,
-  savedPurchases,
-  setSavedPurchases,
-  userName,
-}: UseSavedListsProps): UseSavedListsResult => {
-  const [isSavedListsModalVisible, setIsSavedListsModalVisible] = useState(false);
-  const [isSaveModalVisible, setIsSaveModalVisible] = useState(false);
+/**
+ * Listas salvas (RF05). Carregar, substituir e excluir agem na hora e oferecem Desfazer.
+ * O alerta do sistema fica só para limites e erros.
+ */
+export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchases, userName, undo }: UseSavedListsProps) => {
+  const [isSavedListsVisible, setIsSavedListsVisible] = useState(false);
+  const [isSaveVisible, setIsSaveVisible] = useState(false);
   const [saveName, setSaveName] = useState('');
-  const [isPreviewModalVisible, setIsPreviewModalVisible] = useState(false);
-  const [previewData, setPreviewData] = useState<{ name: string; items: Item[] } | null>(null);
+  const user = userName.toLowerCase();
 
-  const handleSaveCurrentList = async () => {
-    if (items.length === 0) return;
-    if (!saveName.trim()) {
-      Alert.alert('Erro', 'Dê um nome para esta compra');
+  /** Grava e atualiza a tela. Retorna false (e avisa) se não conseguiu gravar. */
+  const persist = useCallback(async (lists: SavedPurchase[]) => {
+    try {
+      await storageService.savePurchases(user, lists);
+      setSavedPurchases(lists);
+      return true;
+    } catch (error) {
+      console.error('Erro ao salvar listas:', error);
+      Alert.alert(APP_STRINGS.errors.title, APP_STRINGS.errors.persistence);
+      return false;
+    }
+  }, [user, setSavedPurchases]);
+
+  const openSave = useCallback(() => { setSaveName(''); setIsSaveVisible(true); }, []);
+
+  const handleSaveCurrentList = useCallback(async () => {
+    const name = saveName.trim();
+    if (items.length === 0 || !name) return;
+
+    const previous = savedPurchases;
+    const existingIndex = previous.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
+
+    if (existingIndex === -1 && previous.length >= MAX_SAVED_LISTS) {
+      Alert.alert(APP_STRINGS.savedLists.limitTitle, APP_STRINGS.savedLists.limitMsg(MAX_SAVED_LISTS));
       return;
     }
 
-    if (savedPurchases.length >= 5) {
-      Alert.alert('Limite atingido', 'Você já possui 5 compras salvas. Exclua uma para salvar esta.');
-      return;
-    }
+    const next = existingIndex === -1
+      ? [...previous, { name, items }]
+      : previous.map((p, i) => (i === existingIndex ? { name, items } : p));
+    if (!(await persist(next))) return;
 
-    const existingListIndex = savedPurchases.findIndex(p => p.name.toLowerCase() === saveName.trim().toLowerCase());
-
-    if (existingListIndex !== -1) {
-      Alert.alert(
-        'Lista Existente',
-        `Já existe uma lista salva com o nome "${saveName.trim()}". Deseja substituí-la?`,
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          {
-            text: 'Substituir',
-            onPress: async () => {
-              const newList = [...savedPurchases];
-              newList[existingListIndex] = { name: saveName.trim(), items };
-              const user = userName.toLowerCase();
-              await storageService.savePurchases(user, newList);
-              setSavedPurchases(newList);
-              setIsSaveModalVisible(false);
-              setSaveName('');
-              Alert.alert('Sucesso', 'Lista substituída com sucesso!');
-            },
-          },
-        ]
-      );
-      return;
-    }
-
-    const newList = [...savedPurchases, { name: saveName.trim(), items }];
-    const user = userName.toLowerCase(); // Use the userName from props
-    
-    await storageService.savePurchases(user, newList);
-    setSavedPurchases(newList);
-    setIsSaveModalVisible(false);
+    setIsSaveVisible(false);
     setSaveName('');
-    Alert.alert('Sucesso', 'Lista salva com sucesso!');
-  };
-
-  const handleLoadSavedList = (savedItems: Item[]) => {
-    const load = () => {
-      setItems(savedItems);
-      setIsPreviewModalVisible(false);
-      setIsSavedListsModalVisible(false);
-    };
-
-    if (items.length === 0) {
-      load();
-      return;
+    if (existingIndex === -1) {
+      undo.show(APP_STRINGS.savedLists.saved(name));
+    } else {
+      // Já existia uma lista com esse nome: substitui na hora e oferece Desfazer, em vez de perguntar.
+      undo.showUndo(APP_STRINGS.savedLists.replaced(name), () => { persist(previous); });
     }
+  }, [saveName, items, savedPurchases, persist, undo]);
 
-    Alert.alert('Carregar Lista', 'Isso substituirá sua lista atual. Continuar?', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sim', onPress: load }
-    ]);
-  };
+  /** Usa uma lista salva no lugar da lista atual. */
+  const handleLoadSavedList = useCallback((list: SavedPurchase) => {
+    const snapshot = items;
+    setItems(list.items);
+    setIsSavedListsVisible(false);
+    if (snapshot.length > 0) {
+      undo.showUndo(APP_STRINGS.savedLists.loaded(list.name), () => setItems(snapshot));
+    } else {
+      undo.show(APP_STRINGS.savedLists.loaded(list.name));
+    }
+  }, [items, setItems, undo]);
 
-  const handleOpenPreview = (list: { name: string; items: Item[] }) => {
-    setPreviewData(list);
-    setIsPreviewModalVisible(true);
-  };
-
-  const handleDeleteSavedList = async (listName: string) => {
-    Alert.alert('Excluir Lista Salva', `Tem certeza que deseja excluir "${listName}"?`, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Excluir', style: 'destructive', onPress: async () => {
-        const newList = savedPurchases.filter(p => p.name !== listName);
-        const user = userName.toLowerCase(); // Use the userName from props
-        await storageService.savePurchases(user, newList);
-        setSavedPurchases(newList);
-      }}
-    ]);
-  };
+  const handleDeleteSavedList = useCallback(async (list: SavedPurchase) => {
+    const previous = savedPurchases;
+    if (!(await persist(previous.filter(p => p.name !== list.name)))) return;
+    undo.showUndo(APP_STRINGS.savedLists.deleted(list.name), () => { persist(previous); });
+  }, [savedPurchases, persist, undo]);
 
   return {
-    isSavedListsModalVisible,
-    setIsSavedListsModalVisible,
-    isSaveModalVisible,
-    setIsSaveModalVisible,
+    isSavedListsVisible,
+    setIsSavedListsVisible,
+    isSaveVisible,
+    setIsSaveVisible,
+    openSave,
     saveName,
     setSaveName,
-    isPreviewModalVisible,
-    setIsPreviewModalVisible,
-    previewData,
-    setPreviewData,
     handleSaveCurrentList,
     handleLoadSavedList,
-    handleOpenPreview,
     handleDeleteSavedList,
   };
 };
