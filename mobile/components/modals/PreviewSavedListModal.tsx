@@ -1,10 +1,10 @@
 import React from 'react';
-import { Modal, View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons'; // Assuming this path is correct
-import { createStyles } from '../../app/(tabs)/style';
+import { Modal, View, Text, FlatList, StyleSheet } from 'react-native';
 import { formatDecimal } from '../../app/utils';
 import { Item } from '../../constants/constants'; 
 import { useAppTheme } from '../../constants/ThemeContext';
+import { APP_STRINGS } from '../../constants/strings';
+import { IconButton, ModalHeader } from '../common';
 
 interface PreviewSavedListModalProps {
   visible: boolean;
@@ -19,18 +19,15 @@ export const PreviewSavedListModal: React.FC<PreviewSavedListModalProps> = ({
   onLoadList,
   onCancel,
 }) => {
-  if (!previewData) return null;
-
   const theme = useAppTheme();
-  const styles = createStyles(theme);
+
+  if (!previewData) return null;
 
   return (
     <Modal visible={visible} transparent animationType="fade">
       <View style={localStyles.modalOverlay}>
         <View style={[localStyles.modalContent, { maxHeight: '60%', width: '80%', padding: 15, backgroundColor: theme.modalBg }]}>
-          <Text style={{ fontSize: 18, fontWeight: '900', color: theme.title, marginBottom: 10, textAlign: 'center' }}>
-            {previewData.name}
-          </Text>
+          <ModalHeader title={previewData.name} onClose={onCancel} closeIcon="arrow-back" titleStyle={{ fontSize: 18 }} />
 
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', paddingBottom: 5, borderBottomWidth: 1, borderBottomColor: theme.border, marginBottom: 5 }}>
             <Text style={{ fontWeight: 'bold', color: theme.title, flex: 1 }}>Produtos</Text>
@@ -49,22 +46,9 @@ export const PreviewSavedListModal: React.FC<PreviewSavedListModalProps> = ({
             )}
           />
 
-          <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
-            <TouchableOpacity
-              style={[styles.addBtn, { flex: 1, backgroundColor: theme.buttonBlue, height: 45, justifyContent: 'center', marginBottom: 0 }]}
-              onPress={onCancel}
-            >
-              <Text style={styles.addBtnText}>Voltar</Text>
-            </TouchableOpacity>
-            {onLoadList && (
-              <TouchableOpacity
-                style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent, height: 45, justifyContent: 'center', marginBottom: 0 }]}
-                onPress={() => onLoadList(previewData.items)}
-              >
-                <Text style={styles.addBtnText}>Usar Lista</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+          {onLoadList && (
+            <IconButton icon="playlist-add-check" variant="filled" size="lg" accessibilityLabel={APP_STRINGS.buttons.useList} onPress={() => onLoadList(previewData.items)} style={{ alignSelf: 'flex-end' }} />
+          )}
         </View>
       </View>
     </Modal>

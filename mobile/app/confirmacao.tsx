@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useMemo } from 'react';
 import { View, Text, FlatList, TouchableOpacity, Platform, UIManager, KeyboardAvoidingView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -93,11 +94,7 @@ export default function ConfirmacaoScreen() {
     handleResetAndGoHome,
   } = useConfirmationLogic({ sortBy, router });
 
-  if (loading) {
-    return <ConfirmationLoading theme={theme} message={typeof loading === 'string' ? loading : undefined} />;
-  }
-
-  const anyExpanded = Object.values(expandedGroups).some(v => v);
+  const insets = useSafeAreaInsets(); // Reserva espaço para a barra de navegação do Android
 
   const totalActiveItems = useMemo(() => {
     const activeInList = shoppingList.filter(i => i.status !== 'not_purchased').length;
@@ -105,12 +102,18 @@ export default function ConfirmacaoScreen() {
     return activeInList + activeInTemp;
   }, [shoppingList, tempItems]);
 
+  if (loading) {
+    return <ConfirmationLoading theme={theme} message={typeof loading === 'string' ? loading : undefined} />;
+  }
+
+  const anyExpanded = Object.values(expandedGroups).some(v => v);
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingBottom: 16 + insets.bottom }]}>
       <ConfirmationTopBar 
         theme={theme} 
         notPurchasedCount={sortedNotPurchasedItems.length} 
@@ -139,7 +142,6 @@ export default function ConfirmacaoScreen() {
 
       <ConfirmationFooter 
         theme={theme} 
-        styles={styles} 
         onCancel={handleCancelShopping} 
         onFinish={handleFinishShopping} 
       />

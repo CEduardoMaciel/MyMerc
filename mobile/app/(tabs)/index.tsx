@@ -1,6 +1,7 @@
 ﻿﻿﻿﻿﻿﻿import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, Alert, Modal, type TextInputInstance } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Logo } from '@/components/logo';
 import SplashScreen from '../SplashScreen';
@@ -18,6 +19,8 @@ import { QuickListsModal } from '../../components/modals/QuickListsModal';
 import { HomeShoppingItemRow } from '../../components/HomeShoppingItemRow';
 import { createStyles } from './style';
 import { useAppTheme } from '../../constants/ThemeContext';
+import { APP_STRINGS } from '../../constants/strings';
+import { IconButton } from '../../components/common';
 
 export default function HomeScreen() {
   const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>('none');
@@ -26,6 +29,7 @@ export default function HomeScreen() {
   const [previewQuickList, setPreviewQuickList] = useState<QuickList | null>(null);
   const [showQuickListPromptOnLogin, setShowQuickListPromptOnLogin] = useState(false); // Novo estado
   const router = useRouter();
+  const insets = useSafeAreaInsets(); // Reserva espaço para a barra de navegação do Android
   const initialCheckDone = useRef(false);
   const inputRef = useRef<TextInputInstance>(null);
 
@@ -147,7 +151,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingBottom: 16 + insets.bottom }]}>
       <View style={{ alignSelf: 'flex-start', marginBottom: 10, marginLeft: -10 }}>
         <Logo />
       </View>
@@ -158,28 +162,28 @@ export default function HomeScreen() {
         </Text>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <TouchableOpacity 
+          <IconButton
+            icon="list-alt"
+            badge={savedPurchases.length}
+            accessibilityLabel={APP_STRINGS.buttons.savedLists}
             onPress={() => setIsSavedListsModalVisible(true)}
-            style={{ padding: 8, backgroundColor: theme.headerBg, borderRadius: 12, position: 'relative' }}
-          >
-            <MaterialIcons name="list-alt" size={24} color={theme.logo} />
-            {savedPurchases.length > 0 && (
-              <View style={{ position: 'absolute', top: -5, right: -5, backgroundColor: '#F44336', borderRadius: 10, minWidth: 18, height: 18, justifyContent: 'center', alignItems: 'center' }}>
-                <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>{savedPurchases.length}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
+          />
           {quickLists.length > 0 && (
-            <TouchableOpacity 
+            <IconButton
+              icon="flash-on"
+              color={theme.orange}
+              badge={quickLists.length}
+              accessibilityLabel={APP_STRINGS.buttons.quickLists}
               onPress={() => setIsQuickListsModalVisible(true)}
-              style={{ padding: 8, backgroundColor: theme.headerBg, borderRadius: 12, position: 'relative' }}
-            >
-              <MaterialIcons name="flash-on" size={24} color={theme.orange} />
-              <View style={{ position: 'absolute', top: -5, right: -5, backgroundColor: theme.cancelBtn, borderRadius: 10, minWidth: 18, height: 18, justifyContent: 'center', alignItems: 'center' }}>
-                <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>{quickLists.length}</Text>
-              </View>
-            </TouchableOpacity>
+            />
           )}
+          <IconButton
+            icon="logout"
+            variant="ghost"
+            color={theme.subtitle}
+            accessibilityLabel={APP_STRINGS.buttons.logout}
+            onPress={handleLogout}
+          />
         </View>
       </View>
 
@@ -227,9 +231,15 @@ export default function HomeScreen() {
             onFocus={() => setShowSuggestions(false)} // Esconde sugestões ao focar na quantidade
             keyboardType="numeric"
           />
-          <TouchableOpacity style={[styles.addBtn, { backgroundColor: theme.accent }]} onPress={handleAddItem}>
-            <MaterialIcons name="add" size={28} color="#fff" />
-          </TouchableOpacity>
+          <IconButton
+            icon="add"
+            variant="filled"
+            size="lg"
+            color={theme.accent}
+            accessibilityLabel={APP_STRINGS.buttons.add}
+            onPress={handleAddItem}
+            style={{ marginBottom: 12 }}
+          />
         </View>
       </View>
 
@@ -237,20 +247,22 @@ export default function HomeScreen() {
         <Text style={[styles.title, { marginBottom: 0, fontSize: 24, letterSpacing: -1 }]}>
           Sua lista ({totalItems})
         </Text>
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <TouchableOpacity 
+        <View style={{ flexDirection: 'row', gap: 4 }}>
+          <IconButton
+            icon="sort"
+            variant={sortBy === 'alphabetical' ? 'tonal' : 'ghost'}
+            color={sortBy === 'alphabetical' ? theme.accent : theme.subtitle}
+            accessibilityLabel={APP_STRINGS.buttons.sort}
             onPress={handleSortChange}
-            style={{ padding: 5 }}
-          >
-            <MaterialIcons 
-              name="sort" 
-              size={28}
-              color={sortBy === 'alphabetical' ? theme.accent : theme.text}
-            />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleDeleteAll} style={{ padding: 5, borderRadius: 5 }}>
-            <MaterialIcons name="delete-sweep" size={28} color={theme.cancelBtn} />
-          </TouchableOpacity>
+          />
+          <IconButton
+            icon="delete-sweep"
+            variant="ghost"
+            color={theme.cancelBtn}
+            accessibilityLabel={APP_STRINGS.buttons.clearList}
+            onPress={handleDeleteAll}
+            disabled={items.length === 0}
+          />
         </View>
       </View>
 
@@ -281,23 +293,22 @@ export default function HomeScreen() {
         style={styles.list}
       />
 
-      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, paddingBottom: 10 }}>
-        <TouchableOpacity style={[styles.addBtn, { flex: 1, backgroundColor: theme.cancelBtn }]} onPress={handleLogout}>
-          <Text style={styles.addBtnText}>Sair</Text>
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={[styles.addBtn, { flex: 1, backgroundColor: theme.orange }, items.length === 0 && { backgroundColor: '#ccc' }]} 
-          onPress={() => items.length > 0 && setIsSaveModalVisible(true)}
-        >
-          <Text style={styles.addBtnText}>Salvar Lista</Text>
-        </TouchableOpacity>
-        <TouchableOpacity 
-          style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }, items.length === 0 && { backgroundColor: '#ccc' }]} 
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, paddingBottom: 10 }}>
+        <IconButton
+          icon="bookmark-add"
+          color={theme.orange}
+          accessibilityLabel={APP_STRINGS.buttons.saveList}
+          onPress={() => setIsSaveModalVisible(true)}
+          disabled={items.length === 0}
+        />
+        <IconButton
+          icon="shopping-cart-checkout"
+          variant="filled"
+          size="lg"
+          accessibilityLabel={APP_STRINGS.buttons.confirm}
           onPress={handleConfirm}
           disabled={items.length === 0}
-        >
-          <Text style={styles.addBtnText}>Confirmar</Text>
-        </TouchableOpacity>
+        />
       </View>
 
       <ItemEditModal

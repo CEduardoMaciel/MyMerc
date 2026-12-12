@@ -2,13 +2,17 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Switch, TextInput } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuthAndDataLoading } from '../hooks/useAuthAndDataLoading';
 import { Logo } from '@/components/logo';
-import { useAppTheme } from '../../constants/ThemeContext';
-import { createStyles as createGlobalStyles } from './style'; // Renomeado para evitar conflito
+import { useAppTheme } from '../constants/ThemeContext';
+import { createStyles as createGlobalStyles } from './(tabs)/style'; // Renomeado para evitar conflito
+import { IconButton } from '../components/common';
+import { APP_STRINGS } from '../constants/strings';
 
 export default function ConfiguracaoScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { settings, updateSettings, userName } = useAuthAndDataLoading();
 
   const theme = useAppTheme();
@@ -31,9 +35,16 @@ export default function ConfiguracaoScreen() {
   };
 
   return (
-    <View style={[localStyles.container, { backgroundColor: theme.background }]}>
-      <View style={{ alignSelf: 'flex-start', marginBottom: 20, marginLeft: -10 }}>
+    <View style={[localStyles.container, { backgroundColor: theme.background, paddingTop: 20 + insets.top, paddingBottom: 20 + insets.bottom }]}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, marginLeft: -10 }}>
         <Logo />
+        <IconButton
+          icon="close"
+          variant="ghost"
+          color={theme.subtitle}
+          accessibilityLabel={APP_STRINGS.buttons.close}
+          onPress={() => router.back()}
+        />
       </View>
       
       <Text style={[localStyles.title, { color: theme.accent }]}>Configurações Gerais</Text>
@@ -83,13 +94,6 @@ export default function ConfiguracaoScreen() {
           </Text>
         </View>
       </ScrollView>
-
-      <TouchableOpacity 
-        style={[localStyles.confirmBtn, { backgroundColor: theme.accent }]} 
-        onPress={() => router.back()}
-      >
-        <Text style={localStyles.confirmBtnText}>Confirmar</Text>
-      </TouchableOpacity>
     </View>
   );
 }
@@ -120,17 +124,5 @@ const localStyles = StyleSheet.create({
     borderWidth: 1,
     textAlign: 'center',
     fontSize: 16,
-  },
-  confirmBtn: {
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 10,
-    marginBottom: 20,
-  },
-  confirmBtnText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold',
   },
 });

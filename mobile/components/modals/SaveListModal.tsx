@@ -1,7 +1,9 @@
 import React from 'react';
-import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { Modal, View, Text, TextInput, StyleSheet } from 'react-native';
 import { createStyles } from '../../app/(tabs)/style';
 import { useAppTheme } from '../../constants/ThemeContext';
+import { APP_STRINGS } from '../../constants/strings';
+import { IconButton, ModalHeader } from '../common';
 
 import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
 interface SaveListModalProps {
@@ -28,8 +30,8 @@ export const SaveListModal: React.FC<SaveListModalProps> = ({
     <Modal visible={visible} transparent animationType="slide">
       <View style={localStyles.modalOverlay}>
         <View style={[localStyles.modalContent, { backgroundColor: theme.modalBg }]}>
-          <Text style={[styles.title, { fontSize: 22 }]}>Salvar Lista Atual</Text>
-          <Text style={{ marginBottom: 15, textAlign: 'center', color: theme.subtitle }}>Dê um nome para identificar esta compra futuramente.</Text>
+          <ModalHeader title="Salvar Lista Atual" onClose={onCancel} />
+          <Text style={{ marginBottom: 15, alignSelf: 'flex-start', color: theme.subtitle }}>Dê um nome para identificar esta compra futuramente.</Text>
           <TextInput
             style={[styles.input, { width: '100%' }]}
             value={saveName}
@@ -41,20 +43,7 @@ export const SaveListModal: React.FC<SaveListModalProps> = ({
           <Text style={{ fontSize: 12, color: theme.subtitle, marginTop: 5 }}>
             {savedPurchasesCount}/5 listas salvas
           </Text>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 15 }}>
-            <TouchableOpacity
-              style={[styles.addBtn, { flex: 1, backgroundColor: theme.cancelBtn }]}
-              onPress={onCancel}
-            >
-              <Text style={styles.addBtnText}>Cancelar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.addBtn, { flex: 1, backgroundColor: theme.orange }]}
-              onPress={onSave}
-            >
-              <Text style={styles.addBtnText}>Gravar</Text>
-            </TouchableOpacity>
-          </View>
+          <IconButton icon="bookmark-add" variant="filled" size="lg" accessibilityLabel={APP_STRINGS.buttons.save} onPress={onSave} style={{ alignSelf: 'flex-end', marginTop: 15 }} />
         </View>
       </View>
     </Modal>
