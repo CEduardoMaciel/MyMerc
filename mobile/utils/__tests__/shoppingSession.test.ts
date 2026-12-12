@@ -2,7 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import type { Item } from '../../constants/constants';
 import {
   buildShoppingItems, buildShoppingSections, emptySession, getProgress, reconcileSession,
-  removeExtra, setExtras, setItemStatus, setSessionQuantity, CART_SECTION_KEY,
+  applyShoppingItems, removeExtra, restoreExtra, restoreRestartedSession, setExtras, setItemStatus, setSessionQuantity, CART_SECTION_KEY,
 } from '../shoppingSession';
 
 const item = (id: string, name: string, grupo: Item['grupo'] = 'Alimentício'): Item =>
@@ -101,5 +101,32 @@ describe('buildShoppingSections (RF06)', () => {
     const s = setItemStatus(emptySession(), 'a', 'confirmed');
     const sections = buildShoppingSections(buildShoppingItems([leite], s), 'none', new Set(), order, new Set(['a']));
     expect(sections.map(x => x.key)).toEqual(['Alimentício']);
+  });
+});
+
+describe('Desfazer e barra de entrada no modo compras', () => {
+  test('excluir extra: volta com o estado que tinha, sem perder o que foi marcado depois', () => {
+    const withExtra = setItemStatus(setExtras(emptySession(), [extra]), 'x', 'confirmed');
+    const afterDelete = setItemStatus(removeExtra(withExtra, 'x'), 'a', 'confirmed');
+    const restored = restoreExtra(afterDelete, extra, 0, 'confirmed');
+    expect(restored.extras).toEqual([extra]);
+    expect(restored.statuses).toEqual({ a: 'confirmed', x: 'confirmed' });
+  });
+
+  test('recomeçar: volta o que estava marcado e mantém o que foi marcado depois', () => {
+    const before = { ...setItemStatus(setItemStatus(setExtras(emptySession(), [extra]), 'a', 'confirmed'), 'b', 'not_purchased'), startedAt: 5 };
+    const later = setItemStatus(emptySession(), 'b', 'confirmed');
+    expect(restoreRestartedSession(later, before)).toEqual({
+      statuses: { a: 'confirmed', b: 'confirmed' }, quantities: {}, extras: [extra], startedAt: 5,
+    });
+  });
+
+  test('item repetido da lista soma nele; item novo vira extra', () => {
+    const list = [leite, arroz];
+    const all = buildShoppingItems(list, emptySession());
+    const next = [extra, { ...all[0], quantidade: 3 }, all[1]];
+    expect(applyShoppingItems(emptySession(), list, next)).toEqual({ statuses: {}, quantities: { a: 3 }, extras: [extra] });
+    // Voltar à quantidade original limpa o ajuste.
+    expect(applyShoppingItems({ ...emptySession(), quantities: { a: 3 } }, list, all).quantities).toEqual({});
   });
 });

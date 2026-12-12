@@ -62,7 +62,7 @@ export const LargeTitle: React.FC<LargeTitleProps> = ({ title, subtitle, size = 
   const theme = useAppTheme();
   if (!title && !subtitle && !action) return null;
   return (
-    <View style={{ paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', alignItems: title ? 'flex-end' : 'center', gap: 8 }}>
+    <View style={{ paddingHorizontal: 16, paddingBottom: 8, flexDirection: 'row', alignItems: title && subtitle ? 'flex-end' : 'center', gap: 8 }}>
       <View style={{ flex: 1 }}>
         {!!title && <Text style={size === 'large' ? { fontSize: 32, fontWeight: '900', letterSpacing: -1, color: theme.title } : { fontSize: 22, fontWeight: '800', letterSpacing: -0.5, color: theme.title }} accessibilityRole="header">{title}</Text>}
         {!!subtitle && <Text style={{ fontSize: 14, color: theme.subtitle, marginTop: title ? 2 : 0 }}>{subtitle}</Text>}

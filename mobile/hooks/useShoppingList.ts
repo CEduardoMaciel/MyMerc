@@ -3,7 +3,8 @@ import { GRUPOS, type Grupo, type Item } from '../constants/constants';
 import { APP_STRINGS } from '../constants/strings';
 import { haptics } from '../services/haptics';
 import {
-  buildSections, decrementQuantity, incrementQuantity, removeItem, setItemQuantity, type ItemDetailsChanges,
+  buildSections, decrementQuantity, incrementQuantity, removeItem, restoreClearedList, restoreItemAt, revertItemFields,
+  setItemQuantity, type ItemDetailsChanges,
 } from '../utils/listOps';
 import { useItemHistory } from './useItemHistory';
 import type { useUndo } from './useUndo';
@@ -61,20 +62,21 @@ export const useShoppingList = ({ items, setItems, sortBy, undo }: UseShoppingLi
   }, [setItems]);
 
   const deleteItem = useCallback((item: Item) => {
-    const snapshot = items;
+    const index = items.findIndex(i => i.id === item.id);
+    const removed = items[index] ?? item;
     setItems(removeItem(items, item.id));
     setDetailsId(id => (id === item.id ? null : id));
     haptics.medium();
-    undo.showUndo(APP_STRINGS.home.itemDeleted(item.name), () => setItems(snapshot));
+    undo.showUndo(APP_STRINGS.home.itemDeleted(item.name), () => setItems(prev => restoreItemAt(prev, removed, index)));
   }, [items, setItems, undo]);
 
   /** Limpar lista: age na hora e oferece Desfazer, sem alerta de confirmação. */
   const clearList = useCallback(() => {
     if (items.length === 0) return;
-    const snapshot = items;
+    const cleared = items;
     setItems([]);
     haptics.medium();
-    undo.showUndo(APP_STRINGS.home.listCleared, () => setItems(snapshot));
+    undo.showUndo(APP_STRINGS.home.listCleared, () => setItems(prev => restoreClearedList(prev, cleared)));
   }, [items, setItems, undo]);
 
   const openDetails = useCallback((item: Item) => setDetailsId(item.id), []);
@@ -82,13 +84,13 @@ export const useShoppingList = ({ items, setItems, sortBy, undo }: UseShoppingLi
 
   /** Confirma o painel de detalhes. Mudar a categoria ensina o histórico e oferece Desfazer. */
   const saveDetails = useCallback((item: Item, changes: ItemDetailsChanges) => {
-    const snapshot = items;
+    const original = { name: item.name, unidade: item.unidade, grupo: item.grupo };
     setItems(items.map(i => (i.id === item.id ? { ...i, ...changes } : i)));
     setDetailsId(null);
     if (changes.grupo !== item.grupo) {
       recordGroup(changes.name, changes.grupo);
       undo.showUndo(APP_STRINGS.home.itemMoved(changes.name, changes.grupo), () => {
-        setItems(snapshot);
+        setItems(prev => revertItemFields(prev, item.id, original));
         recordGroup(changes.name, item.grupo);
       });
     }

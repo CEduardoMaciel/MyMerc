@@ -27,11 +27,24 @@ Redesenho da usabilidade no celular. Os requisitos e as decisões estão em [doc
 - Faixa de banners que passa sozinha: compra em andamento, itens que estão na hora de comprar, itens que você sempre leva, itens do dia da semana, ritmo de compras, lista do mês, convite para salvar a lista e dicas.
 - Um banner "Suas listas salvas" abre o painel para escolher, ver, usar, compartilhar ou excluir uma lista.
 - Os banners aprendem: os mais usados aparecem antes e os dispensados somem por alguns dias.
+- Quando há banners dispensados, um botão pequeno e animado à direita da saudação, com o número deles, traz todos de volta.
+- Banner de dicas sempre presente, que não pode ser fechado, com 30 dicas que se revezam sozinhas (tocar passa para a próxima).
 
 ### Modo compras
 - Tocar na linha marca o item no carrinho, com barra de progresso.
 - A compra em andamento é guardada; sair e voltar continua de onde parou.
 - Comemoração ao terminar a compra e histórico de compras para aprender os padrões de consumo.
+
+### Correções da revisão
+- Desfazer reverte só a ação desfeita; mudanças feitas depois (como +/− em outro item) não se perdem.
+- Toque duplo em finalizar, salvar ou gerar listagem rápida não grava duas vezes.
+- O resumo do modo compras reativa salvar e gerar listagem rápida quando os itens mudam.
+- Item extra salvo numa lista deixa de ser extra, e dá para excluí-lo numa próxima compra.
+- No modo compras, digitar um item que já está na lista soma a quantidade nele, em vez de criar um extra repetido.
+- Conquistas continuam aparecendo depois de 100 compras.
+- Colar "1.5 kg carne" não perde mais o "1.".
+- Chips de banner adicionam 1 unidade, sem usar nem apagar o que está digitado.
+- Lista excluída não volta mais em aparelhos com dados ainda no armazenamento antigo.
 
 ### Geral
 - Painéis que sobem de baixo no lugar das janelas no meio da tela.

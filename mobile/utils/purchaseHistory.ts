@@ -27,6 +27,12 @@ export interface PurchaseRecord {
   items: PurchaseRecordItem[];
   /** Nomes normalizados dos itens não encontrados. */
   notFound: string[];
+  /**
+   * Número desta compra e total de itens comprados até ela, contando as que já saíram do histórico
+   * (ele guarda só as últimas 100). Registros antigos não têm: aí vale a contagem do que está guardado.
+   */
+  seq?: number;
+  itemsTotal?: number;
 }
 
 export const WEEKDAYS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'] as const;
@@ -44,9 +50,22 @@ export const buildPurchaseRecord = (items: Item[], startedAt: number | undefined
   notFound: items.filter(i => i.status === 'not_purchased').map(i => normalizeKey(i.name)),
 });
 
-/** Acrescenta a compra ao histórico. Compras sem nenhum item comprado não contam. */
-export const addPurchaseRecord = (records: PurchaseRecord[], record: PurchaseRecord): PurchaseRecord[] =>
-  record.items.length === 0 ? records : [...records, record].slice(-MAX_PURCHASE_RECORDS);
+/** Número de compras e total de itens até a última compra do histórico. */
+const totalsOf = (records: PurchaseRecord[]) => {
+  const last = records[records.length - 1];
+  return {
+    count: last?.seq ?? records.length,
+    items: last?.itemsTotal ?? records.reduce((s, r) => s + r.items.length, 0),
+  };
+};
+
+/** Acrescenta a compra ao histórico, com os totais acumulados. Compras sem nenhum item comprado não contam. */
+export const addPurchaseRecord = (records: PurchaseRecord[], record: PurchaseRecord): PurchaseRecord[] => {
+  if (record.items.length === 0) return records;
+  const totals = totalsOf(records);
+  const numbered = { ...record, seq: totals.count + 1, itemsTotal: totals.items + record.items.length };
+  return [...records, numbered].slice(-MAX_PURCHASE_RECORDS);
+};
 
 const weekdayOf = (time: number) => new Date(time).getDay();
 
@@ -133,19 +152,19 @@ export const perfectStreak = (records: PurchaseRecord[]): number => {
 const PURCHASE_MILESTONES = [1, 5, 10, 25, 50, 100];
 const ITEM_MILESTONES = [50, 100, 250, 500, 1000, 2500];
 
-const totalItems = (records: PurchaseRecord[]) => records.reduce((s, r) => s + r.items.length, 0);
-
 /** Linhas de conquista ao acrescentar uma compra: sequência sem esquecer nada e marcos de uso. */
 export const achievementLines = (before: PurchaseRecord[], after: PurchaseRecord[]): string[] => {
   const lines: string[] = [];
-  if (after.length === before.length) return lines;
+  // Nenhuma compra entrou (ex.: nada no carrinho). O tamanho não serve: com 100 guardadas, ele não muda.
+  if (after[after.length - 1] === before[before.length - 1]) return lines;
   const streak = perfectStreak(after);
   if (streak >= 2) lines.push(`${streak} compras seguidas sem esquecer nada 🔥`);
-  const count = after.length;
+  const previous = totalsOf(before);
+  const { count, items } = totalsOf(after);
   if (PURCHASE_MILESTONES.includes(count)) {
     lines.push(count === 1 ? 'Primeira compra com o MyMerc! 🥳' : `${count}ª compra com o MyMerc 🏆`);
   }
-  const crossed = ITEM_MILESTONES.filter(m => totalItems(before) < m && totalItems(after) >= m).pop();
+  const crossed = ITEM_MILESTONES.filter(m => previous.items < m && items >= m).pop();
   if (crossed) lines.push(`${crossed} itens comprados no total 🧺`);
   return lines;
 };

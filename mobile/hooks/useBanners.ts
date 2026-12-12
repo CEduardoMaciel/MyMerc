@@ -4,8 +4,8 @@ import type { Item } from '../constants/constants';
 import { APP_STRINGS } from '../constants/strings';
 import { storageService } from '../services/storageService';
 import {
-  buildBanners, dismissBanner, emptyBannerState, pruneBannerState, recordBannerUse,
-  type Banner, type BannerKind, type BannerState,
+  buildBanners, countDismissedBanners, dismissBanner, emptyBannerState, pruneBannerState, recordBannerUse, restoreDismissedBanners,
+  type Banner, type BuildBannersInput, type BannerKind, type BannerState,
 } from '../utils/banners';
 import type { ItemHistory } from '../utils/itemHistory';
 import type { PurchaseRecord } from '../utils/purchaseHistory';
@@ -28,7 +28,7 @@ const isEmpty = (o: object) => Object.keys(o).length === 0;
  * Banners da tela inicial: monta os cartões, guarda o que foi dispensado e aprende com o uso.
  * As sugestões ficam paradas enquanto a pessoa está na tela: um chip tocado ganha ✓ em vez de sumir.
  */
-export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnType<typeof useUndo>, 'showUndo'> }) => {
+export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnType<typeof useUndo>, 'show' | 'showUndo'> }) => {
   const { userName, savedPurchases, quickLists } = useAuthAndDataLoading();
   const { history } = useItemHistory();
   const user = userName.toLowerCase();
@@ -81,9 +81,9 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
 
   const state = stored?.user === user ? stored.state : null;
 
-  const banners = useMemo(() => {
-    if (!state || !base) return [];
-    return buildBanners({
+  const input = useMemo((): BuildBannersInput | null => {
+    if (!state || !base) return null;
+    return {
       items,
       suggestionItems: base.items,
       history: base.history,
@@ -95,8 +95,12 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
       tips: APP_STRINGS.banners.tips,
       maxSavedLists: MAX_SAVED_LISTS,
       now,
-    });
+    };
   }, [state, base, items, savedPurchases, quickLists, purchases, shopping, now]);
+
+  const banners = useMemo(() => (input ? buildBanners(input) : []), [input]);
+  /** Banners escondidos por terem sido dispensados: o botão ao lado da saudação traz de volta. */
+  const dismissedCount = useMemo(() => (input ? countDismissedBanners(input) : 0), [input]);
 
   const persist = useCallback((next: BannerState) => {
     setStored({ user, state: next });
@@ -116,5 +120,13 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
     if (state) persist(recordBannerUse(state, kind));
   }, [state, persist]);
 
-  return { banners, dismiss, markUsed, purchases };
+  /** Botão ao lado da saudação: traz de volta os banners dispensados, com Desfazer. */
+  const restoreDismissed = useCallback(() => {
+    if (!state) return;
+    const previous = state;
+    persist(restoreDismissedBanners(state));
+    undo.showUndo(APP_STRINGS.banners.restored, () => persist(previous));
+  }, [state, persist, undo]);
+
+  return { banners, dismiss, markUsed, purchases, restoreDismissed, dismissedCount };
 };

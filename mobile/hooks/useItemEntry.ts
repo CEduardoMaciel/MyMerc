@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import type { Grupo, Item } from '../constants/constants';
 import { APP_STRINGS } from '../constants/strings';
 import { haptics } from '../services/haptics';
 import { sugestoes } from '../sugestoes';
 import { findInCatalog, getSuggestions, resolveCategory, type Catalog, type Suggestion } from '../utils/itemHistory';
-import { addOrMergeItem, changeItemGroup, type ItemDraft } from '../utils/listOps';
+import { addOrMergeItem, changeItemGroup, changeOf, undoAdditions, type AddedChange, type ItemDraft } from '../utils/listOps';
 import { parseItemInput, parseItemQuery } from '../utils/parseItemInput';
 import { looksLikeList, parseListText } from '../utils/pasteList';
 import { parseSharedList, type SharedList } from '../utils/shareList';
@@ -16,7 +16,7 @@ const catalog = sugestoes as Catalog;
 
 interface UseItemEntryProps {
   items: Item[];
-  setItems: (items: Item[]) => void;
+  setItems: Dispatch<SetStateAction<Item[]>>;
   undo: Pick<ReturnType<typeof useUndo>, 'show' | 'showUndo'>;
   /** Campos extras dos itens criados por esta barra (ex.: item extra no modo compras). */
   newItemExtra?: Partial<Item>;
@@ -53,12 +53,12 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
   /** Mais usados do histórico que não estão na lista (tela vazia, RF07). */
   const frequent = useMemo(() => getSuggestions({ query: '', history, catalog, listKeys }), [history, listKeys]);
 
-  const addDraft = useCallback((draft: ItemDraft) => {
-    const snapshot = items;
+  /** Adiciona um item. `fromEntryBar` limpa a barra; chips de banner e da tela vazia não mexem no que está digitado. */
+  const addDraft = useCallback((draft: ItemDraft, fromEntryBar = true) => {
     const result = addOrMergeItem(items, draft, newItemExtra);
     setItems(result.items);
     recordUse(result.item);
-    setInput('');
+    if (fromEntryBar) setInput('');
     haptics.light();
     onItemAdded?.(result.item);
 
@@ -66,7 +66,7 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
       const { name, quantidade, unidade } = result.item;
       undo.showUndo(
         APP_STRINGS.home.itemMerged(name, formatQuantityWithUnit(result.before, unidade), formatQuantityWithUnit(quantidade, unidade)),
-        () => setItems(snapshot),
+        () => setItems(prev => undoAdditions(prev, [changeOf(result)])),
       );
     } else {
       const { id, name, grupo } = result.item;
@@ -84,20 +84,26 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
   /** Adiciona vários itens de uma vez (banner, lista colada), com um único Desfazer. */
   const addDrafts = useCallback((drafts: ItemDraft[]) => {
     if (drafts.length === 0) return;
-    const snapshot = items;
     let next = items;
     const added: Item[] = [];
+    const changes: AddedChange[] = [];
     for (const draft of drafts) {
       const result = addOrMergeItem(next, draft, newItemExtra);
       next = result.items;
       added.push(result.item);
+      changes.push(changeOf(result));
     }
     setItems(next);
     added.forEach(recordUse);
     haptics.light();
     added.forEach(item => onItemAdded?.(item));
-    undo.showUndo(APP_STRINGS.home.itemsAdded(added.length), () => setItems(snapshot));
+    undo.showUndo(APP_STRINGS.home.itemsAdded(added.length), () => setItems(prev => undoAdditions(prev, changes)));
   }, [items, setItems, newItemExtra, recordUse, onItemAdded, undo]);
+
+  /** Chip de banner ou da tela vazia: 1 unidade da sugestão, sem usar nem apagar o que está digitado na barra. */
+  const addSuggestion = useCallback((s: Suggestion) => {
+    addDraft({ name: s.name, quantidade: 1, unidade: s.unidade, grupo: s.grupo }, false);
+  }, [addDraft]);
 
   /** "Adicionar todos" de um banner. */
   const addSuggestions = useCallback((list: Suggestion[]) => {
@@ -166,11 +172,10 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     const target = categoryTarget;
     setCategoryTarget(null);
     if (!target || target.grupo === grupo) return;
-    const snapshot = items;
     setItems(changeItemGroup(items, target.id, grupo));
     recordGroup(target.name, grupo);
     undo.showUndo(APP_STRINGS.home.itemMoved(target.name, grupo), () => {
-      setItems(snapshot);
+      setItems(prev => changeItemGroup(prev, target.id, target.grupo));
       recordGroup(target.name, target.grupo);
     });
   }, [categoryTarget, items, setItems, recordGroup, undo]);
@@ -185,6 +190,7 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     frequent,
     submit,
     selectSuggestion,
+    addSuggestion,
     addSuggestions,
     pasteSheet: {
       drafts: pasted,

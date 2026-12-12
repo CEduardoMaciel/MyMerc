@@ -92,6 +92,20 @@ describe('perfectStreak e achievementLines', () => {
     const after = [...before, record(2, Array.from({ length: 10 }, (_, i) => `J${i}`))];
     expect(achievementLines(before, after)).toEqual(['2 compras seguidas sem esquecer nada 🔥', '50 itens comprados no total 🧺']);
   });
+
+  it('continua comemorando depois de 100 compras guardadas', () => {
+    let records: ReturnType<typeof addPurchaseRecord> = [];
+    let lines: string[] = [];
+    for (let n = 1; n <= 250; n++) {
+      const next = addPurchaseRecord(records, record(n, ['A']));
+      lines = achievementLines(records, next);
+      if (n === 100) expect(lines).toContain('100ª compra com o MyMerc 🏆');
+      records = next;
+    }
+    expect(records).toHaveLength(MAX_PURCHASE_RECORDS);
+    expect(records[records.length - 1]).toMatchObject({ seq: 250, itemsTotal: 250 });
+    expect(lines).toEqual(['100 compras seguidas sem esquecer nada 🔥', '250 itens comprados no total 🧺']);
+  });
 });
 
 describe('monthlyList', () => {

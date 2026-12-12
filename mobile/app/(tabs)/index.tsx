@@ -13,6 +13,7 @@ import { SaveListSheet } from '../../components/sheets/SaveListSheet';
 import { SavedListPreviewSheet } from '../../components/sheets/SavedListPreviewSheet';
 import { SavedListsSheet } from '../../components/sheets/SavedListsSheet';
 import { BannerCarousel } from '../../components/home/banners/BannerCarousel';
+import { RestoreBannersButton } from '../../components/home/banners/RestoreBannersButton';
 import { useBanners } from '../../hooks/useBanners';
 import { normalizeKey } from '../../utils/text';
 import { greetingFor } from '../../utils/greeting';
@@ -189,13 +190,17 @@ export default function HomeScreen() {
           stickySectionHeadersEnabled
           ListHeaderComponent={
             <>
-              <LargeTitle size="medium" title={greetingFor(hour, userName)} />
+              <LargeTitle
+                size="medium"
+                title={greetingFor(hour, userName)}
+                action={banners.dismissedCount > 0 && <RestoreBannersButton count={banners.dismissedCount} onPress={banners.restoreDismissed} />}
+              />
               <BannerCarousel
                 banners={banners.banners}
                 listKeys={listKeys}
                 onResume={() => { banners.markUsed('resume'); handleConfirm(); }}
                 onOpenQuickList={() => { banners.markUsed('quickList'); setIsQuickListsVisible(true); }}
-                onAddSuggestion={(s, kind) => { banners.markUsed(kind); entry.selectSuggestion(s); }}
+                onAddSuggestion={(s, kind) => { banners.markUsed(kind); entry.addSuggestion(s); }}
                 onAddAll={(list, kind) => { banners.markUsed(kind); entry.addSuggestions(list); }}
                 onSaveCurrent={() => { banners.markUsed('saveCurrent'); saved.openSave(); }}
                 onStartList={() => { banners.markUsed('rhythm'); inputRef.current?.focus(); }}
@@ -228,7 +233,7 @@ export default function HomeScreen() {
               />
             </>
           }
-          ListEmptyComponent={<EmptyState frequent={entry.frequent} onSelect={entry.selectSuggestion} />}
+          ListEmptyComponent={<EmptyState frequent={entry.frequent} onSelect={entry.addSuggestion} />}
           onScroll={e => scrollY.set(e.nativeEvent.contentOffset.y)}
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"

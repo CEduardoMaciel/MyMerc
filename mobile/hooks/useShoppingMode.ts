@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { Alert } from 'react-native';
 import { GRUPOS, type Item, type QuickList, type SummaryData } from '../constants/constants';
 import { APP_STRINGS } from '../constants/strings';
@@ -8,13 +8,16 @@ import { storageService } from '../services/storageService';
 import { decrementQuantity, incrementQuantity } from '../utils/listOps';
 import {
   buildShoppingItems, buildShoppingSections, emptySession, getProgress, markStarted, reconcileSession, removeExtra,
-  setExtras, setItemStatus, setSessionQuantity, type ShoppingSession,
+  applyShoppingItems, restoreExtra, restoreRestartedSession, setItemStatus, setSessionQuantity, type ShoppingSession,
 } from '../utils/shoppingSession';
 import { useAuthAndDataLoading } from './useAuthAndDataLoading';
 import { MAX_SAVED_LISTS } from './useSavedLists';
 import type { useUndo } from './useUndo';
 import { buildCelebration, type Celebration } from '../utils/celebration';
 import { achievementLines, addPurchaseRecord, buildPurchaseRecord } from '../utils/purchaseHistory';
+
+/** Identifica um conjunto de itens com suas quantidades, para saber se mudou desde que foi salvo. */
+const signature = (items: Item[]) => items.map(i => `${i.id}:${i.quantidade}`).sort().join('|');
 
 /** Tempo em que o item marcado continua no grupo antes de descer para "No carrinho" (RF06). */
 export const SETTLE_DELAY_MS = 500;
@@ -116,12 +119,13 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
   }, [update, stopSettling]);
 
   const markNotFound = useCallback((item: Item) => {
-    const snapshot = current;
+    const previous = current.statuses[item.id] ?? 'pending';
     stopSettling(item.id);
     update(s => setItemStatus(s, item.id, 'not_purchased'));
     setDetailsId(null);
     haptics.medium();
-    undo.showUndo(APP_STRINGS.shopping.movedToNotFound(item.name), () => update(() => snapshot));
+    // Desfazer volta só o estado deste item; o que foi marcado depois continua marcado.
+    undo.showUndo(APP_STRINGS.shopping.movedToNotFound(item.name), () => update(s => setItemStatus(s, item.id, previous)));
   }, [current, update, stopSettling, undo]);
 
   const restoreItem = useCallback((item: Item) => {
@@ -130,12 +134,14 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
   }, [update, undo]);
 
   const deleteExtra = useCallback((item: Item) => {
-    const snapshot = current;
+    const index = current.extras.findIndex(e => e.id === item.id);
+    const extra = current.extras[index] ?? item;
+    const status = current.statuses[item.id];
     stopSettling(item.id);
     update(s => removeExtra(s, item.id));
     setDetailsId(null);
     haptics.medium();
-    undo.showUndo(APP_STRINGS.shopping.extraDeleted(item.name), () => update(() => snapshot));
+    undo.showUndo(APP_STRINGS.shopping.extraDeleted(item.name), () => update(s => restoreExtra(s, extra, index, status)));
   }, [current, update, stopSettling, undo]);
 
   const setQuantity = useCallback((item: Item, q: number) => update(s => setSessionQuantity(s, item.id, q)), [update]);
@@ -149,7 +155,7 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
     timers.current.clear();
     setSettling(new Set());
     update(() => emptySession());
-    undo.showUndo(APP_STRINGS.shopping.restarted, () => update(() => snapshot));
+    undo.showUndo(APP_STRINGS.shopping.restarted, () => update(s => restoreRestartedSession(s, snapshot)));
   }, [current, update, undo]);
 
   const toggleGroup = useCallback((key: string) => {
@@ -160,8 +166,14 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
     });
   }, []);
 
-  /** Extras para a barra de entrada: entram com estrela e não afetam a lista original. */
-  const setExtraItems = useCallback((extras: Item[]) => update(s => setExtras(s, extras)), [update]);
+  /**
+   * Para a barra de entrada: recebe todos os itens da compra. Item que já está na lista soma a quantidade nele;
+   * item novo vira extra (com estrela), sem afetar a lista original.
+   */
+  const setShoppingItems = useCallback((change: SetStateAction<Item[]>) => update(s => {
+    const all = buildShoppingItems(list, s);
+    return applyShoppingItems(s, list, typeof change === 'function' ? change(all) : change);
+  }), [update, list]);
 
   // ---- Finalizar ----
 
@@ -169,8 +181,13 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
   const [isSummaryVisible, setIsSummaryVisible] = useState(false);
   const [isSavePurchaseVisible, setIsSavePurchaseVisible] = useState(false);
   const [purchaseName, setPurchaseName] = useState('');
-  const [purchaseSaved, setPurchaseSaved] = useState(false);
-  const [quickListGenerated, setQuickListGenerated] = useState(false);
+  // O que já foi salvo e gerado. Se a pessoa volta à compra e muda os itens, os botões do resumo reativam.
+  const [savedSignature, setSavedSignature] = useState<string | null>(null);
+  const [quickListSignature, setQuickListSignature] = useState<string | null>(null);
+  const purchaseSaved = summary !== null && savedSignature === signature(summary.confirmedItemsList);
+  const quickListGenerated = summary !== null && quickListSignature === signature(summary.notPurchasedItems);
+  // Trava contra toque duplo: salvar, gerar e finalizar esperam o armazenamento antes de fechar.
+  const busy = useRef(false);
 
   /** Botão finalizar: abre o resumo. Fechar o resumo volta para a compra. */
   const openSummary = useCallback(() => {
@@ -204,7 +221,7 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
   /** Salva os itens comprados como uma lista salva (também atualiza o contador da tela inicial). */
   const savePurchase = useCallback(async () => {
     const name = purchaseName.trim();
-    if (!name || !summary) return;
+    if (!name || !summary || busy.current) return;
     if (savedPurchases.some(p => p.name.toLowerCase() === name.toLowerCase())) {
       Alert.alert(APP_STRINGS.confirmation.alerts.errorSaveTitle, APP_STRINGS.confirmation.alerts.errorNameExists);
       return;
@@ -213,25 +230,30 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
       Alert.alert(APP_STRINGS.confirmation.alerts.limitReached, APP_STRINGS.confirmation.alerts.limitSavedPurchases);
       return;
     }
+    busy.current = true;
     try {
-      const itemsToSave = summary.confirmedItemsList.map((i): Item => ({ ...i, status: 'pending', isConfirmed: false, isConfirming: false }));
+      // Extras viram itens comuns na lista salva; com a estrela, não daria para excluí-los numa próxima compra.
+      const itemsToSave = summary.confirmedItemsList.map((i): Item => ({ ...i, status: 'pending', isConfirmed: false, isConfirming: false, isTemp: false }));
       const next = [...savedPurchases, { name, items: itemsToSave }];
       await storageService.savePurchases(user, next);
       setSavedPurchases(next);
-      setPurchaseSaved(true);
+      setSavedSignature(signature(summary.confirmedItemsList));
       closeSavePurchase();
     } catch (error) {
       handleError(error, 'savePurchase', APP_STRINGS.confirmation.alerts.errorSavePurchase);
+    } finally {
+      busy.current = false;
     }
   }, [purchaseName, summary, savedPurchases, setSavedPurchases, user, closeSavePurchase]);
 
   /** Gera a listagem rápida com os não encontrados, para a próxima compra. */
   const generateQuickList = useCallback(async (): Promise<boolean> => {
-    if (!summary || summary.notPurchasedItems.length === 0) return false;
+    if (!summary || summary.notPurchasedItems.length === 0 || busy.current) return false;
     if (quickLists.length >= MAX_QUICK_LISTS) {
       Alert.alert(APP_STRINGS.confirmation.alerts.limitReached, APP_STRINGS.confirmation.alerts.limitQuickLists);
       return false;
     }
+    busy.current = true;
     try {
       const newList: QuickList = {
         id: Date.now().toString(),
@@ -240,16 +262,20 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
         items: summary.notPurchasedItems.map((i): Item => ({ ...i, status: 'pending', isConfirmed: false, isTemp: false })),
       };
       await saveQuickLists([newList, ...quickLists]);
-      setQuickListGenerated(true);
+      setQuickListSignature(signature(summary.notPurchasedItems));
       return true;
     } catch (error) {
       handleError(error, 'generateQuickList', APP_STRINGS.confirmation.alerts.quickListError);
       return false;
+    } finally {
+      busy.current = false;
     }
   }, [summary, quickLists, saveQuickLists]);
 
-  /** Encerra a compra: a lista e a compra salva são apagadas. Devolve o cartão de conquista. */
-  const finish = useCallback(async (): Promise<Celebration> => {
+  /** Encerra a compra: a lista e a compra salva são apagadas. Devolve o cartão de conquista (null num toque repetido). */
+  const finish = useCallback(async (): Promise<Celebration | null> => {
+    if (busy.current) return null;
+    busy.current = true;
     const finishedAt = Date.now();
     // Guarda a compra no histórico (padrões, ritmo, tempo de mercado) e vê se bateu algum marco.
     let extraLines: string[] = [];
@@ -278,6 +304,7 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
     } catch (error) {
       console.error('Erro ao encerrar a compra:', error);
     }
+    busy.current = false;
     return celebration;
   }, [setItems, user, shoppingItems, current.startedAt]);
 
@@ -288,7 +315,7 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
     progress,
     notFoundItems,
     extras: current.extras,
-    setExtraItems,
+    setShoppingItems,
     toggleItem,
     markNotFound,
     restoreItem,

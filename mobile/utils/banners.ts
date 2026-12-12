@@ -21,11 +21,10 @@ export const DUE_MAX_DAYS = 90;
 export const BANNER_ITEMS_LIMIT = 3;
 /** Lista a partir deste tamanho merece o convite para ser salva. */
 export const SAVE_CURRENT_MIN_ITEMS = 5;
-/** Banners que não são listas salvas, no máximo. As listas salvas aparecem sempre. */
+/** Banners dinâmicos, no máximo. Listas salvas e dicas aparecem sempre, fora dessa conta. */
 export const MAX_DYNAMIC_BANNERS = 4;
-/** Dispensar esconde o banner por alguns dias; dica dispensada não volta. */
+/** Dispensar esconde o banner por alguns dias. */
 export const DISMISS_DAYS = 3;
-export const TIP_DISMISS_DAYS = 3650;
 
 /** Lista salva, no formato do armazenamento. */
 export interface SavedListLike {
@@ -53,7 +52,7 @@ export type Banner =
   | { id: 'monthly'; kind: 'monthly'; list: SavedListLike }
   | { id: 'save-current'; kind: 'saveCurrent'; itemCount: number }
   | { id: 'saved-lists'; kind: 'savedList'; lists: SavedListLike[] }
-  | { id: string; kind: 'tip'; tip: Tip };
+  | { id: 'tips'; kind: 'tip'; tips: Tip[] };
 
 export type BannerKind = Banner['kind'];
 
@@ -65,8 +64,14 @@ export interface BannerState {
 
 export const emptyBannerState = (): BannerState => ({ dismissed: {}, stats: {} });
 
-/** O banner das listas salvas não pode ser dispensado: ele é o único caminho até elas. */
-export const isDismissible = (banner: Banner) => banner.kind !== 'savedList';
+/**
+ * Não podem ser dispensados: o banner das listas salvas (único caminho até elas) e o de dicas,
+ * que fica sempre na faixa, para ela nunca ficar vazia.
+ */
+export const isDismissible = (banner: Banner) => banner.kind !== 'savedList' && banner.kind !== 'tip';
+
+/** Banners fixos: sempre aparecem e não contam no limite dos dinâmicos. */
+const isFixed = (banner: Banner) => !isDismissible(banner);
 
 const toSuggestion = (key: string, entry: ItemHistory[string]): Suggestion => ({
   key, name: entry.name, grupo: entry.grupo, unidade: entry.unidade, count: entry.count, inList: false,
@@ -146,8 +151,9 @@ export interface BuildBannersInput {
   now: number;
 }
 
-export const buildBanners = ({
-  items, suggestionItems = items, history, savedLists, quickLists, purchases = [], shopping, state, tips, maxSavedLists, now,
+/** Todos os banners que caberiam agora, antes de tirar os dispensados e de aplicar o limite. */
+const bannerCandidates = ({
+  items, suggestionItems = items, history, savedLists, quickLists, purchases = [], shopping, tips, maxSavedLists, now,
 }: BuildBannersInput): Banner[] => {
   const listKeys = new Set(suggestionItems.map(i => normalizeKey(i.name)));
   const candidates: Banner[] = [];
@@ -183,17 +189,26 @@ export const buildBanners = ({
   // Um banner só para todas as listas salvas; tocar nele abre o painel para escolher uma.
   if (savedLists.length > 0) candidates.push({ id: 'saved-lists', kind: 'savedList', lists: savedLists });
 
-  // Uma dica por vez: a primeira que ainda não foi dispensada.
-  const tip = tips.find(t => !((state.dismissed[`tip-${t.id}`] ?? 0) > now));
-  if (tip) candidates.push({ id: `tip-${tip.id}`, kind: 'tip', tip });
+  // Banner de dicas: sempre presente; as dicas se revezam dentro dele.
+  if (tips.length > 0) candidates.push({ id: 'tips', kind: 'tip', tips });
+  return candidates;
+};
 
-  const visible = candidates.filter(b => !isDismissible(b) || !((state.dismissed[b.id] ?? 0) > now));
+const isHidden = (b: Banner, state: BannerState, now: number) => isDismissible(b) && (state.dismissed[b.id] ?? 0) > now;
+
+/** Quantos banners estão escondidos agora por terem sido dispensados (e voltariam se restaurados). */
+export const countDismissedBanners = (input: BuildBannersInput): number =>
+  bannerCandidates(input).filter(b => isHidden(b, input.state, input.now)).length;
+
+export const buildBanners = (input: BuildBannersInput): Banner[] => {
+  const { state, now } = input;
+  const visible = bannerCandidates(input).filter(b => !isHidden(b, state, now));
   const score = (b: Banner) => BASE_PRIORITY[b.kind] + learnedBoost(state, b.kind);
   // Ordenação estável: empates mantêm a ordem de entrada.
   const sorted = visible.map((b, i) => ({ b, i })).sort((x, y) => score(y.b) - score(x.b) || x.i - y.i).map(x => x.b);
 
   let dynamic = 0;
-  return sorted.filter(b => b.kind === 'savedList' || ++dynamic <= MAX_DYNAMIC_BANNERS);
+  return sorted.filter(b => isFixed(b) || ++dynamic <= MAX_DYNAMIC_BANNERS);
 };
 
 const bumpStat = (state: BannerState, kind: BannerKind, field: 'used' | 'dismissed'): BannerState['stats'] => {
@@ -201,11 +216,10 @@ const bumpStat = (state: BannerState, kind: BannerKind, field: 'used' | 'dismiss
   return { ...state.stats, [kind]: { ...current, [field]: current[field] + 1 } };
 };
 
-/** Esconde o banner por alguns dias (dicas, de vez) e ensina que esse tipo interessa menos. */
+/** Esconde o banner por alguns dias e ensina que esse tipo interessa menos. */
 export const dismissBanner = (state: BannerState, banner: Banner, now: number): BannerState => {
-  const days = banner.kind === 'tip' ? TIP_DISMISS_DAYS : DISMISS_DAYS;
   return {
-    dismissed: { ...state.dismissed, [banner.id]: now + days * DAY_MS },
+    dismissed: { ...state.dismissed, [banner.id]: now + DISMISS_DAYS * DAY_MS },
     stats: bumpStat(state, banner.kind, 'dismissed'),
   };
 };
@@ -220,4 +234,13 @@ export const recordBannerUse = (state: BannerState, kind: BannerKind): BannerSta
 export const pruneBannerState = (state: BannerState, now: number): BannerState => ({
   ...state,
   dismissed: Object.fromEntries(Object.entries(state.dismissed).filter(([, until]) => until > now)),
+});
+
+/**
+ * "Mostrar avisos dispensados": os banners voltam na hora, e o app esquece que eles foram dispensados
+ * (senão continuariam no fim da faixa). O que foi aprendido com o uso continua.
+ */
+export const restoreDismissedBanners = (state: BannerState): BannerState => ({
+  dismissed: {},
+  stats: Object.fromEntries(Object.entries(state.stats).map(([kind, s]) => [kind, { ...s, dismissed: 0 }])),
 });

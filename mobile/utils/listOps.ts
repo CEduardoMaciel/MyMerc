@@ -97,3 +97,47 @@ export const listSummary = (items: Item[], minutes: number | null = null) => {
   const base = `${items.length} ${items.length === 1 ? 'item' : 'itens'} · ${groups} ${groups === 1 ? 'categoria' : 'categorias'}`;
   return minutes ? `${base} · uns ${minutes} min de mercado` : base;
 };
+
+// ---- Desfazer ----
+// Cada Desfazer reverte só a própria ação, aplicado sobre a lista de agora. Assim o que a pessoa mudou
+// depois (+/−, outro item) não se perde, como aconteceria ao voltar uma cópia da lista inteira.
+
+/** Item adicionado ou somado por uma ação, para o Desfazer: o que entrou novo sai, o que foi somado subtrai. */
+export interface AddedChange {
+  id: string;
+  /** Quanto foi somado a um item que já existia; ausente se o item entrou novo. */
+  added?: number;
+}
+
+export const changeOf = (result: AddResult): AddedChange =>
+  result.kind === 'merged' ? { id: result.item.id, added: result.item.quantidade - result.before } : { id: result.item.id };
+
+/** Desfaz adições: remove os itens novos e tira a quantidade somada (sem deixar menor que o passo). */
+export const undoAdditions = (items: Item[], changes: AddedChange[]): Item[] =>
+  [...changes].reverse().reduce((list, change) => {
+    if (change.added === undefined) return removeItem(list, change.id);
+    return list.map(i => (i.id === change.id ? { ...i, quantidade: Math.max(QUANTITY_STEP, i.quantidade - change.added!) } : i));
+  }, items);
+
+/** Devolve um item excluído à posição em que estava (se ainda não voltou). */
+export const restoreItemAt = (items: Item[], item: Item, index: number): Item[] => {
+  if (items.some(i => i.id === item.id)) return items;
+  const next = [...items];
+  next.splice(Math.min(index, next.length), 0, item);
+  return next;
+};
+
+/**
+ * Desfaz "Limpar lista": a lista anterior volta. Itens adicionados depois continuam; se um deles
+ * tem o mesmo nome de um item que voltou, fica a versão nova, para não duplicar.
+ */
+export const restoreClearedList = (items: Item[], cleared: Item[]): Item[] => {
+  const now = new Map(items.map(i => [normalizeKey(i.name), i]));
+  const restored = cleared.map(i => now.get(normalizeKey(i.name)) ?? i);
+  const restoredKeys = new Set(cleared.map(i => normalizeKey(i.name)));
+  return [...restored, ...items.filter(i => !restoredKeys.has(normalizeKey(i.name)))];
+};
+
+/** Volta só os campos indicados de um item (ex.: nome, unidade e categoria antes da edição). */
+export const revertItemFields = (items: Item[], id: string, fields: Partial<Item>): Item[] =>
+  items.map(i => (i.id === id ? { ...i, ...fields } : i));

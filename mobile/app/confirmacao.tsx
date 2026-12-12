@@ -56,7 +56,8 @@ export default function ConfirmacaoScreen() {
   const shopping = useShoppingMode({ sortBy, undo });
   const { checkout, toggleItem } = shopping;
 
-  const entry = useItemEntry({ items: shopping.extras, setItems: shopping.setExtraItems, undo, newItemExtra: EXTRA_ITEM });
+  // A barra vê todos os itens da compra: repetir um item da lista soma nele em vez de criar um extra duplicado.
+  const entry = useItemEntry({ items: shopping.shoppingItems, setItems: shopping.setShoppingItems, undo, newItemExtra: EXTRA_ITEM });
 
   /** Volta para a lista. A compra fica salva no aparelho (RF06). */
   const exit = useCallback(() => {
@@ -85,7 +86,7 @@ export default function ConfirmacaoScreen() {
   /** Finaliza: confete e cartão de conquista; depois volta para a lista. */
   const handleFinish = async () => {
     const data = await checkout.finish();
-    setCelebration({ data, seed: Date.now() });
+    if (data) setCelebration({ data, seed: Date.now() });
   };
 
   const menuEntries: MenuEntry[] = [

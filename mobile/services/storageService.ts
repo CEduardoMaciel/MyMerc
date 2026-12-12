@@ -38,8 +38,9 @@ const readJson = async <T>(key: string, fallback: T): Promise<T> => {
 
 const writeJson = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.stringify(value));
 
+/** Item de lista salva nunca é extra: listas salvas antes desta correção podiam trazer a estrela do modo compras. */
 const normalizeSaved = (lists: any[]): SavedPurchase[] =>
-  (Array.isArray(lists) ? lists : []).map(l => ({ ...l, items: normalizeItems(l?.items) }));
+  (Array.isArray(lists) ? lists : []).map(l => ({ ...l, items: normalizeItems(l?.items).map(i => ({ ...i, isTemp: false })) }));
 
 const normalizeQuick = (lists: any[]): QuickList[] =>
   (Array.isArray(lists) ? lists : []).map(l => ({ ...l, items: normalizeItems(l?.items) }));
@@ -106,8 +107,10 @@ export const storageService = {
     await writeJson(getActiveListKey(user), items);
   },
 
+  /** Apaga também a cópia antiga do SecureStore: senão, se a migração falhou, a lista voltaria na próxima leitura. */
   async deleteActiveList(user: string) {
     await AsyncStorage.removeItem(getActiveListKey(user));
+    await SecureStore.deleteItemAsync(getActiveListKey(user));
   },
 
   async getSavedPurchases(user: string): Promise<SavedPurchase[]> {

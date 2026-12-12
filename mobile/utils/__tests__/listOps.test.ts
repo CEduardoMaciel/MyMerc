@@ -1,6 +1,9 @@
 import { describe, expect, test } from '@jest/globals';
 import type { Item } from '../../constants/constants';
-import { addOrMergeItem, buildSections, changeItemGroup, decrementQuantity, incrementQuantity, isAtMinimum, listSummary, removeItem, setItemQuantity } from '../listOps';
+import {
+  addOrMergeItem, buildSections, changeItemGroup, changeOf, decrementQuantity, incrementQuantity, isAtMinimum, listSummary, removeItem,
+  restoreClearedList, restoreItemAt, revertItemFields, setItemQuantity, undoAdditions,
+} from '../listOps';
 import { formatQuantity, formatQuantityWithUnit, normalizeKey } from '../text';
 
 const leite: Item = { id: 'a', name: 'Leite', quantidade: 2, unidade: 'un', grupo: 'Alimentício' };
@@ -99,5 +102,33 @@ describe('listSummary', () => {
     expect(listSummary([])).toBe('');
     expect(listSummary([leite])).toBe('1 item · 1 categoria');
     expect(listSummary([leite, carne])).toBe('2 itens · 2 categorias');
+  });
+});
+
+describe('Desfazer só a própria ação', () => {
+  const pao: Item = { id: 'c', name: 'Pão', quantidade: 1, unidade: 'un', grupo: 'Padaria' };
+
+  test('excluir: o item volta na mesma posição e o + feito depois em outro item continua', () => {
+    const afterDelete = removeItem([leite, carne, pao], 'b');
+    const changedLater = setItemQuantity(afterDelete, 'a', 3);
+    expect(restoreItemAt(changedLater, carne, 1)).toEqual([{ ...leite, quantidade: 3 }, carne, pao]);
+    expect(restoreItemAt([carne], carne, 0)).toEqual([carne]); // já voltou: não duplica
+  });
+
+  test('somar: desfazer tira só o que foi somado; item novo sai', () => {
+    const merged = addOrMergeItem([leite], { name: 'leite', quantidade: 1, unidade: 'un', grupo: 'Alimentício' }, {}, makeId);
+    const added = addOrMergeItem(merged.items, { name: 'Pão', quantidade: 1, unidade: 'un', grupo: 'Padaria' }, {}, makeId);
+    const changedLater = setItemQuantity(added.items, 'a', 5); // 3 → 5 depois de somar
+    expect(undoAdditions(changedLater, [changeOf(merged), changeOf(added)])).toEqual([{ ...leite, quantidade: 4 }]);
+  });
+
+  test('limpar: a lista volta e os itens adicionados depois continuam, sem duplicar nome', () => {
+    const later: Item = { ...leite, id: 'z', quantidade: 6 };
+    expect(restoreClearedList([later, pao], [leite, carne])).toEqual([later, carne, pao]);
+  });
+
+  test('editar: volta só os campos editados', () => {
+    const edited = [{ ...leite, name: 'Leite integral', grupo: 'Bebidas' as const, quantidade: 4 }];
+    expect(revertItemFields(edited, 'a', { name: 'Leite', grupo: 'Alimentício' })).toEqual([{ ...leite, quantidade: 4 }]);
   });
 });

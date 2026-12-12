@@ -1,7 +1,10 @@
 import { parseItemInput, type ParsedItemInput } from './parseItemInput';
 
-/** Marcadores de lista no começo da linha: "- ", "• ", "1. ", "2) ", "[ ] ", "[x] ", "☐ ". */
-const BULLET = /^\s*(?:[-*•·▪◦–☐☑✓✔]|\d+[.)]|\[\s?[xX✓]?\s?\])\s*/;
+/**
+ * Marcadores de lista no começo da linha: "- ", "• ", "1. ", "2) ", "[ ] ", "[x] ", "☐ ".
+ * "1." seguido de número é decimal ("1.5 kg carne"), não marcador.
+ */
+const BULLET = /^\s*(?:[-*•·▪◦–☐☑✓✔]|\d+[.)](?!\d)|\[\s?[xX✓]?\s?\])\s*/;
 
 /** Vírgula decimal ("1,5 kg") não separa itens: troca por um marcador antes de separar e volta depois. */
 const DECIMAL_MARK = '\u0001';

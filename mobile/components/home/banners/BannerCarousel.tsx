@@ -14,6 +14,7 @@ import { withAlpha } from '../../../utils/color';
 import { Chip } from '../../common/Chip';
 import { IconButton } from '../../common/IconButton';
 import { BannerCard } from './BannerCard';
+import { TipsBanner } from './TipsBanner';
 
 type SuggestionKind = 'due' | 'forgotten' | 'weekday';
 
@@ -290,14 +291,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
           />
         );
       case 'tip':
-        return (
-          <BannerCard
-            key={b.id} width={cardWidth} color={theme.subtitle} icon="lightbulb-outline"
-            title={APP_STRINGS.banners.tipTitle} subtitle={b.tip.text}
-            accessibilityLabel={`${APP_STRINGS.banners.tipTitle}: ${b.tip.text}. ${APP_STRINGS.banners.tipGotIt}`}
-            onPress={() => h.onDismiss(b, false)} onDismiss={() => h.onDismiss(b)}
-          />
-        );
+        return <TipsBanner key={b.id} tips={b.tips} width={cardWidth} />;
     }
   };
 

@@ -16,6 +16,11 @@ describe('splitListText', () => {
     expect(splitListText('Lista:\n- Arroz\n• 2 feijão\n1. Leite.\n[x] Café\n\n')).toEqual(['Lista:', 'Arroz', '2 feijão', 'Leite', 'Café']);
   });
 
+  it('não corta decimal com ponto no começo da linha', () => {
+    expect(splitListText('1.5 kg carne\n2.5 l suco\n3. Leite')).toEqual(['1.5 kg carne', '2.5 l suco', 'Leite']);
+    expect(parseListText('1.5 kg carne\n2 leite')[0]).toMatchObject({ quantidade: 1.5, unidade: 'kg' });
+  });
+
   it('separa vírgulas, ponto e vírgula e o "e" final', () => {
     expect(splitListText('arroz, 2 feijão; leite e café')).toEqual(['arroz', '2 feijão', 'leite', 'café']);
   });

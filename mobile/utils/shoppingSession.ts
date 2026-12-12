@@ -63,6 +63,22 @@ export const setSessionQuantity = (session: ShoppingSession, id: string, quantid
 
 export const setExtras = (session: ShoppingSession, extras: Item[]): ShoppingSession => ({ ...session, extras });
 
+/**
+ * Aplica à compra uma nova versão de todos os itens (lista original + extras), vinda da barra de entrada.
+ * Itens da lista original só mudam de quantidade (RF01: item repetido soma no que já existe);
+ * os demais são os extras.
+ */
+export const applyShoppingItems = (session: ShoppingSession, list: Item[], next: Item[]): ShoppingSession => {
+  const original = new Map(list.map(i => [i.id, i]));
+  const quantities = { ...session.quantities };
+  for (const item of next) {
+    const base = original.get(item.id);
+    if (!base) continue;
+    if (item.quantidade === base.quantidade) delete quantities[item.id]; else quantities[item.id] = item.quantidade;
+  }
+  return { ...session, quantities, extras: next.filter(i => !original.has(i.id)) };
+};
+
 export const removeExtra = (session: ShoppingSession, id: string): ShoppingSession => {
   const statuses = { ...session.statuses };
   delete statuses[id];
@@ -127,3 +143,25 @@ export const buildShoppingSections = (
   }
   return sections;
 };
+
+// ---- Desfazer no modo compras ----
+// Como na lista: cada Desfazer reverte só a própria ação, sobre a compra de agora.
+
+/** Devolve um extra excluído, na posição e com o estado que tinha. */
+export const restoreExtra = (session: ShoppingSession, extra: Item, index: number, status?: ResolvedStatus): ShoppingSession => {
+  if (session.extras.some(e => e.id === extra.id)) return session;
+  const extras = [...session.extras];
+  extras.splice(Math.min(index, extras.length), 0, extra);
+  return setItemStatus({ ...session, extras }, extra.id, status ?? 'pending');
+};
+
+/**
+ * Desfaz "Recomeçar compra": volta o que estava marcado antes, sem perder o que foi marcado depois
+ * (o que mudou depois vale mais).
+ */
+export const restoreRestartedSession = (session: ShoppingSession, before: ShoppingSession): ShoppingSession => ({
+  statuses: { ...before.statuses, ...session.statuses },
+  quantities: { ...before.quantities, ...session.quantities },
+  extras: [...before.extras, ...session.extras.filter(e => !before.extras.some(b => b.id === e.id))],
+  startedAt: before.startedAt ?? session.startedAt,
+});

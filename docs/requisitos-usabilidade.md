@@ -266,6 +266,10 @@ Todos os modais centralizados viram *bottom sheets*: painéis que sobem da borda
 | Salvar Lista Atual | Salvar lista | Mesmo conteúdo, aberto pelo menu ⋯. |
 | Listas Salvas + prévia | Listas salvas | A prévia abre dentro do mesmo painel, com seta de voltar, em vez de um segundo modal. |
 
+Decidido (12/12/2026): quando há banners dispensados escondidos, aparece à direita da saudação um botão pequeno com o ícone de restaurar e o número deles. Ele balança de tempos em tempos (parado se o celular pede menos animação). Tocar traz os banners de volta, com Desfazer, e o app esquece que eles foram dispensados.
+
+Decidido (12/12/2026): o banner de dicas fica sempre na faixa e não pode ser dispensado (sem ✕ e sem arrastar). Ele reveza umas 30 dicas sozinho, uma a cada 6 segundos, e tocar passa para a próxima. Ele não conta no limite de banners dinâmicos.
+
 Decidido (12/12/2026): as listas salvas aparecem num banner só, "Suas listas salvas", com os nomes delas, e não mais um banner por lista. Tocar no banner abre o painel Listas salvas; escolher uma lista mostra os itens no mesmo painel, com seta de voltar, e as ações usar, compartilhar e excluir.
 | Listagens Rápidas | Listagens rápidas | Mesmo conteúdo. Substituir a lista atual passa a usar Desfazer em vez de alerta. |
 | Editar Quantidade, Item Extra, Salvar Itens Comprados, Não Comprados, Resumo (modo compras) | Painéis equivalentes | Mesmo conteúdo e mesmas regras deste requisito. |

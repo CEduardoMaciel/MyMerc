@@ -3,7 +3,7 @@ import type { Item } from '../../constants/constants';
 import type { ItemHistory } from '../itemHistory';
 import { normalizeKey } from '../text';
 import {
-  DAY_MS, MAX_DYNAMIC_BANNERS, buildBanners, dismissBanner, emptyBannerState, findDueItems, findForgottenItems,
+  DAY_MS, MAX_DYNAMIC_BANNERS, buildBanners, countDismissedBanners, dismissBanner, isDismissible, restoreDismissedBanners, emptyBannerState, findDueItems, findForgottenItems,
   isSameList, pruneBannerState, recordBannerUse, type BuildBannersInput,
 } from '../banners';
 
@@ -85,11 +85,19 @@ describe('buildBanners', () => {
     expect(buildBanners(base({ items, savedLists: full })).some(b => b.kind === 'saveCurrent')).toBe(false);
   });
 
-  it('mostra uma dica por vez, pulando as dispensadas', () => {
+  it('o banner de dicas fica sempre: um só, com todas as dicas, e não pode ser dispensado', () => {
     const tips = [{ id: 'a', text: 'A' }, { id: 'b', text: 'B' }];
-    expect(buildBanners(base({ tips })).map(b => b.id)).toEqual(['tip-a']);
-    const state = dismissBanner(emptyBannerState(), { id: 'tip-a', kind: 'tip', tip: tips[0] }, NOW);
-    expect(buildBanners(base({ tips, state })).map(b => b.id)).toEqual(['tip-b']);
+    const [tipBanner] = buildBanners(base({ tips }));
+    expect(tipBanner).toEqual({ id: 'tips', kind: 'tip', tips });
+    expect(isDismissible(tipBanner)).toBe(false);
+    // Nem um estado antigo com a dica dispensada esconde o banner.
+    const state = { ...emptyBannerState(), dismissed: { tips: NOW + DAY_MS } };
+    expect(buildBanners(base({ tips, state })).map(b => b.id)).toEqual(['tips']);
+    // Não conta no limite de banners dinâmicos.
+    const quickLists = Array.from({ length: 6 }, (_, i) => ({ id: `${i}`, date: '', timestamp: 0, items: [] }));
+    const many = buildBanners(base({ tips, quickLists }));
+    expect(many.filter(b => b.kind === 'quickList')).toHaveLength(MAX_DYNAMIC_BANNERS);
+    expect(many[many.length - 1].kind).toBe('tip');
   });
 
   it('esconde o banner dispensado só por alguns dias', () => {
@@ -156,5 +164,22 @@ describe('pruneBannerState', () => {
   it('apaga marcas de dispensa vencidas', () => {
     const state = { dismissed: { a: NOW - 1, b: NOW + 1 }, stats: {} };
     expect(pruneBannerState(state, NOW).dismissed).toEqual({ b: NOW + 1 });
+  });
+});
+
+describe('mostrar avisos dispensados', () => {
+  it('conta só os banners que voltariam, e restaurar traz de volta mantendo o uso aprendido', () => {
+    const input = base({ history, tips: [{ id: 'a', text: 'A' }] });
+    const due = buildBanners(input).find(b => b.kind === 'due')!;
+    // Uma dica dispensada numa versão antiga não conta: o banner de dicas agora é fixo.
+    const dismissed = { ...recordBannerUse(dismissBanner(emptyBannerState(), due, NOW), 'forgotten') };
+    dismissed.dismissed = { ...dismissed.dismissed, 'tip-a': NOW + 100 * DAY_MS };
+    expect(countDismissedBanners({ ...input, state: dismissed })).toBe(1);
+    expect(countDismissedBanners({ ...input, state: dismissed, now: NOW + 4 * DAY_MS })).toBe(0);
+
+    const restored = restoreDismissedBanners(dismissed);
+    expect(countDismissedBanners({ ...input, state: restored })).toBe(0);
+    expect(restored.stats).toEqual({ due: { used: 0, dismissed: 0 }, forgotten: { used: 1, dismissed: 0 } });
+    expect(buildBanners({ ...input, state: restored }).some(b => b.kind === 'due')).toBe(true);
   });
 });
