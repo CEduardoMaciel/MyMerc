@@ -15,6 +15,8 @@ import { BannerCarousel } from '../../components/home/banners/BannerCarousel';
 import { useBanners } from '../../hooks/useBanners';
 import { normalizeKey } from '../../utils/text';
 import { greetingFor } from '../../utils/greeting';
+import { estimateMinutes } from '../../utils/purchaseHistory';
+import { MONTHLY_LIST_NAME } from '../../utils/banners';
 import { QuickListsSheet } from '../../components/sheets/QuickListsSheet';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
@@ -200,10 +202,11 @@ export default function HomeScreen() {
                 onAddSuggestion={(s, kind) => { banners.markUsed(kind); entry.selectSuggestion(s); }}
                 onAddAll={(list, kind) => { banners.markUsed(kind); entry.addSuggestions(list); }}
                 onSaveCurrent={() => { banners.markUsed('saveCurrent'); saved.openSave(); }}
-                onOpenSavedList={list => { banners.markUsed('savedList'); saved.openPreview(list); }}
+                onStartList={() => { banners.markUsed('rhythm'); inputRef.current?.focus(); }}
+                onOpenSavedList={list => { banners.markUsed(list.name === MONTHLY_LIST_NAME ? 'monthly' : 'savedList'); saved.openPreview(list); }}
                 onDismiss={banners.dismiss}
               />
-              <LargeTitle size="medium" title={greetingFor(hour, userName)} subtitle={listSummary(items)} />
+              <LargeTitle size="medium" title={greetingFor(hour, userName)} subtitle={listSummary(items, estimateMinutes(banners.purchases, items.length))} />
             </>
           }
           ListEmptyComponent={<EmptyState frequent={entry.frequent} onSelect={entry.selectSuggestion} />}
@@ -275,7 +278,7 @@ export default function HomeScreen() {
       <SavedListPreviewSheet
         list={saved.previewList}
         onLoad={saved.handleLoadSavedList}
-        onDelete={saved.handleDeleteSavedList}
+        onDelete={saved.previewList && savedPurchases.includes(saved.previewList) ? saved.handleDeleteSavedList : undefined}
         onClose={saved.closePreview}
       />
 

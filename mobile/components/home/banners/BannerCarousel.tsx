@@ -8,13 +8,14 @@ import { groupColors, groupIcons, GRUPOS, type Grupo, type QuickList } from '../
 import { useAppTheme } from '../../../constants/ThemeContext';
 import { APP_STRINGS } from '../../../constants/strings';
 import type { Banner, SavedListLike } from '../../../utils/banners';
+import { WEEKDAYS } from '../../../utils/purchaseHistory';
 import type { Suggestion } from '../../../utils/itemHistory';
 import { withAlpha } from '../../../utils/color';
 import { Chip } from '../../common/Chip';
 import { IconButton } from '../../common/IconButton';
 import { BannerCard } from './BannerCard';
 
-type SuggestionKind = 'due' | 'forgotten';
+type SuggestionKind = 'due' | 'forgotten' | 'weekday';
 
 const MAX_GROUP_ICONS = 4;
 const GAP = 10;
@@ -34,6 +35,8 @@ export interface BannerHandlers {
   onAddSuggestion: (s: Suggestion, kind: SuggestionKind) => void;
   onAddAll: (list: Suggestion[], kind: SuggestionKind) => void;
   onSaveCurrent: () => void;
+  /** Ritmo de compra: leva até a barra de entrada para montar a lista. */
+  onStartList: () => void;
   onOpenSavedList: (list: SavedListLike) => void;
   onDismiss: (banner: Banner, withUndo?: boolean) => void;
 }
@@ -221,6 +224,35 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
             <SuggestionRow items={b.items} listKeys={listKeys} color={theme.buttonBlue} onAdd={s => h.onAddSuggestion(s, 'forgotten')} onAddAll={l => h.onAddAll(l, 'forgotten')} />
           </BannerCard>
         );
+      case 'weekday':
+        return (
+          <BannerCard
+            key={b.id} width={cardWidth} color={theme.accent} icon="event-repeat"
+            title={APP_STRINGS.banners.weekdayTitle(WEEKDAYS[b.weekday])} subtitle={APP_STRINGS.banners.weekdaySubtitle}
+            onDismiss={() => h.onDismiss(b)}
+          >
+            <SuggestionRow items={b.items} listKeys={listKeys} color={theme.accent} onAdd={s => h.onAddSuggestion(s, 'weekday')} onAddAll={l => h.onAddAll(l, 'weekday')} />
+          </BannerCard>
+        );
+      case 'rhythm':
+        return (
+          <BannerCard
+            key={b.id} width={cardWidth} color={theme.buttonBlue} icon="event" decoration="calendar-month"
+            title={APP_STRINGS.banners.rhythmTitle(b.daysUntil)} subtitle={APP_STRINGS.banners.rhythmSubtitle(b.everyDays, WEEKDAYS[b.nextWeekday])}
+            accessibilityLabel={`${APP_STRINGS.banners.rhythmTitle(b.daysUntil)} ${APP_STRINGS.banners.rhythmLabel}`}
+            onPress={h.onStartList} onDismiss={() => h.onDismiss(b)}
+          />
+        );
+      case 'monthly':
+        return (
+          <BannerCard
+            key={b.id} width={cardWidth} color={theme.logo} icon="auto-awesome" decoration="calendar-month"
+            title={APP_STRINGS.banners.monthlyTitle} subtitle={APP_STRINGS.banners.monthlySubtitle(b.list.items.length)}
+            onPress={() => h.onOpenSavedList(b.list)} onDismiss={() => h.onDismiss(b)}
+          >
+            <GroupIcons items={b.list.items} color={theme.logo} />
+          </BannerCard>
+        );
       case 'saveCurrent':
         return (
           <BannerCard
@@ -258,7 +290,8 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
     const b = banners[Math.min(index, count - 1)];
     if (b.kind === 'resume') return theme.accent;
     if (b.kind === 'quickList' || b.kind === 'due') return theme.orange;
-    if (b.kind === 'forgotten') return theme.buttonBlue;
+    if (b.kind === 'forgotten' || b.kind === 'rhythm') return theme.buttonBlue;
+    if (b.kind === 'weekday') return theme.accent;
     return theme.logo;
   })();
 

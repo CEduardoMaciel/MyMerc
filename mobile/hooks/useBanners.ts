@@ -8,6 +8,7 @@ import {
   type Banner, type BannerKind, type BannerState,
 } from '../utils/banners';
 import type { ItemHistory } from '../utils/itemHistory';
+import type { PurchaseRecord } from '../utils/purchaseHistory';
 import { buildShoppingItems, getProgress, reconcileSession } from '../utils/shoppingSession';
 import { useAuthAndDataLoading } from './useAuthAndDataLoading';
 import { useItemHistory } from './useItemHistory';
@@ -34,6 +35,7 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
 
   const [stored, setStored] = useState<{ user: string; state: BannerState } | null>(null);
   const [shopping, setShopping] = useState<{ inCart: number; total: number } | null>(null);
+  const [purchases, setPurchases] = useState<PurchaseRecord[]>([]);
   const [base, setBase] = useState<SuggestionBase | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -69,6 +71,9 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
         setShopping(started ? { inCart: progress.inCart, total: progress.total } : null);
       })
       .catch(error => console.error('Erro ao ler a compra em andamento:', error));
+    storageService.getPurchaseHistory(user)
+      .then(records => { if (active) setPurchases(records); })
+      .catch(error => console.error('Erro ao ler o histórico de compras:', error));
     return () => { active = false; };
     // A lista é lida só ao ganhar foco; mudanças nela durante a tela não mudam a compra salva.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,13 +89,14 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
       history: base.history,
       savedLists: savedPurchases,
       quickLists,
+      purchases,
       shopping,
       state,
       tips: APP_STRINGS.banners.tips,
       maxSavedLists: MAX_SAVED_LISTS,
       now,
     });
-  }, [state, base, items, savedPurchases, quickLists, shopping, now]);
+  }, [state, base, items, savedPurchases, quickLists, purchases, shopping, now]);
 
   const persist = useCallback((next: BannerState) => {
     setStored({ user, state: next });
@@ -110,5 +116,5 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
     if (state) persist(recordBannerUse(state, kind));
   }, [state, persist]);
 
-  return { banners, dismiss, markUsed };
+  return { banners, dismiss, markUsed, purchases };
 };

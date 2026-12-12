@@ -1,6 +1,7 @@
 import { describe, it, expect } from '@jest/globals';
 import type { Item } from '../../constants/constants';
 import type { ItemHistory } from '../itemHistory';
+import { normalizeKey } from '../text';
 import {
   DAY_MS, MAX_DYNAMIC_BANNERS, buildBanners, dismissBanner, emptyBannerState, findDueItems, findForgottenItems,
   isSameList, pruneBannerState, recordBannerUse, type BuildBannersInput,
@@ -126,6 +127,26 @@ describe('buildBanners com a lista de quando a tela ganhou foco', () => {
     const banners = buildBanners(base({ history, items: [item('Pão')], suggestionItems: [] }));
     const forgotten = banners.find(b => b.kind === 'forgotten');
     expect(forgotten && forgotten.kind === 'forgotten' && forgotten.items.map(i => i.name)).toContain('Pão');
+  });
+});
+
+describe('buildBanners com histórico de compras', () => {
+  const rec = (daysAgo: number, names: string[]) => ({
+    id: String(daysAgo), finishedAt: NOW - daysAgo * DAY_MS, notFound: [],
+    items: names.map(n => ({ key: normalizeKey(n), name: n, grupo: 'Alimentício' as const, unidade: 'un' as const, quantidade: 1 })),
+  });
+
+  it('mostra o padrão do dia, o ritmo perto do dia previsto e a lista do mês', () => {
+    const purchases = [rec(28, ['Arroz', 'Carvão']), rec(21, ['Arroz']), rec(14, ['Arroz', 'Carvão']), rec(7, ['Arroz', 'Carvão'])];
+    const kinds = buildBanners(base({ purchases })).map(b => b.kind);
+    expect(kinds).toEqual(['weekday', 'rhythm', 'monthly']);
+  });
+
+  it('não repete no "sempre leva" o que já está no padrão do dia', () => {
+    const purchases = [rec(14, ['Pão']), rec(7, ['Pão'])];
+    const banners = buildBanners(base({ purchases, history }));
+    const forgotten = banners.find(b => b.kind === 'forgotten');
+    expect(forgotten && forgotten.kind === 'forgotten' && forgotten.items.map(i => i.key)).not.toContain('pao');
   });
 });
 

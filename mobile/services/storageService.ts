@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import {
   USER_CRED_KEY, PROFILES_KEY, SETTINGS_GLOBAL_KEY,
-  getActiveListKey, getSavedKey, getQuickListsKey, getHistoryKey, getShoppingSessionKey, getBannerStateKey,
+  getActiveListKey, getSavedKey, getQuickListsKey, getHistoryKey, getShoppingSessionKey, getBannerStateKey, getPurchaseHistoryKey,
 } from '../app/utils';
 import type { ShoppingSession } from '../utils/shoppingSession';
 import type { ItemHistory } from '../utils/itemHistory';
 import { emptyBannerState, type BannerState } from '../utils/banners';
+import type { PurchaseRecord } from '../utils/purchaseHistory';
 import { Item, QuickList } from '../constants/constants';
 import { normalizeItems } from '../utils/normalizeItem';
 
@@ -163,6 +164,16 @@ export const storageService = {
     await writeJson(getBannerStateKey(user), state);
   },
 
+  /** Compras finalizadas do perfil, da mais antiga para a mais recente. */
+  async getPurchaseHistory(user: string): Promise<PurchaseRecord[]> {
+    const raw = await AsyncStorage.getItem(getPurchaseHistoryKey(user));
+    return raw ? (JSON.parse(raw) as PurchaseRecord[]) : [];
+  },
+
+  async savePurchaseHistory(user: string, records: PurchaseRecord[]) {
+    await writeJson(getPurchaseHistoryKey(user), records);
+  },
+
   async getSettings<T>(): Promise<T | null> {
     return readJson<T | null>(SETTINGS_GLOBAL_KEY, null);
   },
@@ -171,10 +182,10 @@ export const storageService = {
     await writeJson(SETTINGS_GLOBAL_KEY, settings);
   },
 
-  /** Apaga lista ativa, listas salvas, listagens rápidas, histórico, compra em andamento e banners de um perfil. */
+  /** Apaga lista ativa, listas salvas, listagens rápidas, histórico, compra em andamento, banners e histórico de compras de um perfil. */
   async deleteUserData(user: string) {
     const legacyKeys = [getActiveListKey(user), getSavedKey(user), getQuickListsKey(user)];
-    await AsyncStorage.multiRemove([...legacyKeys, getHistoryKey(user), getShoppingSessionKey(user), getBannerStateKey(user)]);
+    await AsyncStorage.multiRemove([...legacyKeys, getHistoryKey(user), getShoppingSessionKey(user), getBannerStateKey(user), getPurchaseHistoryKey(user)]);
     for (const key of legacyKeys) await SecureStore.deleteItemAsync(key);
   },
 };

@@ -14,6 +14,7 @@ import { useAuthAndDataLoading } from './useAuthAndDataLoading';
 import { MAX_SAVED_LISTS } from './useSavedLists';
 import type { useUndo } from './useUndo';
 import { buildCelebration, type Celebration } from '../utils/celebration';
+import { achievementLines, addPurchaseRecord, buildPurchaseRecord } from '../utils/purchaseHistory';
 
 /** Tempo em que o item marcado continua no grupo antes de descer para "No carrinho" (RF06). */
 export const SETTLE_DELAY_MS = 500;
@@ -249,12 +250,24 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
 
   /** Encerra a compra: a lista e a compra salva são apagadas. Devolve o cartão de conquista. */
   const finish = useCallback(async (): Promise<Celebration> => {
+    const finishedAt = Date.now();
+    // Guarda a compra no histórico (padrões, ritmo, tempo de mercado) e vê se bateu algum marco.
+    let extraLines: string[] = [];
+    try {
+      const before = await storageService.getPurchaseHistory(user);
+      const after = addPurchaseRecord(before, buildPurchaseRecord(shoppingItems, current.startedAt, finishedAt));
+      if (after !== before) await storageService.savePurchaseHistory(user, after);
+      extraLines = achievementLines(before, after);
+    } catch (error) {
+      console.error('Erro ao guardar a compra no histórico:', error);
+    }
     const celebration = buildCelebration({
       bought: shoppingItems.filter(i => i.status === 'confirmed').length,
       notFound: shoppingItems.filter(i => i.status === 'not_purchased').length,
       pending: shoppingItems.filter(i => i.status === 'pending').length,
       startedAt: current.startedAt,
-      finishedAt: Date.now(),
+      finishedAt,
+      extraLines,
     });
     timers.current.forEach(clearTimeout);
     setIsSummaryVisible(false);

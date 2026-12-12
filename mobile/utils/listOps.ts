@@ -91,8 +91,9 @@ export const buildSections = (
     .filter(s => s.count > 0);
 
 /** Resumo do cabeçalho: "12 itens · 4 categorias". Lista vazia: texto vazio. */
-export const listSummary = (items: Item[]) => {
+export const listSummary = (items: Item[], minutes: number | null = null) => {
   if (items.length === 0) return '';
   const groups = new Set(items.map(i => i.grupo)).size;
-  return `${items.length} ${items.length === 1 ? 'item' : 'itens'} · ${groups} ${groups === 1 ? 'categoria' : 'categorias'}`;
+  const base = `${items.length} ${items.length === 1 ? 'item' : 'itens'} · ${groups} ${groups === 1 ? 'categoria' : 'categorias'}`;
+  return minutes ? `${base} · uns ${minutes} min de mercado` : base;
 };

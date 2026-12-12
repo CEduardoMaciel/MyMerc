@@ -32,6 +32,11 @@ export const getBannerStateKey = (user: string) => {
   return `bannerState${sanitized}`;
 };
 
+export const getPurchaseHistoryKey = (user: string) => {
+  const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `purchaseHistory${sanitized}`;
+};
+
 export const getSettingsKey = (user: string) => {
   const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
   return `settings${sanitized}`;

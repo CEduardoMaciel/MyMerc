@@ -1,6 +1,7 @@
 import type { Item, QuickList } from '../constants/constants';
 import type { ItemHistory, Suggestion } from './itemHistory';
 import { normalizeKey } from './text';
+import { monthlyList, purchaseRhythm, weekdayItems, type PurchaseRecord, type PurchaseRecordItem } from './purchaseHistory';
 
 /**
  * Banners da tela inicial: cartões que rolam para o lado com avisos, sugestões e atalhos.
@@ -47,6 +48,9 @@ export type Banner =
   | { id: string; kind: 'quickList'; list: QuickList }
   | { id: 'due'; kind: 'due'; items: DueSuggestion[] }
   | { id: 'forgotten'; kind: 'forgotten'; items: Suggestion[] }
+  | { id: 'weekday'; kind: 'weekday'; weekday: number; items: Suggestion[] }
+  | { id: 'rhythm'; kind: 'rhythm'; everyDays: number; daysUntil: number; nextWeekday: number }
+  | { id: 'monthly'; kind: 'monthly'; list: SavedListLike }
   | { id: 'save-current'; kind: 'saveCurrent'; itemCount: number }
   | { id: string; kind: 'savedList'; list: SavedListLike }
   | { id: string; kind: 'tip'; tip: Tip };
@@ -94,12 +98,22 @@ export const isSameList = (items: Item[], saved: SavedListLike) => {
   return a.size === b.size && [...a].every(k => b.has(k));
 };
 
+/** Nome da lista do mês montada pelo app. */
+export const MONTHLY_LIST_NAME = 'Lista do mês';
+
+const fromRecordItem = (i: PurchaseRecordItem): Suggestion => ({
+  key: i.key, name: i.name, grupo: i.grupo, unidade: i.unidade, count: 0, inList: false,
+});
+
 /** Prioridade fixa de cada tipo: o que é do momento vem primeiro. */
 const BASE_PRIORITY: Record<BannerKind, number> = {
   resume: 100,
   quickList: 90,
   due: 80,
+  weekday: 78,
   forgotten: 75,
+  rhythm: 72,
+  monthly: 65,
   saveCurrent: 60,
   savedList: 50,
   tip: 10,
@@ -122,6 +136,8 @@ export interface BuildBannersInput {
   history: ItemHistory;
   savedLists: SavedListLike[];
   quickLists: QuickList[];
+  /** Compras finalizadas do perfil (padrões por dia, ritmo e lista do mês). */
+  purchases?: PurchaseRecord[];
   /** Progresso da compra em andamento, ou null se não há compra começada. */
   shopping: { inCart: number; total: number } | null;
   state: BannerState;
@@ -131,7 +147,7 @@ export interface BuildBannersInput {
 }
 
 export const buildBanners = ({
-  items, suggestionItems = items, history, savedLists, quickLists, shopping, state, tips, maxSavedLists, now,
+  items, suggestionItems = items, history, savedLists, quickLists, purchases = [], shopping, state, tips, maxSavedLists, now,
 }: BuildBannersInput): Banner[] => {
   const listKeys = new Set(suggestionItems.map(i => normalizeKey(i.name)));
   const candidates: Banner[] = [];
@@ -143,8 +159,22 @@ export const buildBanners = ({
   const due = findDueItems(history, listKeys, now);
   if (due.length > 0) candidates.push({ id: 'due', kind: 'due', items: due });
 
-  const forgotten = findForgottenItems(history, listKeys, new Set(due.map(d => d.key)));
+  const weekday = new Date(now).getDay();
+  const dayItems = weekdayItems(purchases, weekday, new Set([...listKeys, ...due.map(d => d.key)])).map(fromRecordItem);
+  if (dayItems.length > 0) candidates.push({ id: 'weekday', kind: 'weekday', weekday, items: dayItems });
+
+  const forgotten = findForgottenItems(history, listKeys, new Set([...due, ...dayItems].map(d => d.key)));
   if (forgotten.length > 0) candidates.push({ id: 'forgotten', kind: 'forgotten', items: forgotten });
+
+  // Ritmo: só perto do dia previsto (véspera até uma semana de atraso).
+  const rhythm = purchaseRhythm(purchases, now);
+  if (rhythm && rhythm.daysUntil <= 1 && rhythm.daysUntil >= -7) candidates.push({ id: 'rhythm', kind: 'rhythm', ...rhythm });
+
+  const monthly = monthlyList(purchases, now);
+  const monthlyListLike = { name: MONTHLY_LIST_NAME, items: monthly };
+  if (monthly.length > 0 && !isSameList(items, monthlyListLike) && !savedLists.some(l => isSameList(monthly, l))) {
+    candidates.push({ id: 'monthly', kind: 'monthly', list: monthlyListLike });
+  }
 
   if (items.length >= SAVE_CURRENT_MIN_ITEMS && savedLists.length < maxSavedLists && !savedLists.some(s => isSameList(items, s))) {
     candidates.push({ id: 'save-current', kind: 'saveCurrent', itemCount: items.length });

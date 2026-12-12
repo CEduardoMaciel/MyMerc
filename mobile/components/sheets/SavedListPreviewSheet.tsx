@@ -11,7 +11,8 @@ interface SavedListPreviewSheetProps {
   /** Lista aberta. Null fecha o painel. */
   list: SavedPurchase | null;
   onLoad: (list: SavedPurchase) => void;
-  onDelete: (list: SavedPurchase) => void;
+  /** Sem esta função (ex.: lista do mês montada pelo app), não há lixeira. */
+  onDelete?: (list: SavedPurchase) => void;
   onClose: () => void;
 }
 
@@ -31,12 +32,14 @@ export const SavedListPreviewSheet: React.FC<SavedListPreviewSheetProps> = ({ li
         <View style={{ flex: 1 }}>
           <ItemPreviewList items={shown.items} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
-            <IconButton
-              icon="delete-outline"
-              color={theme.cancelBtn}
-              accessibilityLabel={APP_STRINGS.savedLists.delete(shown.name)}
-              onPress={() => onDelete(shown)}
-            />
+            {onDelete ? (
+              <IconButton
+                icon="delete-outline"
+                color={theme.cancelBtn}
+                accessibilityLabel={APP_STRINGS.savedLists.delete(shown.name)}
+                onPress={() => onDelete(shown)}
+              />
+            ) : <View />}
             <IconButton
               icon="playlist-add-check"
               variant="filled"
