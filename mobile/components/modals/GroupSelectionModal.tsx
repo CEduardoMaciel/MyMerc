@@ -1,9 +1,9 @@
 import React from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons'; // Assuming this path is correct
-import { createStyles } from '../../app/(tabs)/style';
 import { groupIcons, Item } from '../../constants/constants'; 
 import { useAppTheme } from '../../constants/ThemeContext';
+import { ModalHeader } from '../common';
 
 interface GroupSelectionModalProps {
   visible: boolean;
@@ -19,14 +19,13 @@ export const GroupSelectionModal: React.FC<GroupSelectionModalProps> = ({
   onCancel,
 }) => {
   const theme = useAppTheme();
-  const styles = createStyles(theme);
 
   return (
     <Modal visible={visible} transparent animationType="slide">
       <View style={localStyles.modalOverlay}>
         <View style={[localStyles.modalContent, { width: '90%', maxHeight: '80%', backgroundColor: theme.modalBg }]}>
-          <Text style={[styles.title, { fontSize: 20, marginBottom: 5 }]}>Selecione o Grupo</Text>
-          <Text style={{ marginBottom: 15, color: theme.subtitle }}>O item "{pendingItemName}" não foi reconhecido. Onde deseja encaixá-lo?</Text>
+          <ModalHeader title="Selecione o Grupo" onClose={onCancel} titleStyle={{ fontSize: 20 }} />
+          <Text style={{ marginBottom: 15, color: theme.subtitle }}>O item “{pendingItemName}” não foi reconhecido. Onde deseja encaixá-lo?</Text>
 
           <View style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
             {(Object.keys(groupIcons) as Array<Item['grupo']>).map((grupo) => (
@@ -50,13 +49,6 @@ export const GroupSelectionModal: React.FC<GroupSelectionModalProps> = ({
               </TouchableOpacity>
             ))}
           </View>
-
-          <TouchableOpacity
-            style={[styles.addBtn, { width: '100%', backgroundColor: theme.cancelBtn, marginTop: 10 }]}
-            onPress={onCancel}
-          >
-            <Text style={styles.addBtnText}>Cancelar</Text>
-          </TouchableOpacity>
         </View>
       </View>
     </Modal>

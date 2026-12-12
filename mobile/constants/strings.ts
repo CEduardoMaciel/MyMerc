@@ -35,6 +35,28 @@ export const APP_STRINGS = {
       yesGenerate: 'Sim, Gerar',
     }
   },
+  /** Rótulos de botões. Ícones sem texto usam estes valores como accessibilityLabel. */
+  buttons: {
+    close: 'Fechar',
+    back: 'Voltar',
+    add: 'Adicionar',
+    save: 'Salvar',
+    confirm: 'Confirmar',
+    finish: 'Finalizar',
+    useList: 'Usar lista',
+    restart: 'Reiniciar',
+    createProfile: 'Criar perfil',
+    logout: 'Sair do perfil',
+    saveList: 'Salvar lista',
+    savedLists: 'Listas salvas',
+    quickLists: 'Listagens rápidas',
+    settings: 'Configurações',
+    sort: 'Ordenar',
+    clearList: 'Limpar lista',
+    notPurchased: 'Itens não comprados',
+    viewItems: 'Ver itens',
+    generateQuickList: 'Gerar listagem rápida',
+  },
   errors: {
     title: 'Erro',
     generic: 'Ocorreu um problema inesperado. Tente novamente.',

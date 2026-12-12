@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { setItemAsync, getItemAsync } from 'expo-secure-store';
-import { getSavedKey } from './app/utils'; // Assuming this path is correct
-import { Item } from './constants'; // Assuming this path is correct
+import { getSavedKey } from './app/utils';
+import { Item } from './constants/constants';
 
 interface UseSavedListsProps {
   items: Item[];

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Animated, TouchableOpacity, Dimensions, TextInput, KeyboardAvoidingView, Platform, FlatList, type TextInputInstance } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 
 import { useSplashAnimations } from '../useSplashAnimations';
@@ -8,11 +9,14 @@ import { useAppTheme } from '../constants/ThemeContext';
 import { localStyles } from './SplashScreen.styles';
 import { ProfileItemRow } from '../components';
 import { useProfileManager } from '../hooks';
+import { IconButton } from '../components/common';
+import { APP_STRINGS } from '../constants/strings';
 
 const { height, width } = Dimensions.get('window');
 
 export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const theme = useAppTheme();
   const userInputRef = useRef<TextInputInstance>(null);
   const {
@@ -46,12 +50,12 @@ export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <View style={[localStyles.container, { backgroundColor: theme.background }]}>
-        <TouchableOpacity 
+        <IconButton
+          icon="settings"
+          accessibilityLabel={APP_STRINGS.buttons.settings}
           onPress={() => router.push('/configuracao')}
-          style={{ position: 'absolute', top: 50, right: 20, zIndex: 100 }}
-        >
-          <MaterialIcons name="settings" size={32} color={theme.logo} />
-        </TouchableOpacity>
+          style={{ position: 'absolute', top: 12 + insets.top, right: 20, zIndex: 100 }}
+        />
 
         <Animated.View style={[localStyles.roadContainer, { opacity: roadOpacity }]}>
           <View style={[localStyles.roadLineLeft, { backgroundColor: theme.road }]} />
@@ -121,13 +125,23 @@ export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
           transform: [{ translateY: loginTranslateY }],
           width: '85%', 
           position: 'absolute',
-          bottom: height * 0.10,
+          bottom: height * 0.10 + insets.bottom,
           maxHeight: height * 0.4,
           zIndex: 20 
         }}>
           {isCreatingProfile ? (
             <View>
-              <Text style={[localStyles.sectionTitle, { color: theme.logo }]}>Novo Perfil</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 15 }}>
+                <IconButton
+                  icon="arrow-back"
+                  variant="ghost"
+                  size="sm"
+                  color={theme.subtitle}
+                  accessibilityLabel={APP_STRINGS.buttons.back}
+                  onPress={() => setIsCreatingProfile(false)}
+                />
+                <Text style={[localStyles.sectionTitle, { color: theme.logo, marginBottom: 0 }]}>Novo Perfil</Text>
+              </View>
               <TextInput
                 ref={userInputRef}
                 style={[localStyles.input, { backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.text }]}
@@ -137,12 +151,14 @@ export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
                 onChangeText={setUsername}
                 autoFocus // useProfileManager controla o estado
               />{/* Corrigido: Adicionado backgroundColor do tema */}
-              <TouchableOpacity style={[localStyles.enterBtn, { backgroundColor: theme.accent }]} onPress={handleCreateProfile}>
-                <Text style={localStyles.enterBtnText}>Criar Perfil</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setIsCreatingProfile(false)} style={{ marginTop: 15, alignItems: 'center' }}>
-                <Text style={{ color: '#2196F3', fontWeight: 'bold' }}>Voltar</Text>
-              </TouchableOpacity>
+              <IconButton
+                icon="person-add"
+                variant="filled"
+                size="lg"
+                accessibilityLabel={APP_STRINGS.buttons.createProfile}
+                onPress={handleCreateProfile}
+                style={{ alignSelf: 'flex-end' }}
+              />
             </View>
           ) : (
             <View style={{ flex: 1 }}>

@@ -66,17 +66,6 @@ export const localStyles = StyleSheet.create({
     fontSize: 16,
     width: '100%',
   },
-  enterBtn: {
-    padding: 15,
-    borderRadius: 30,
-    alignItems: 'center',
-    elevation: 3,
-  },
-  enterBtnText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: 'bold'
-  },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',

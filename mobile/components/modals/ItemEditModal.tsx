@@ -1,8 +1,10 @@
 import React from 'react';
-import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { Modal, View, Text, TextInput, StyleSheet } from 'react-native';
 import { createStyles } from '../../app/(tabs)/style';
 import { Item } from '../../constants/constants'; 
 import { useAppTheme } from '../../constants/ThemeContext';
+import { APP_STRINGS } from '../../constants/strings';
+import { IconButton, ModalHeader } from '../common';
 
 interface ItemEditModalProps {
   visible: boolean;
@@ -29,11 +31,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
     <Modal visible={visible} transparent animationType="fade">
       <View style={localStyles.modalOverlay}>
         <View style={[localStyles.modalContent, { backgroundColor: theme.modalBg }]}>
-          <Text style={[styles.title, {
-            fontSize: 24,
-            fontWeight: '900',
-            letterSpacing: -1
-          }]}>Editar Item</Text>
+          <ModalHeader title="Editar Item" onClose={onCancel} />
           <Text style={{ marginBottom: 15, fontSize: 16, color: theme.text }}>{editingItem?.name}</Text>
           <TextInput
             style={[styles.input, { width: '100%' }]}
@@ -44,20 +42,7 @@ export const ItemEditModal: React.FC<ItemEditModalProps> = ({
             keyboardType="numeric"
             autoFocus
           />
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-            <TouchableOpacity
-              style={[styles.addBtn, { flex: 1, backgroundColor: theme.cancelBtn }]}
-              onPress={onCancel}
-            >
-              <Text style={styles.addBtnText}>Cancelar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }]}
-              onPress={onSave}
-            >
-              <Text style={styles.addBtnText}>Salvar</Text>
-            </TouchableOpacity>
-          </View>
+          <IconButton icon="check" variant="filled" size="lg" accessibilityLabel={APP_STRINGS.buttons.save} onPress={onSave} style={{ alignSelf: 'flex-end', marginTop: 4 }} />
         </View>
       </View>
     </Modal>

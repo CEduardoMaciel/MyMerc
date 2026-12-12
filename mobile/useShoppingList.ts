@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Alert, TextInput, LayoutAnimation, type TextInputInstance } from 'react-native';
 import { formatDecimal, normalizeString } from './app/utils';
-import { Item } from './constants'; // Assuming this path is correct
+import { Item } from './constants/constants';
 import { sugestoes } from './sugestoes';
 
 interface UseShoppingListProps {
@@ -48,6 +48,7 @@ interface UseShoppingListResult {
   openEditModal: (item: Item) => void;
   handleSaveEdit: () => void;
   handleDeleteAll: () => void;
+  handleLoadQuickListItems: (quickListItems: Item[]) => void;
 }
 
 export const useShoppingList = ({
@@ -173,6 +174,14 @@ export const useShoppingList = ({
     );
   };
 
+  /** Substitui a lista atual pelos itens de uma listagem rápida, removendo nomes repetidos. */
+  const handleLoadQuickListItems = (quickListItems: Item[]) => {
+    const uniqueItems = quickListItems.filter((val, index, self) =>
+      index === self.findIndex((t) => t.name.toLowerCase() === val.name.toLowerCase())
+    );
+    setItems(uniqueItems);
+  };
+
   const filteredSuggestions = useMemo(() => {
     if (!input.trim()) {
       return [];
@@ -293,5 +302,6 @@ export const useShoppingList = ({
     openEditModal,
     handleSaveEdit,
     handleDeleteAll,
+    handleLoadQuickListItems,
   };
 };

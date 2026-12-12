@@ -2,7 +2,7 @@ import React, { useState, useEffect, createContext, useContext, ReactNode } from
 import * as SecureStore from 'expo-secure-store';
 import { AUTH_KEY, USER_CRED_KEY, getQuickListsKey } from '../app/utils';
 import { storageService } from '../services/storageService';
-import { Item } from '../constants/constants';
+import { Item, QuickList } from '../constants/constants';
 
 export interface UserSettings {
   theme: 'light' | 'dark';
@@ -20,8 +20,8 @@ interface AuthAndDataLoadingResult {
   setItems: React.Dispatch<React.SetStateAction<Item[]>>;
   savedPurchases: { name: string; items: Item[]; }[];
   setSavedPurchases: React.Dispatch<React.SetStateAction<{ name: string; items: Item[]; }[]>>;
-  quickLists: { id: string; date: string; items: Item[]; }[];
-  setQuickLists: React.Dispatch<React.SetStateAction<{ id: string; date: string; items: Item[]; }[]>>;
+  quickLists: QuickList[];
+  setQuickLists: React.Dispatch<React.SetStateAction<QuickList[]>>;
   handleDeleteQuickList: (id: string) => Promise<void>;
   settings: UserSettings;
   updateSettings: (newSettings: UserSettings) => Promise<void>;
@@ -38,7 +38,7 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
   // These setters will be passed to the main component to update its state
   const [items, setItems] = useState<Item[]>([]);
   const [savedPurchases, setSavedPurchases] = useState<{ name: string; items: Item[]; }[]>([]);
-  const [quickLists, setQuickLists] = useState<{ id: string; date: string; items: Item[]; }[]>([]);
+  const [quickLists, setQuickLists] = useState<QuickList[]>([]);
   const GLOBAL_SETTINGS_KEY = 'settings_global';
   const [settings, setSettings] = useState<UserSettings>({
     theme: 'light',

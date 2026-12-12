@@ -3,6 +3,8 @@ import { Modal, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'reac
 import { createStyles } from '../../app/(tabs)/style';
 import { Item } from '../../constants/constants';
 import { useAppTheme } from '../../constants/ThemeContext';
+import { APP_STRINGS } from '../../constants/strings';
+import { IconButton, ModalHeader } from '../common';
 
 interface EditQuantityModalProps {
   visible: boolean;
@@ -20,8 +22,8 @@ export const EditQuantityModal = ({ visible, item, quantity, onClose, onSave, on
     <Modal visible={visible} transparent animationType="fade">
       <View style={localStyles.modalOverlay}>
         <View style={[localStyles.modalContent, { backgroundColor: theme.modalBg }]}>
-          <Text style={[styles.title, { fontSize: 24, fontWeight: '900', letterSpacing: -1 }]}>Editar Quantidade</Text>
-          <Text style={{ marginBottom: 10, color: theme.text }}>{item?.name}</Text>
+          <ModalHeader title="Editar Quantidade" onClose={onClose} />
+          <Text style={{ marginBottom: 10, alignSelf: 'flex-start', color: theme.text }}>{item?.name}</Text>
           <TextInput
             style={[styles.input, { width: '100%', backgroundColor: theme.inputBg, borderColor: theme.inputBorder, color: theme.text }]}
             value={quantity}
@@ -29,20 +31,7 @@ export const EditQuantityModal = ({ visible, item, quantity, onClose, onSave, on
             keyboardType="numeric"
             autoFocus
           />
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 15 }}>
-            <TouchableOpacity 
-              style={[styles.addBtn, { flex: 1, backgroundColor: theme.cancelBtn }]} 
-              onPress={onClose}
-            >
-              <Text style={styles.addBtnText}>Cancelar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }]} 
-              onPress={onSave}
-            >
-              <Text style={styles.addBtnText}>Salvar</Text>
-            </TouchableOpacity>
-          </View>
+          <IconButton icon="check" variant="filled" size="lg" accessibilityLabel={APP_STRINGS.buttons.save} onPress={onSave} style={{ alignSelf: 'flex-end', marginTop: 4 }} />
         </View>
       </View>
     </Modal>
@@ -65,8 +54,8 @@ export const SavePurchaseModal = ({ visible, name, onClose, onSave, onChangeName
     <Modal visible={visible} transparent animationType="slide">
       <View style={localStyles.modalOverlay}>
         <View style={[localStyles.modalContent, { backgroundColor: theme.modalBg }]}>
-          <Text style={[styles.title, { fontSize: 22 }]}>Salvar Itens Comprados</Text>
-          <Text style={{ marginBottom: 15, textAlign: 'center', color: theme.subtitle }}>
+          <ModalHeader title="Salvar Itens Comprados" onClose={onClose} closeIcon="arrow-back" />
+          <Text style={{ marginBottom: 15, alignSelf: 'flex-start', color: theme.subtitle }}>
             Dê um nome para salvar apenas os itens que você marcou como comprados nesta lista.
           </Text>
           <TextInput
@@ -77,20 +66,7 @@ export const SavePurchaseModal = ({ visible, name, onClose, onSave, onChangeName
             placeholderTextColor={isDark ? '#858585' : '#999'}
             autoFocus
           />
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 15 }}>
-            <TouchableOpacity 
-              style={[styles.addBtn, { flex: 1, backgroundColor: theme.buttonBlue }]} 
-              onPress={onClose}
-            >
-              <Text style={styles.addBtnText}>Voltar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }]} 
-              onPress={onSave}
-            >
-              <Text style={styles.addBtnText}>Gravar</Text>
-            </TouchableOpacity>
-          </View>
+          <IconButton icon="bookmark-add" variant="filled" size="lg" accessibilityLabel={APP_STRINGS.buttons.save} onPress={onSave} style={{ alignSelf: 'flex-end', marginTop: 4 }} />
         </View>
       </View>
     </Modal>
@@ -121,8 +97,8 @@ export const ExtraItemModal = ({ visible, input, quantity, onClose, onAdd, onCha
     <Modal visible={visible} transparent animationType="slide">
     <View style={localStyles.modalOverlay}>
       <View style={[localStyles.modalContent, { backgroundColor: theme.modalBg, width: '85%' }]}>
-        <Text style={[styles.title, { fontSize: 22, marginBottom: 10 }]}>Adicionar Item Extra</Text>
-        <Text style={{ fontSize: 12, color: theme.subtitle, marginBottom: 15, textAlign: 'center' }}>
+        <ModalHeader title="Adicionar Item Extra" onClose={onClose} />
+        <Text style={{ fontSize: 12, color: theme.subtitle, marginBottom: 15, alignSelf: 'flex-start' }}>
           Este item é temporário e não afeta sua lista original.
         </Text>
         <View style={{ width: '100%', zIndex: 12 }}>
@@ -155,20 +131,7 @@ export const ExtraItemModal = ({ visible, input, quantity, onClose, onAdd, onCha
           onFocus={onBlurInput}
           placeholderTextColor={isDark ? '#858585' : '#999'}
         />
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 15, width: '100%' }}>
-          <TouchableOpacity 
-            style={[styles.addBtn, { flex: 1, backgroundColor: theme.cancelBtn }]} 
-            onPress={onClose}
-          >
-            <Text style={styles.addBtnText}>Cancelar</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={[styles.addBtn, { flex: 1, backgroundColor: theme.accent }]} 
-            onPress={onAdd}
-          >
-            <Text style={styles.addBtnText}>Adicionar</Text>
-          </TouchableOpacity>
-        </View>
+        <IconButton icon="add" variant="filled" size="lg" accessibilityLabel={APP_STRINGS.buttons.add} onPress={onAdd} style={{ alignSelf: 'flex-end', marginTop: 4 }} />
       </View>
     </View>
   </Modal>
