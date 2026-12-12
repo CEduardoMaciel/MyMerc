@@ -17,6 +17,11 @@ export const getQuickListsKey = (user: string) => {
   return `quickLists${sanitized}`;
 };
 
+export const getHistoryKey = (user: string) => {
+  const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `itemHistory${sanitized}`;
+};
+
 export const getSettingsKey = (user: string) => {
   const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
   return `settings${sanitized}`;

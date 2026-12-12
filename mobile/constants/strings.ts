@@ -56,6 +56,23 @@ export const APP_STRINGS = {
     notPurchased: 'Itens não comprados',
     viewItems: 'Ver itens',
     generateQuickList: 'Gerar listagem rápida',
+    undo: 'Desfazer',
+    sendItem: 'Adicionar item',
+    changeCategory: 'Mudar categoria',
+  },
+  /** Tela da lista e entrada de itens (RF01 a RF04). */
+  home: {
+    entryPlaceholder: 'Adicionar item… ex.: 2 leite',
+    entryLabel: 'Item a adicionar',
+    suggestionsLabel: 'Sugestões',
+    suggestionInList: (name: string) => `${name}, já está na lista`,
+    itemAdded: (name: string, grupo: string) => `${name} adicionado em ${grupo}`,
+    itemMerged: (name: string, before: string, after: string) => `${name}: ${before} → ${after}`,
+    itemMoved: (name: string, grupo: string) => `${name} movido para ${grupo}`,
+  },
+  /** Títulos dos painéis inferiores (RF05). */
+  sheets: {
+    chooseCategory: 'Escolher categoria',
   },
   errors: {
     title: 'Erro',

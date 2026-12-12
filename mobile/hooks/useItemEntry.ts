@@ -1,0 +1,129 @@
+import { useCallback, useMemo, useState } from 'react';
+import type { Grupo, Item } from '../constants/constants';
+import { APP_STRINGS } from '../constants/strings';
+import { haptics } from '../services/haptics';
+import { sugestoes } from '../sugestoes';
+import { findInCatalog, getSuggestions, resolveCategory, type Catalog, type Suggestion } from '../utils/itemHistory';
+import { addOrMergeItem, changeItemGroup, type ItemDraft } from '../utils/listOps';
+import { parseItemInput, parseItemQuery } from '../utils/parseItemInput';
+import { formatQuantityWithUnit, normalizeKey } from '../utils/text';
+import { useItemHistory } from './useItemHistory';
+import type { useUndo } from './useUndo';
+
+const catalog = sugestoes as Catalog;
+
+interface UseItemEntryProps {
+  items: Item[];
+  setItems: (items: Item[]) => void;
+  undo: Pick<ReturnType<typeof useUndo>, 'show' | 'showUndo'>;
+  /** Campos extras dos itens criados por esta barra (ex.: item extra no modo compras). */
+  newItemExtra?: Partial<Item>;
+  /** Chamado depois de adicionar ou somar um item. */
+  onItemAdded?: (item: Item) => void;
+}
+
+/** Item cuja categoria está sendo escolhida no painel (aberto pelo Mudar do aviso). */
+interface CategoryTarget {
+  id: string;
+  name: string;
+  grupo: Grupo;
+}
+
+/**
+ * Entrada de itens (RF01, RF02 e RF03): interpreta o texto, sugere chips, escolhe a categoria
+ * sem interromper e avisa com Mudar (item novo) ou Desfazer (quantidade somada).
+ */
+export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded }: UseItemEntryProps) => {
+  const { history, recordUse, recordGroup } = useItemHistory();
+  const [input, setInput] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [categoryTarget, setCategoryTarget] = useState<CategoryTarget | null>(null);
+
+  const parsed = useMemo(() => parseItemInput(input), [input]);
+
+  const suggestions = useMemo(() => {
+    if (!focused) return [];
+    const listKeys = new Set(items.map(i => normalizeKey(i.name)));
+    return getSuggestions({ query: parseItemQuery(input).query, history, catalog, listKeys });
+  }, [focused, input, items, history]);
+
+  const addDraft = useCallback((draft: ItemDraft) => {
+    const snapshot = items;
+    const result = addOrMergeItem(items, draft, newItemExtra);
+    setItems(result.items);
+    recordUse(result.item);
+    setInput('');
+    haptics.light();
+    onItemAdded?.(result.item);
+
+    if (result.kind === 'merged') {
+      const { name, quantidade, unidade } = result.item;
+      undo.showUndo(
+        APP_STRINGS.home.itemMerged(name, formatQuantityWithUnit(result.before, unidade), formatQuantityWithUnit(quantidade, unidade)),
+        () => setItems(snapshot),
+      );
+    } else {
+      const { id, name, grupo } = result.item;
+      undo.show(APP_STRINGS.home.itemAdded(name, grupo), {
+        icon: 'drive-file-move',
+        accessibilityLabel: APP_STRINGS.buttons.changeCategory,
+        onPress: () => setCategoryTarget({ id, name, grupo }),
+      });
+    }
+  }, [items, setItems, newItemExtra, recordUse, onItemAdded, undo]);
+
+  /** Botão de enviar ou Enter: adiciona o que foi digitado. */
+  const submit = useCallback(() => {
+    if (!parsed) return;
+    // Usa a grafia já conhecida (histórico ou catálogo), que traz os acentos: "acucar" → "Açúcar".
+    const known = history[normalizeKey(parsed.name)]?.name ?? findInCatalog(parsed.name, catalog)?.name;
+    addDraft({
+      name: known ?? parsed.name,
+      quantidade: parsed.quantidade,
+      unidade: parsed.unidade,
+      grupo: resolveCategory(parsed.name, history, catalog),
+    });
+  }, [parsed, history, addDraft]);
+
+  /** Toque num chip: usa nome, categoria e unidade da sugestão e mantém a quantidade já digitada. */
+  const selectSuggestion = useCallback((s: Suggestion) => {
+    const typed = parseItemQuery(input);
+    addDraft({
+      name: s.name,
+      quantidade: typed.quantidade ?? 1,
+      unidade: typed.unidade ?? s.unidade,
+      grupo: s.grupo,
+    });
+  }, [input, addDraft]);
+
+  /** Escolha no painel de categorias: move o item, aprende a correção e oferece Desfazer. */
+  const changeCategory = useCallback((grupo: Grupo) => {
+    const target = categoryTarget;
+    setCategoryTarget(null);
+    if (!target || target.grupo === grupo) return;
+    const snapshot = items;
+    setItems(changeItemGroup(items, target.id, grupo));
+    recordGroup(target.name, grupo);
+    undo.showUndo(APP_STRINGS.home.itemMoved(target.name, grupo), () => {
+      setItems(snapshot);
+      recordGroup(target.name, target.grupo);
+    });
+  }, [categoryTarget, items, setItems, recordGroup, undo]);
+
+  return {
+    input,
+    setInput,
+    canSubmit: parsed !== null,
+    focused,
+    setFocused,
+    suggestions,
+    submit,
+    selectSuggestion,
+    categorySheet: {
+      visible: categoryTarget !== null,
+      selected: categoryTarget?.grupo,
+      onSelect: changeCategory,
+      onClose: () => setCategoryTarget(null),
+    },
+  };
+};

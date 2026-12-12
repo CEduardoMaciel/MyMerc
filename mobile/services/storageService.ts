@@ -2,8 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import {
   USER_CRED_KEY, PROFILES_KEY, SETTINGS_GLOBAL_KEY,
-  getActiveListKey, getSavedKey, getQuickListsKey,
+  getActiveListKey, getSavedKey, getQuickListsKey, getHistoryKey,
 } from '../app/utils';
+import type { ItemHistory } from '../utils/itemHistory';
 import { Item, QuickList } from '../constants/constants';
 import { normalizeItems } from '../utils/normalizeItem';
 
@@ -122,6 +123,16 @@ export const storageService = {
     await writeJson(getQuickListsKey(user), lists);
   },
 
+  /** Histórico de itens do perfil (RF02). Só existe no AsyncStorage, não precisa de migração. */
+  async getItemHistory(user: string): Promise<ItemHistory> {
+    const raw = await AsyncStorage.getItem(getHistoryKey(user));
+    return raw ? (JSON.parse(raw) as ItemHistory) : {};
+  },
+
+  async saveItemHistory(user: string, history: ItemHistory) {
+    await writeJson(getHistoryKey(user), history);
+  },
+
   async getSettings<T>(): Promise<T | null> {
     return readJson<T | null>(SETTINGS_GLOBAL_KEY, null);
   },
@@ -130,10 +141,10 @@ export const storageService = {
     await writeJson(SETTINGS_GLOBAL_KEY, settings);
   },
 
-  /** Apaga lista ativa, listas salvas e listagens rápidas de um perfil, nos dois armazenamentos. */
+  /** Apaga lista ativa, listas salvas, listagens rápidas e histórico de um perfil, nos dois armazenamentos. */
   async deleteUserData(user: string) {
-    const keys = [getActiveListKey(user), getSavedKey(user), getQuickListsKey(user)];
-    await AsyncStorage.multiRemove(keys);
-    for (const key of keys) await SecureStore.deleteItemAsync(key);
+    const legacyKeys = [getActiveListKey(user), getSavedKey(user), getQuickListsKey(user)];
+    await AsyncStorage.multiRemove([...legacyKeys, getHistoryKey(user)]);
+    for (const key of legacyKeys) await SecureStore.deleteItemAsync(key);
   },
 };

@@ -1,4 +1,5 @@
 import type { Unidade } from '../constants/constants';
+import { normalizeKey, stripAccents } from './text';
 
 /** Resultado da interpretação do texto digitado na barra de entrada (RF01). */
 export interface ParsedItemInput {
@@ -31,8 +32,6 @@ const TRAILING_X_BEFORE = new RegExp(`^(.+?)\\s+x\\s*${NUM}$`, 'i');    // "leit
 const TRAILING_X_AFTER = new RegExp(`^(.+?)\\s+${NUM}\\s*x$`, 'i');     // "leite 2x"
 const TRAILING_NUM = new RegExp(`^(.+?)\\s+${NUM}$`);                   // "leite 2"
 
-const stripAccents = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
 /** Converte a grafia digitada em unidade, aceitando plural e maiúsculas ("Pacotes" → pct). */
 const toUnit = (word: string): Unidade | null => {
   const key = stripAccents(word).toLowerCase();
@@ -51,9 +50,35 @@ const formatName = (raw: string) => {
   return (clean.charAt(0).toUpperCase() + clean.slice(1)).slice(0, MAX_NAME_LENGTH).trim();
 };
 
-const build = (rawName: string | undefined, quantidade: number, unidade: Unidade): ParsedItemInput | null => {
-  const name = formatName(rawName ?? '');
-  return name ? { name, quantidade, unidade } : null;
+/** Partes do texto: o nome bruto e, se foram digitadas, a quantidade e a unidade. */
+interface SplitInput {
+  rawName: string;
+  quantidade?: number;
+  unidade?: Unidade;
+}
+
+const split = (input: string): SplitInput => {
+  const text = input.trim().replace(/\s+/g, ' ');
+
+  let m = text.match(ONLY_NUMBER);
+  if (m) return { rawName: '', quantidade: toQuantity(m[1]) };
+
+  m = text.match(LEADING_X);
+  if (m) return { rawName: m[2], quantidade: toQuantity(m[1]) };
+
+  m = text.match(LEADING_UNIT);
+  if (m) {
+    const unidade = toUnit(m[2]);
+    if (unidade) return { rawName: m[3] ?? '', quantidade: toQuantity(m[1]), unidade };
+  }
+
+  m = text.match(LEADING_NUM);
+  if (m) return { rawName: m[2] ?? '', quantidade: toQuantity(m[1]) };
+
+  m = text.match(TRAILING_X_BEFORE) ?? text.match(TRAILING_X_AFTER) ?? text.match(TRAILING_NUM);
+  if (m) return { rawName: m[1], quantidade: toQuantity(m[2]) };
+
+  return { rawName: text };
 };
 
 /**
@@ -62,23 +87,19 @@ const build = (rawName: string | undefined, quantidade: number, unidade: Unidade
  * Retorna `null` quando não há nome (campo vazio ou só com número).
  */
 export const parseItemInput = (input: string): ParsedItemInput | null => {
-  const text = input.trim().replace(/\s+/g, ' ');
-  if (!text || ONLY_NUMBER.test(text)) return null;
+  const { rawName, quantidade = 1, unidade = 'un' } = split(input);
+  const name = formatName(rawName);
+  return name ? { name, quantidade, unidade } : null;
+};
 
-  let m = text.match(LEADING_X);
-  if (m) return build(m[2], toQuantity(m[1]), 'un');
+/** Texto de busca das sugestões (RF02): o nome normalizado e a quantidade/unidade, só se foram digitadas ("3 ban" → "ban", 3). */
+export interface ItemQuery {
+  query: string;
+  quantidade?: number;
+  unidade?: Unidade;
+}
 
-  m = text.match(LEADING_UNIT);
-  if (m) {
-    const unidade = toUnit(m[2]);
-    if (unidade) return build(m[3], toQuantity(m[1]), unidade);
-  }
-
-  m = text.match(LEADING_NUM);
-  if (m) return build(m[2], toQuantity(m[1]), 'un');
-
-  m = text.match(TRAILING_X_BEFORE) ?? text.match(TRAILING_X_AFTER) ?? text.match(TRAILING_NUM);
-  if (m) return build(m[1], toQuantity(m[2]), 'un');
-
-  return build(text, 1, 'un');
+export const parseItemQuery = (input: string): ItemQuery => {
+  const { rawName, quantidade, unidade } = split(input);
+  return { query: normalizeKey(rawName), quantidade, unidade };
 };

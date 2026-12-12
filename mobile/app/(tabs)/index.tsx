@@ -1,11 +1,10 @@
-﻿﻿﻿﻿﻿﻿import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, Alert, Modal, type TextInputInstance } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, type TextInputInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Logo } from '@/components/logo';
 import SplashScreen from '../SplashScreen';
-import { formatDecimal } from '../utils';
 import { groupIcons, QuickList, Item } from '../../constants/constants';
 import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
 import { useShoppingList } from '../../hooks/useShoppingList';
@@ -14,18 +13,22 @@ import { ItemEditModal } from '../../components/modals/ItemEditModal';
 import { SaveListModal } from '../../components/modals/SaveListModal';
 import { SavedListsModal } from '../../components/modals/SavedListsModal';
 import { PreviewSavedListModal } from '../../components/modals/PreviewSavedListModal';
-import { GroupSelectionModal } from '../../components/modals/GroupSelectionModal';
 import { QuickListsModal } from '../../components/modals/QuickListsModal';
 import { HomeShoppingItemRow } from '../../components/HomeShoppingItemRow';
 import { createStyles } from './style';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
-import { IconButton } from '../../components/common';
+import { IconButton, Snackbar } from '../../components/common';
+import { EntryBar } from '../../components/home/EntryBar';
+import { SuggestionChips } from '../../components/home/SuggestionChips';
+import { CategoryPickerSheet } from '../../components/sheets/CategoryPickerSheet';
+import { useUndo } from '../../hooks/useUndo';
+import { useItemEntry } from '../../hooks/useItemEntry';
+import { useKeyboardVisible } from '../../hooks/useKeyboardVisible';
 
 export default function HomeScreen() {
   const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>('none');
   const [isQuickListsModalVisible, setIsQuickListsModalVisible] = useState(false);
-  const quantidadeInputRef = useRef<TextInputInstance>(null);
   const [previewQuickList, setPreviewQuickList] = useState<QuickList | null>(null);
   const [showQuickListPromptOnLogin, setShowQuickListPromptOnLogin] = useState(false); // Novo estado
   const router = useRouter();
@@ -41,15 +44,20 @@ export default function HomeScreen() {
   } = useAuthAndDataLoading();
 
   const {
-    input, setInput, quantidade, setQuantidade, showSuggestions, setShowSuggestions,
-    pendingItemName, setPendingItemName, pendingItemQuantity, setPendingItemQuantity,
-    isGroupModalVisible, setIsGroupModalVisible,
-    editingItem, setEditingItem, editQuantity, setEditQuantity,
+    editingItem, editQuantity, setEditQuantity,
     isEditModalVisible, setIsEditModalVisible,
-    filteredSuggestions, handleAddItem, finalizeAddItem, handleDeleteItem,
-    openEditModal, handleSaveEdit, handleDeleteAll, handleLoadQuickListItems,
-    displayList, toggleGroup, totalItems, setExpandedGroups
-  } = useShoppingList({ items, setItems, inputRef, quantidadeInputRef, sortBy });
+    handleDeleteItem, openEditModal, handleSaveEdit, handleDeleteAll, handleLoadQuickListItems,
+    displayList, toggleGroup, expandGroup, totalItems, setExpandedGroups
+  } = useShoppingList({ items, setItems, sortBy });
+
+  const undo = useUndo();
+  const keyboardVisible = useKeyboardVisible();
+  const entry = useItemEntry({
+    items,
+    setItems,
+    undo,
+    onItemAdded: (item) => expandGroup(item.grupo),
+  });
 
   const {
     isSavedListsModalVisible, setIsSavedListsModalVisible, isSaveModalVisible, setIsSaveModalVisible,
@@ -151,7 +159,9 @@ export default function HomeScreen() {
   };
 
   return (
-    <View style={[styles.container, { paddingBottom: 16 + insets.bottom }]}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    {/* Com o teclado aberto, ele já cobre a barra de navegação: o respiro inferior some. */}
+    <View style={[styles.container, { paddingBottom: (keyboardVisible ? 8 : 12) + (keyboardVisible ? 0 : insets.bottom) }]}>
       <View style={{ alignSelf: 'flex-start', marginBottom: 10, marginLeft: -10 }}>
         <Logo />
       </View>
@@ -183,62 +193,6 @@ export default function HomeScreen() {
             color={theme.subtitle}
             accessibilityLabel={APP_STRINGS.buttons.logout}
             onPress={handleLogout}
-          />
-        </View>
-      </View>
-
-      <View style={{ marginBottom: 20 }}>
-        <Text style={{ color: theme.subtitle, marginBottom: 8 }}>O que vamos comprar hoje?</Text>
-      <View style={{ zIndex: 10 }}>
-        <TextInput
-          ref={inputRef}
-          style={styles.input}
-          placeholder="Nome do item"
-          value={input}
-          placeholderTextColor={isDark ? '#858585' : '#999'}
-          onChangeText={(value) => {
-            setInput(value);
-            setShowSuggestions(true);
-          }}
-          onFocus={() => setShowSuggestions(true)}
-        />
-        {showSuggestions && filteredSuggestions.length > 0 && (
-          <View style={styles.suggestionBox}>
-            {filteredSuggestions.map(({ item }) => (
-              <TouchableOpacity
-                key={item}
-                style={styles.suggestionItem}
-                onPress={() => {
-                  setInput(item);
-                  setShowSuggestions(false);
-                  quantidadeInputRef.current?.focus(); // Foca na quantidade após selecionar a sugestão
-                }}>
-                <Text style={{ color: theme.text }}>{item}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-      </View>
-
-        <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-          <TextInput
-            ref={quantidadeInputRef}
-            style={[styles.quantidadeText, { width: 110 }]}
-            placeholder="Quantidade"
-            value={quantidade}
-            placeholderTextColor={isDark ? '#858585' : '#999'}
-            onChangeText={setQuantidade}
-            onFocus={() => setShowSuggestions(false)} // Esconde sugestões ao focar na quantidade
-            keyboardType="numeric"
-          />
-          <IconButton
-            icon="add"
-            variant="filled"
-            size="lg"
-            color={theme.accent}
-            accessibilityLabel={APP_STRINGS.buttons.add}
-            onPress={handleAddItem}
-            style={{ marginBottom: 12 }}
           />
         </View>
       </View>
@@ -291,9 +245,12 @@ export default function HomeScreen() {
         }}
         ListEmptyComponent={<Text style={{ textAlign: 'center', color: theme.subtitle, marginTop: 10 }}>Nenhum item salvo.</Text>}
         style={styles.list}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, paddingBottom: 10 }}>
+      {!keyboardVisible && (
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, paddingBottom: 6 }}>
         <IconButton
           icon="bookmark-add"
           color={theme.orange}
@@ -310,6 +267,24 @@ export default function HomeScreen() {
           disabled={items.length === 0}
         />
       </View>
+      )}
+
+      <Snackbar snackbar={undo.snackbar} style={{ marginTop: 8 }} />
+      <SuggestionChips suggestions={entry.suggestions} onSelect={entry.selectSuggestion} />
+      <View style={{ marginTop: entry.suggestions.length > 0 ? 2 : 8 }}>
+        <EntryBar
+          ref={inputRef}
+          value={entry.input}
+          onChangeText={entry.setInput}
+          onSubmit={entry.submit}
+          canSubmit={entry.canSubmit}
+          isDark={isDark}
+          onFocus={() => entry.setFocused(true)}
+          onBlur={() => entry.setFocused(false)}
+        />
+      </View>
+
+      <CategoryPickerSheet {...entry.categorySheet} />
 
       <ItemEditModal
         visible={isEditModalVisible}
@@ -344,17 +319,6 @@ export default function HomeScreen() {
         onCancel={() => setIsPreviewModalVisible(false)}
       />
 
-      <GroupSelectionModal
-        visible={isGroupModalVisible}
-        pendingItemName={pendingItemName}
-        onSelectGroup={finalizeAddItem}
-        onCancel={() => {
-          setIsGroupModalVisible(false);
-          setPendingItemName('');
-          setPendingItemQuantity('');
-        }}
-      />
-
       <QuickListsModal 
         visible={isQuickListsModalVisible}
         quickLists={quickLists}
@@ -371,5 +335,6 @@ export default function HomeScreen() {
         onCancel={() => setPreviewQuickList(null)}
       />
     </View>
+    </KeyboardAvoidingView>
   );
 }

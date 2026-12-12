@@ -4,12 +4,16 @@ import { MaterialIcons } from '@expo/vector-icons';
 export const UNIDADES = ['un', 'kg', 'g', 'l', 'ml', 'pct', 'cx', 'dz', 'bdj'] as const;
 export type Unidade = typeof UNIDADES[number];
 
+/** Categorias do app, na ordem fixa em que aparecem na grade de escolha. */
+export const GRUPOS = ['Alimentício', 'Bebidas', 'Escolar', 'Frios', 'Frutas', 'Higiene', 'Outros', 'Padaria', 'PetShop', 'Utilidades'] as const;
+export type Grupo = typeof GRUPOS[number];
+
 export interface Item {
   id: string;
   name: string;
   quantidade: number;
   unidade: Unidade;
-  grupo: 'Alimentício' | 'Higiene' | 'Frios' | 'Frutas' | 'Padaria' | 'Bebidas' | 'PetShop' | 'Utilidades' | 'Escolar' | 'Outros';
+  grupo: Grupo;
   isTemp?: boolean;
   status?: 'pending' | 'confirmed' | 'not_purchased';
   isConfirming?: boolean;
