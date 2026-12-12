@@ -11,11 +11,12 @@ Use sempre os componentes de `components/common/`. Não crie um `TouchableOpacit
 | Componente | Quando usar | Aparência |
 |---|---|---|
 | `IconButton` `variant="filled"` `size="lg"` | **A ação principal** do painel (Salvar, Finalizar, Adicionar) | Círculo de 52px, fundo `theme.accent`, ícone branco |
-| `IconButton` (padrão `tonal`) | Ações secundárias, de navegação e de barra (listas salvas, configurações) | Círculo com fundo suave (tom claro da cor) |
+| `IconButton` (padrão `tonal`) | Ações secundárias, de navegação e de barra (listagens rápidas, menu ⋯, configurações) | Círculo com fundo suave (tom claro da cor) |
 | `Fab` | **A ação principal da tela** (ir às compras, finalizar). Some com o teclado aberto | Círculo verde de 60px no canto inferior direito, acima do rodapé |
 | `BottomSheet` | Todo painel: detalhes, salvar, listas, resumo, menu ⋯ (ver "Painéis inferiores") | Painel que sobe da base, com alça, título e "✕" (ou "←") |
 | `ModalHeader` | Uso interno do `BottomSheet`. Não usar direto nas telas | Título à esquerda, "✕" (ou "←") à direita |
 | `Snackbar` | Aviso no rodapé com uma ação (Desfazer, Mudar). Ver "Agir e permitir desfazer" | Faixa escura com texto e uma ação só com ícone |
+| `SavedListBanners` | Listas salvas no início da tela inicial, como banners que rolam para o lado. Tocar abre a prévia | Cartões coloridos com nome, quantidade e ícones das categorias |
 | `Chip` | Sugestões tocáveis (itens frequentes, autocompletar) | Pílula com texto: é uma sugestão de conteúdo, não um botão de ação |
 | `QuantityStepper` | Quantidade do item (− número +). No mínimo, o − vira lixeira | Botões `sm` e o número tocável para digitar |
 | `SwipeableRow` | Linha de lista com gestos (ver "Gestos") | Fundo colorido com ícone ao deslizar |

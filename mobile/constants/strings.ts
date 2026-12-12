@@ -47,7 +47,6 @@ export const APP_STRINGS = {
     restart: 'Reiniciar',
     createProfile: 'Criar perfil',
     saveList: 'Salvar lista',
-    savedLists: 'Listas salvas',
     quickLists: 'Listagens rápidas',
     settings: 'Configurações',
     sort: 'Ordenar',
@@ -103,7 +102,6 @@ export const APP_STRINGS = {
   sheets: {
     chooseCategory: 'Escolher categoria',
     itemDetails: 'Detalhes do item',
-    savedLists: 'Listas salvas',
     saveList: 'Salvar lista',
     quickLists: 'Listagens rápidas',
     notPurchased: 'Não encontrados',
@@ -151,7 +149,7 @@ export const APP_STRINGS = {
     counter: (n: number, max: number) => `${n}/${max} listas salvas`,
   },
   savedLists: {
-    empty: 'Nenhuma lista salva ainda.',
+    bannersTitle: 'Suas listas salvas',
     itemCount: (n: number) => `${n} ${n === 1 ? 'item' : 'itens'}`,
     open: (name: string) => `Ver lista ${name}`,
     delete: (name: string) => `Excluir lista ${name}`,

@@ -10,7 +10,8 @@ import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
 import { useShoppingList } from '../../hooks/useShoppingList';
 import { useSavedLists, MAX_SAVED_LISTS } from '../../hooks/useSavedLists';
 import { SaveListSheet } from '../../components/sheets/SaveListSheet';
-import { SavedListsSheet } from '../../components/sheets/SavedListsSheet';
+import { SavedListPreviewSheet } from '../../components/sheets/SavedListPreviewSheet';
+import { SavedListBanners } from '../../components/home/SavedListBanners';
 import { QuickListsSheet } from '../../components/sheets/QuickListsSheet';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
@@ -136,13 +137,6 @@ export default function HomeScreen() {
 
   const headerActions = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-      <IconButton
-        icon="list-alt"
-        variant="ghost"
-        badge={savedPurchases.length}
-        accessibilityLabel={APP_STRINGS.buttons.savedLists}
-        onPress={() => saved.setIsSavedListsVisible(true)}
-      />
       {quickLists.length > 0 && (
         <IconButton
           icon="flash-on"
@@ -186,7 +180,12 @@ export default function HomeScreen() {
             />
           )}
           stickySectionHeadersEnabled
-          ListHeaderComponent={<LargeTitle subtitle={listSummary(items)} />}
+          ListHeaderComponent={
+            <>
+              <SavedListBanners savedPurchases={savedPurchases} onOpen={saved.openPreview} />
+              <LargeTitle subtitle={listSummary(items)} />
+            </>
+          }
           ListEmptyComponent={<EmptyState frequent={entry.frequent} onSelect={entry.selectSuggestion} />}
           onScroll={e => scrollY.set(e.nativeEvent.contentOffset.y)}
           scrollEventThrottle={16}
@@ -253,12 +252,11 @@ export default function HomeScreen() {
         hint={APP_STRINGS.saveList.counter(savedPurchases.length, MAX_SAVED_LISTS)}
       />
 
-      <SavedListsSheet
-        visible={saved.isSavedListsVisible}
-        savedPurchases={savedPurchases}
+      <SavedListPreviewSheet
+        list={saved.previewList}
         onLoad={saved.handleLoadSavedList}
         onDelete={saved.handleDeleteSavedList}
-        onClose={() => saved.setIsSavedListsVisible(false)}
+        onClose={saved.closePreview}
       />
 
       <QuickListsSheet

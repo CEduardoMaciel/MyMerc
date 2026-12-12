@@ -22,7 +22,8 @@ interface UseSavedListsProps {
  * O alerta do sistema fica só para limites e erros.
  */
 export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchases, userName, undo }: UseSavedListsProps) => {
-  const [isSavedListsVisible, setIsSavedListsVisible] = useState(false);
+  /** Lista salva aberta na prévia (tocada num banner da tela inicial). */
+  const [previewList, setPreviewList] = useState<SavedPurchase | null>(null);
   const [isSaveVisible, setIsSaveVisible] = useState(false);
   const [saveName, setSaveName] = useState('');
   const user = userName.toLowerCase();
@@ -73,7 +74,7 @@ export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchas
   const handleLoadSavedList = useCallback((list: SavedPurchase) => {
     const snapshot = items;
     setItems(list.items);
-    setIsSavedListsVisible(false);
+    setPreviewList(null);
     if (snapshot.length > 0) {
       undo.showUndo(APP_STRINGS.savedLists.loaded(list.name), () => setItems(snapshot));
     } else {
@@ -84,13 +85,15 @@ export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchas
   const handleDeleteSavedList = useCallback(async (list: SavedPurchase) => {
     const previous = savedPurchases;
     if (!(await persist(previous.filter(p => p.name !== list.name)))) return;
+    setPreviewList(null);
     haptics.medium();
     undo.showUndo(APP_STRINGS.savedLists.deleted(list.name), () => { persist(previous); });
   }, [savedPurchases, persist, undo]);
 
   return {
-    isSavedListsVisible,
-    setIsSavedListsVisible,
+    previewList,
+    openPreview: setPreviewList,
+    closePreview: () => setPreviewList(null),
     isSaveVisible,
     setIsSaveVisible,
     openSave,
