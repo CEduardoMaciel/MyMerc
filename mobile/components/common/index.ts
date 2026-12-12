@@ -7,3 +7,4 @@ export * from './QuantityStepper';
 export * from './SwipeableRow';
 export * from './Fab';
 export * from './LargeTitleHeader';
+export * from './Watermark';

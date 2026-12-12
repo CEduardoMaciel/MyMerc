@@ -14,7 +14,7 @@ import { SavedListsSheet } from '../../components/sheets/SavedListsSheet';
 import { QuickListsSheet } from '../../components/sheets/QuickListsSheet';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
-import { IconButton, Snackbar, Fab, CompactTopBar, LargeTitle } from '../../components/common';
+import { IconButton, Snackbar, Fab, CompactTopBar, LargeTitle, Watermark } from '../../components/common';
 import { EntryBar } from '../../components/home/EntryBar';
 import { SuggestionChips } from '../../components/home/SuggestionChips';
 import { GroupHeader } from '../../components/home/GroupHeader';
@@ -165,35 +165,38 @@ export default function HomeScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <CompactTopBar title={APP_STRINGS.home.title} scrollY={scrollY} leading={<Logo />} actions={headerActions} />
+      <CompactTopBar title={APP_STRINGS.home.title} scrollY={scrollY} actions={headerActions} />
 
-      <SectionList<Item, ListSection>
-        sections={list.sections}
-        keyExtractor={item => item.id}
-        renderSectionHeader={({ section }) => (
-          <GroupHeader grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={list.toggleGroup} />
-        )}
-        renderItem={({ item }) => (
-          <ItemRow
-            item={item}
-            animateIn={item.id === lastAddedId}
-            onOpenDetails={list.openDetails}
-            onIncrement={list.increment}
-            onDecrement={list.decrement}
-            onSetQuantity={list.setQuantity}
-            onDelete={list.deleteItem}
-          />
-        )}
-        stickySectionHeadersEnabled
-        ListHeaderComponent={<LargeTitle title={APP_STRINGS.home.title} subtitle={listSummary(items)} />}
-        ListEmptyComponent={<EmptyState frequent={entry.frequent} onSelect={entry.selectSuggestion} />}
-        onScroll={e => scrollY.set(e.nativeEvent.contentOffset.y)}
-        scrollEventThrottle={16}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: 88 }}
-        style={{ flex: 1 }}
-      />
+      <View style={{ flex: 1 }}>
+        <SectionList<Item, ListSection>
+          sections={list.sections}
+          keyExtractor={item => item.id}
+          renderSectionHeader={({ section }) => (
+            <GroupHeader grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={list.toggleGroup} />
+          )}
+          renderItem={({ item }) => (
+            <ItemRow
+              item={item}
+              animateIn={item.id === lastAddedId}
+              onOpenDetails={list.openDetails}
+              onIncrement={list.increment}
+              onDecrement={list.decrement}
+              onSetQuantity={list.setQuantity}
+              onDelete={list.deleteItem}
+            />
+          )}
+          stickySectionHeadersEnabled
+          ListHeaderComponent={<LargeTitle title={APP_STRINGS.home.title} subtitle={listSummary(items)} />}
+          ListEmptyComponent={<EmptyState frequent={entry.frequent} onSelect={entry.selectSuggestion} />}
+          onScroll={e => scrollY.set(e.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={16}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: 88 }}
+          style={{ flex: 1 }}
+        />
+        {items.length > 0 && <Watermark />}
+      </View>
 
       {/* Rodapé: aviso, chips e barra de entrada. Com o teclado aberto, ele já cobre a barra de navegação. */}
       <View

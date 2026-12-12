@@ -11,7 +11,7 @@ import { useShoppingMode } from '../hooks/useShoppingMode';
 import { useItemEntry } from '../hooks/useItemEntry';
 import { useUndo } from '../hooks/useUndo';
 import { useKeyboardVisible } from '../hooks/useKeyboardVisible';
-import { Snackbar, Fab } from '../components/common';
+import { Snackbar, Fab, Watermark } from '../components/common';
 import { EntryBar } from '../components/home/EntryBar';
 import { SuggestionChips } from '../components/home/SuggestionChips';
 import { GroupHeader } from '../components/home/GroupHeader';
@@ -83,38 +83,41 @@ export default function ConfirmacaoScreen() {
         onMenu={() => setIsMenuVisible(true)}
       />
 
-      <SectionList<Item, ShoppingSection>
-        sections={shopping.sections}
-        keyExtractor={item => item.id}
-        renderSectionHeader={({ section }) => (
-          section.grupo === null ? (
-            <CartHeader count={section.count} collapsed={section.collapsed} onToggle={() => shopping.toggleGroup(CART_SECTION_KEY)} />
-          ) : (
-            <GroupHeader grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={shopping.toggleGroup} />
-          )
-        )}
-        renderItem={({ item }) => (
-          <ShoppingRow
-            item={item}
-            onToggle={shopping.toggleItem}
-            onOpenDetails={shopping.openDetails}
-            onNotFound={shopping.markNotFound}
-            onDeleteExtra={shopping.deleteExtra}
-          />
-        )}
-        stickySectionHeadersEnabled
-        ListEmptyComponent={
-          shopping.shoppingItems.length === 0 ? (
-            <Text style={{ textAlign: 'center', marginTop: 40, paddingHorizontal: 24, fontSize: 16, color: theme.subtitle }}>
-              {APP_STRINGS.shopping.emptyList}
-            </Text>
-          ) : undefined
-        }
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={{ paddingBottom: 88 }}
-        style={{ flex: 1 }}
-      />
+      <View style={{ flex: 1 }}>
+        <SectionList<Item, ShoppingSection>
+          sections={shopping.sections}
+          keyExtractor={item => item.id}
+          renderSectionHeader={({ section }) => (
+            section.grupo === null ? (
+              <CartHeader count={section.count} collapsed={section.collapsed} onToggle={() => shopping.toggleGroup(CART_SECTION_KEY)} />
+            ) : (
+              <GroupHeader grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={shopping.toggleGroup} />
+            )
+          )}
+          renderItem={({ item }) => (
+            <ShoppingRow
+              item={item}
+              onToggle={shopping.toggleItem}
+              onOpenDetails={shopping.openDetails}
+              onNotFound={shopping.markNotFound}
+              onDeleteExtra={shopping.deleteExtra}
+            />
+          )}
+          stickySectionHeadersEnabled
+          ListEmptyComponent={
+            shopping.shoppingItems.length === 0 ? (
+              <Text style={{ textAlign: 'center', marginTop: 40, paddingHorizontal: 24, fontSize: 16, color: theme.subtitle }}>
+                {APP_STRINGS.shopping.emptyList}
+              </Text>
+            ) : undefined
+          }
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{ paddingBottom: 88 }}
+          style={{ flex: 1 }}
+        />
+        <Watermark />
+      </View>
 
       {/* Rodapé: aviso, chips e barra de entrada para itens extras (RF01). */}
       <View
