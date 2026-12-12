@@ -76,6 +76,24 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     }
   }, [items, setItems, newItemExtra, recordUse, onItemAdded, undo]);
 
+  /** Adiciona vários itens de uma vez (ex.: "Adicionar todos" de um banner), com um único Desfazer. */
+  const addSuggestions = useCallback((list: Suggestion[]) => {
+    if (list.length === 0) return;
+    const snapshot = items;
+    let next = items;
+    const added: Item[] = [];
+    for (const s of list) {
+      const result = addOrMergeItem(next, { name: s.name, quantidade: 1, unidade: s.unidade, grupo: s.grupo }, newItemExtra);
+      next = result.items;
+      added.push(result.item);
+    }
+    setItems(next);
+    added.forEach(recordUse);
+    haptics.light();
+    added.forEach(item => onItemAdded?.(item));
+    undo.showUndo(APP_STRINGS.home.itemsAdded(added.length), () => setItems(snapshot));
+  }, [items, setItems, newItemExtra, recordUse, onItemAdded, undo]);
+
   /** Botão de enviar ou Enter: adiciona o que foi digitado. */
   const submit = useCallback(() => {
     if (!parsed) return;
@@ -124,6 +142,7 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     frequent,
     submit,
     selectSuggestion,
+    addSuggestions,
     categorySheet: {
       visible: categoryTarget !== null,
       selected: categoryTarget?.grupo,

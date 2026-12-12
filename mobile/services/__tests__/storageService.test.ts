@@ -92,6 +92,7 @@ describe('storageService.deleteUserData', () => {
     await storageService.saveQuickLists('joao', []);
     await storageService.saveItemHistory('joao', {});
     await storageService.saveShoppingSession('joao', { statuses: {}, quantities: {}, extras: [] });
+    await storageService.saveBannerState('joao', { dismissed: {}, stats: {} });
     await storageService.saveActiveList('maria', []);
 
     await storageService.deleteUserData('joao');
@@ -101,6 +102,7 @@ describe('storageService.deleteUserData', () => {
     expect(await AsyncStorage.getItem('quickListsjoao')).toBeNull();
     expect(await AsyncStorage.getItem('itemHistoryjoao')).toBeNull();
     expect(await AsyncStorage.getItem('shoppingSessionjoao')).toBeNull();
+    expect(await AsyncStorage.getItem('bannerStatejoao')).toBeNull();
     expect(await AsyncStorage.getItem('activeListmaria')).not.toBeNull();
   });
 });

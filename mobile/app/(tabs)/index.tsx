@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import { View, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type TextInputInstance, type LayoutChangeEvent } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,9 @@ import { useShoppingList } from '../../hooks/useShoppingList';
 import { useSavedLists, MAX_SAVED_LISTS } from '../../hooks/useSavedLists';
 import { SaveListSheet } from '../../components/sheets/SaveListSheet';
 import { SavedListPreviewSheet } from '../../components/sheets/SavedListPreviewSheet';
-import { SavedListBanners } from '../../components/home/SavedListBanners';
+import { BannerCarousel } from '../../components/home/banners/BannerCarousel';
+import { useBanners } from '../../hooks/useBanners';
+import { normalizeKey } from '../../utils/text';
 import { QuickListsSheet } from '../../components/sheets/QuickListsSheet';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
@@ -62,6 +64,9 @@ export default function HomeScreen() {
   const entry = useItemEntry({ items, setItems, undo, onItemAdded: handleItemAdded });
 
   const saved = useSavedLists({ items, setItems, savedPurchases, setSavedPurchases, userName, undo });
+
+  const banners = useBanners({ items, undo });
+  const listKeys = useMemo(() => new Set(items.map(i => normalizeKey(i.name))), [items]);
 
   const theme = useAppTheme();
   const isDark = settings.theme === 'dark';
@@ -182,7 +187,17 @@ export default function HomeScreen() {
           stickySectionHeadersEnabled
           ListHeaderComponent={
             <>
-              <SavedListBanners savedPurchases={savedPurchases} onOpen={saved.openPreview} />
+              <BannerCarousel
+                banners={banners.banners}
+                listKeys={listKeys}
+                onResume={() => { banners.markUsed('resume'); handleConfirm(); }}
+                onOpenQuickList={() => { banners.markUsed('quickList'); setIsQuickListsVisible(true); }}
+                onAddSuggestion={(s, kind) => { banners.markUsed(kind); entry.selectSuggestion(s); }}
+                onAddAll={(list, kind) => { banners.markUsed(kind); entry.addSuggestions(list); }}
+                onSaveCurrent={() => { banners.markUsed('saveCurrent'); saved.openSave(); }}
+                onOpenSavedList={list => { banners.markUsed('savedList'); saved.openPreview(list); }}
+                onDismiss={banners.dismiss}
+              />
               <LargeTitle subtitle={listSummary(items)} />
             </>
           }

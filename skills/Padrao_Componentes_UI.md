@@ -16,7 +16,7 @@ Use sempre os componentes de `components/common/`. Não crie um `TouchableOpacit
 | `BottomSheet` | Todo painel: detalhes, salvar, listas, resumo, menu ⋯ (ver "Painéis inferiores") | Painel que sobe da base, com alça, título e "✕" (ou "←") |
 | `ModalHeader` | Uso interno do `BottomSheet`. Não usar direto nas telas | Título à esquerda, "✕" (ou "←") à direita |
 | `Snackbar` | Aviso no rodapé com uma ação (Desfazer, Mudar). Ver "Agir e permitir desfazer" | Faixa escura com texto e uma ação só com ícone |
-| `SavedListBanners` | Listas salvas no início da tela inicial, como banners que rolam para o lado. Tocar abre a prévia | Cartões coloridos com nome, quantidade e ícones das categorias |
+| `BannerCarousel` + `BannerCard` | Faixa de banners no início da tela inicial (compra em andamento, itens que faltam, listagens rápidas, listas salvas, convite para salvar, dicas). A regra de quais aparecem e em que ordem fica em `utils/banners.ts` | Cartões coloridos que rolam para o lado; cada um tem uma ação de um toque, e os dispensáveis têm ✕ e o gesto de arrastar para cima |
 | `Chip` | Sugestões tocáveis (itens frequentes, autocompletar) | Pílula com texto: é uma sugestão de conteúdo, não um botão de ação |
 | `QuantityStepper` | Quantidade do item (− número +). No mínimo, o − vira lixeira | Botões `sm` e o número tocável para digitar |
 | `SwipeableRow` | Linha de lista com gestos (ver "Gestos") | Fundo colorido com ícone ao deslizar |
@@ -79,6 +79,7 @@ Todo gesto precisa de um caminho alternativo visível na tela.
 | Modo compras | Deslizar para a esquerda | Fundo laranja, vai para não encontrados (extra: vermelho, exclui), com Desfazer | Painel de detalhes |
 | Modo compras | Deslizar para a direita ou tocar e segurar | Abre os detalhes | — |
 | Painéis | Arrastar para baixo | Fecha | "✕" |
+| Banners | Arrastar para cima | Dispensa por 3 dias (dica: de vez), com Desfazer | "✕" no canto do banner |
 
 - Use `SwipeableRow` com `onSwipeLeft` e `onSwipeRight`. A ação só dispara quando a linha é solta depois da metade.
 - Linhas tocáveis têm pelo menos 56 de altura.
