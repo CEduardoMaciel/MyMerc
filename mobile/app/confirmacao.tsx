@@ -22,6 +22,7 @@ import { FlyToCart, type Flight, type Point } from '../components/shopping/FlyTo
 import { CelebrationOverlay } from '../components/shopping/CelebrationOverlay';
 import type { Celebration } from '../utils/celebration';
 import { CategoryPickerSheet } from '../components/sheets/CategoryPickerSheet';
+import { PasteListSheet } from '../components/sheets/PasteListSheet';
 import { MenuSheet, type MenuEntry } from '../components/sheets/MenuSheet';
 import { NotPurchasedSheet } from '../components/sheets/NotPurchasedSheet';
 import { SummarySheet } from '../components/sheets/SummarySheet';
@@ -180,6 +181,8 @@ export default function ConfirmacaoScreen() {
       <FlyToCart flights={flights} to={cartPosition} onArrive={handleArrive} />
 
       <CategoryPickerSheet {...entry.categorySheet} />
+
+      <PasteListSheet {...entry.pasteSheet} />
 
       <ShoppingItemSheet
         item={shopping.detailsItem}

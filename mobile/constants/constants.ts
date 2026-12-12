@@ -91,3 +91,17 @@ export const groupColors: Record<Item['grupo'], string> = {
   PetShop: '#9C6B4E',
   Utilidades: '#5C7CBA',
 };
+
+/** Emoji de cada categoria, usado no texto da lista compartilhada (WhatsApp não mostra os ícones do app). */
+export const groupEmojis: Record<Item['grupo'], string> = {
+  Alimentício: '🍽️',
+  Bebidas: '🥤',
+  Escolar: '✏️',
+  Frios: '🧀',
+  Frutas: '🍎',
+  Higiene: '🧴',
+  Outros: '📦',
+  Padaria: '🥖',
+  PetShop: '🐾',
+  Utilidades: '🧰',
+};

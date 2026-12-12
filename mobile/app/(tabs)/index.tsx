@@ -27,6 +27,8 @@ import { GroupHeader } from '../../components/home/GroupHeader';
 import { ItemRow } from '../../components/home/ItemRow';
 import { EmptyState } from '../../components/home/EmptyState';
 import { CategoryPickerSheet } from '../../components/sheets/CategoryPickerSheet';
+import { PasteListSheet } from '../../components/sheets/PasteListSheet';
+import { shareList } from '../../services/share';
 import { ItemDetailsSheet } from '../../components/sheets/ItemDetailsSheet';
 import { MenuSheet, type MenuEntry } from '../../components/sheets/MenuSheet';
 import { useUndo } from '../../hooks/useUndo';
@@ -142,6 +144,7 @@ export default function HomeScreen() {
     { key: 'sort-category', icon: 'category', label: APP_STRINGS.menu.sortByCategory, checked: sortBy === 'none', onPress: () => setSortBy('none') },
     { key: 'sort-az', icon: 'sort-by-alpha', label: APP_STRINGS.menu.sortAlphabetical, checked: sortBy === 'alphabetical', onPress: () => setSortBy('alphabetical') },
     { key: 'save', icon: 'bookmark-add', label: APP_STRINGS.menu.saveList, disabled: items.length === 0, onPress: saved.openSave },
+    { key: 'share', icon: 'share', label: APP_STRINGS.menu.shareList, disabled: items.length === 0, onPress: () => shareList(items) },
     { key: 'clear', icon: 'delete-sweep', label: APP_STRINGS.menu.clearList, destructive: true, disabled: items.length === 0, onPress: list.clearList },
     { key: 'profile', icon: 'switch-account', label: APP_STRINGS.menu.switchProfile(userName), onPress: handleSwitchProfile },
     { key: 'settings', icon: 'settings', label: APP_STRINGS.menu.settings, onPress: () => router.push('/configuracao') },
@@ -249,6 +252,8 @@ export default function HomeScreen() {
       />
 
       <CategoryPickerSheet {...entry.categorySheet} />
+
+      <PasteListSheet {...entry.pasteSheet} />
 
       <ItemDetailsSheet
         item={list.detailsItem}

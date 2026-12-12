@@ -32,6 +32,10 @@ export const EntryBar = forwardRef<TextInputInstance, EntryBarProps>(
           onChangeText={onChangeText}
           onSubmitEditing={() => { if (canSubmit) onSubmit(); }}
           submitBehavior="submit"
+          // Várias linhas só para colar listas (WhatsApp) sem perder as quebras; Enter continua enviando.
+          multiline
+          scrollEnabled={false}
+          textAlignVertical="center"
           returnKeyType="send"
           autoCapitalize="sentences"
           autoCorrect={false}
@@ -41,7 +45,7 @@ export const EntryBar = forwardRef<TextInputInstance, EntryBarProps>(
           onFocus={onFocus}
           onBlur={onBlur}
           style={{
-            flex: 1, height: 48, borderRadius: 24, paddingHorizontal: 18, fontSize: 16,
+            flex: 1, height: 48, borderRadius: 24, paddingHorizontal: 18, paddingVertical: 0, fontSize: 16,
             backgroundColor: theme.inputBg, color: theme.text, borderWidth: 1, borderColor: theme.inputBorder,
           }}
         />

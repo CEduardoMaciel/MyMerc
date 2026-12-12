@@ -6,6 +6,7 @@ import type { SavedPurchase } from '../../services/storageService';
 import { BottomSheet } from '../common/BottomSheet';
 import { IconButton } from '../common/IconButton';
 import { ItemPreviewList } from './ItemPreviewList';
+import { shareList } from '../../services/share';
 
 interface SavedListPreviewSheetProps {
   /** Lista aberta. Null fecha o painel. */
@@ -40,6 +41,14 @@ export const SavedListPreviewSheet: React.FC<SavedListPreviewSheetProps> = ({ li
                 onPress={() => onDelete(shown)}
               />
             ) : <View />}
+            <View style={{ flex: 1 }} />
+            <IconButton
+              icon="share"
+              color={theme.buttonBlue}
+              accessibilityLabel={APP_STRINGS.savedLists.share(shown.name)}
+              onPress={() => shareList(shown.items, shown.name)}
+              style={{ marginRight: 12 }}
+            />
             <IconButton
               icon="playlist-add-check"
               variant="filled"

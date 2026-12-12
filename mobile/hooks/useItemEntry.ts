@@ -6,6 +6,7 @@ import { sugestoes } from '../sugestoes';
 import { findInCatalog, getSuggestions, resolveCategory, type Catalog, type Suggestion } from '../utils/itemHistory';
 import { addOrMergeItem, changeItemGroup, type ItemDraft } from '../utils/listOps';
 import { parseItemInput, parseItemQuery } from '../utils/parseItemInput';
+import { looksLikeList, parseListText } from '../utils/pasteList';
 import { formatQuantityWithUnit, normalizeKey } from '../utils/text';
 import { useItemHistory } from './useItemHistory';
 import type { useUndo } from './useUndo';
@@ -79,14 +80,14 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     }
   }, [items, setItems, newItemExtra, recordUse, onItemAdded, undo, history]);
 
-  /** Adiciona vários itens de uma vez (ex.: "Adicionar todos" de um banner), com um único Desfazer. */
-  const addSuggestions = useCallback((list: Suggestion[]) => {
-    if (list.length === 0) return;
+  /** Adiciona vários itens de uma vez (banner, lista colada), com um único Desfazer. */
+  const addDrafts = useCallback((drafts: ItemDraft[]) => {
+    if (drafts.length === 0) return;
     const snapshot = items;
     let next = items;
     const added: Item[] = [];
-    for (const s of list) {
-      const result = addOrMergeItem(next, { name: s.name, quantidade: 1, unidade: s.unidade, grupo: s.grupo }, newItemExtra);
+    for (const draft of drafts) {
+      const result = addOrMergeItem(next, draft, newItemExtra);
       next = result.items;
       added.push(result.item);
     }
@@ -97,18 +98,39 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     undo.showUndo(APP_STRINGS.home.itemsAdded(added.length), () => setItems(snapshot));
   }, [items, setItems, newItemExtra, recordUse, onItemAdded, undo]);
 
+  /** "Adicionar todos" de um banner. */
+  const addSuggestions = useCallback((list: Suggestion[]) => {
+    addDrafts(list.map(s => ({ name: s.name, quantidade: 1, unidade: s.unidade, grupo: s.grupo })));
+  }, [addDrafts]);
+
+  /** Lista colada na barra (WhatsApp, bloco de notas): os itens vão para a prévia em vez de virar um item só. */
+  const [pasted, setPasted] = useState<ItemDraft[] | null>(null);
+
+  const toDraft = useCallback((p: { name: string; quantidade: number; unidade: ItemDraft['unidade'] }): ItemDraft => ({
+    // Usa a grafia já conhecida (histórico ou catálogo), que traz os acentos: "acucar" → "Açúcar".
+    name: history[normalizeKey(p.name)]?.name ?? findInCatalog(p.name, catalog)?.name ?? p.name,
+    quantidade: p.quantidade,
+    unidade: p.unidade,
+    grupo: resolveCategory(p.name, history, catalog),
+  }), [history]);
+
+  const changeInput = useCallback((text: string) => {
+    // Colar chega de uma vez; digitar vem letra a letra. Só um salto grande com cara de lista abre a prévia.
+    if (text.length - input.length >= 3 && looksLikeList(text)) {
+      const drafts = parseListText(text).map(toDraft);
+      if (drafts.length > 1) {
+        setPasted(drafts);
+        return;
+      }
+    }
+    setInput(text);
+  }, [input, toDraft]);
+
   /** Botão de enviar ou Enter: adiciona o que foi digitado. */
   const submit = useCallback(() => {
     if (!parsed) return;
-    // Usa a grafia já conhecida (histórico ou catálogo), que traz os acentos: "acucar" → "Açúcar".
-    const known = history[normalizeKey(parsed.name)]?.name ?? findInCatalog(parsed.name, catalog)?.name;
-    addDraft({
-      name: known ?? parsed.name,
-      quantidade: parsed.quantidade,
-      unidade: parsed.unidade,
-      grupo: resolveCategory(parsed.name, history, catalog),
-    });
-  }, [parsed, history, addDraft]);
+    addDraft(toDraft(parsed));
+  }, [parsed, toDraft, addDraft]);
 
   /** Toque num chip: usa nome, categoria e unidade da sugestão e mantém a quantidade já digitada. */
   const selectSuggestion = useCallback((s: Suggestion) => {
@@ -137,7 +159,7 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
 
   return {
     input,
-    setInput,
+    setInput: changeInput,
     canSubmit: parsed !== null,
     focused,
     setFocused,
@@ -146,6 +168,11 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     submit,
     selectSuggestion,
     addSuggestions,
+    pasteSheet: {
+      drafts: pasted,
+      onConfirm: (drafts: ItemDraft[]) => { setPasted(null); addDrafts(drafts); },
+      onClose: () => setPasted(null),
+    },
     categorySheet: {
       visible: categoryTarget !== null,
       selected: categoryTarget?.grupo,

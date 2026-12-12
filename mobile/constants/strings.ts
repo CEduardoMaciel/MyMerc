@@ -84,6 +84,12 @@ export const APP_STRINGS = {
     emptyWithHistory: 'Comece pelos itens que você mais compra',
     emptyNoHistory: 'Digite o primeiro item lá embaixo, ex.: 2 leite',
   },
+  /** Lista colada na barra de entrada. */
+  paste: {
+    title: (n: number) => `Adicionar ${n} ${n === 1 ? 'item' : 'itens'}?`,
+    description: 'Li a lista que você colou. Toque para desmarcar o que não quer.',
+    confirm: (n: number) => `Adicionar ${n} ${n === 1 ? 'item' : 'itens'}`,
+  },
   /** Banners da tela inicial. */
   banners: {
     dismiss: 'Dispensar',
@@ -112,7 +118,7 @@ export const APP_STRINGS = {
     tipGotIt: 'Entendi',
     addItem: (name: string) => `Adicionar ${name}`,
     tips: [
-      { id: 'qty', text: 'Digite "2 leite" ou "kg 1,5 carne": a quantidade e a unidade entram sozinhas.' },
+      { id: 'qty', text: 'Digite "2 leite" ou "1,5 kg carne": a quantidade e a unidade entram sozinhas.' },
       { id: 'swipe', text: 'Deslize um item para a esquerda para excluir, ou para a direita para ver os detalhes.' },
       { id: 'shopping', text: 'No mercado, toque no carrinho verde. Cada toque num item o coloca no carrinho.' },
       { id: 'category', text: 'Categoria errada? Toque no ícone do aviso e escolha outra: o app aprende.' },
@@ -125,6 +131,7 @@ export const APP_STRINGS = {
     sortAlphabetical: 'Ordenar: A a Z',
     saveList: 'Salvar lista',
     clearList: 'Limpar lista',
+    shareList: 'Compartilhar lista',
     switchProfile: (name: string) => `Trocar perfil (${name})`,
     settings: 'Configurações',
   },
@@ -192,6 +199,7 @@ export const APP_STRINGS = {
     itemCount: (n: number) => `${n} ${n === 1 ? 'item' : 'itens'}`,
     open: (name: string) => `Ver lista ${name}`,
     delete: (name: string) => `Excluir lista ${name}`,
+    share: (name: string) => `Compartilhar lista ${name}`,
     saved: (name: string) => `Lista "${name}" guardada 📌`,
     replaced: (name: string) => `Lista "${name}" substituída`,
     loaded: (name: string) => `Usando a lista "${name}"`,
