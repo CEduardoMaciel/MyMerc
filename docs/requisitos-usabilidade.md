@@ -178,6 +178,8 @@ O esboço mostra a tela com o teclado fechado. Com o teclado aberto, o botão Ir
 2. **Título que encolhe:** ao rolar a lista para cima, o título grande diminui e vira uma barra compacta fixa no topo. Ao voltar ao início, ele cresce de novo. É o padrão *large title* do iOS e do Android atual.
 3. **Ícones à direita:** listas salvas (com contador), listagens rápidas (com contador, só quando existem) e o menu **⋯** (três pontos).
 4. O nome do perfil sai do cabeçalho e vai para o menu ⋯.
+5. Decidido (12/12/2026): o menu ⋯ e o botão de compartilhar a lista ficam na linha do resumo, logo acima dos itens, e não no topo. No topo eles pareciam ações do app, não da lista. O compartilhar só aparece com a lista não vazia. O topo fica só com as listagens rápidas.
+6. Decidido (12/12/2026): a lista precisa mostrar o máximo de itens, porque lista de compras costuma ser longa. Na tela da lista, a linha do item tem 48 pt (antes 56) e o cabeçalho de grupo é mais baixo. Menos que 48 pt aumentaria os toques errados no − e no +. O modo compras mantém as linhas de 56 pt, porque ali a pessoa está andando com o carrinho. A saudação fica acima dos banners; o resumo da lista, com compartilhar e ⋯, fica abaixo deles, colado nos itens.
 
 ### Menu ⋯
 
@@ -189,7 +191,8 @@ Abre um painel inferior com as ações menos frequentes, cada uma com ícone e n
 | Salvar lista | Abre o painel de salvar com nome (hoje é o ícone de marcador no rodapé). |
 | Limpar lista | Apaga todos os itens na hora e mostra "Lista limpa · Desfazer". Sem alerta de confirmação. |
 | Trocar perfil (nome do perfil atual) | Sai do perfil atual e volta para a tela de perfis. |
-| Configurações | Abre a tela de configurações. |
+
+Decidido (12/12/2026): Configurações saiu do menu ⋯. Ela fica só na tela de perfis, que já tem o botão de engrenagem.
 
 ### Grupos (categorias)
 
@@ -232,7 +235,7 @@ Abre um painel inferior com as ações menos frequentes, cada uma com ícone e n
 ### Critérios de aceite
 
 - [ ] O texto "Sua lista (N)" não existe mais. O resumo aparece no subtítulo e o título encolhe ao rolar.
-- [ ] Ordenar, salvar lista, limpar lista, trocar perfil e configurações estão no menu ⋯.
+- [ ] Ordenar, salvar lista, limpar lista e trocar perfil estão no menu ⋯, na linha do resumo, ao lado do compartilhar. Configurações fica só na tela de perfis.
 - [ ] Os grupos abrem por padrão e o nome do grupo gruda no topo ao rolar.
 - [ ] \+ e − mudam a quantidade sem abrir nada. Com quantidade mínima, o − vira lixeira.
 - [ ] Tocar no número permite digitar 1,5.
@@ -262,6 +265,8 @@ Todos os modais centralizados viram *bottom sheets*: painéis que sobem da borda
 | Selecione o Grupo | Escolher categoria | Só abre quando a pessoa toca em Mudar (RF03), nunca sozinho. |
 | Salvar Lista Atual | Salvar lista | Mesmo conteúdo, aberto pelo menu ⋯. |
 | Listas Salvas + prévia | Listas salvas | A prévia abre dentro do mesmo painel, com seta de voltar, em vez de um segundo modal. |
+
+Decidido (12/12/2026): as listas salvas aparecem num banner só, "Suas listas salvas", com os nomes delas, e não mais um banner por lista. Tocar no banner abre o painel Listas salvas; escolher uma lista mostra os itens no mesmo painel, com seta de voltar, e as ações usar, compartilhar e excluir.
 | Listagens Rápidas | Listagens rápidas | Mesmo conteúdo. Substituir a lista atual passa a usar Desfazer em vez de alerta. |
 | Editar Quantidade, Item Extra, Salvar Itens Comprados, Não Comprados, Resumo (modo compras) | Painéis equivalentes | Mesmo conteúdo e mesmas regras deste requisito. |
 

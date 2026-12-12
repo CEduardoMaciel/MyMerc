@@ -100,12 +100,14 @@ describe('buildBanners', () => {
     expect(buildBanners({ ...input, state, now: NOW + 4 * DAY_MS }).some(b => b.kind === 'due')).toBe(true);
   });
 
-  it('limita os banners dinâmicos, mas mantém todas as listas salvas', () => {
+  it('limita os banners dinâmicos, mas sempre mostra o banner das listas salvas', () => {
     const quickLists = Array.from({ length: 6 }, (_, i) => ({ id: `${i}`, date: '', timestamp: 0, items: [] }));
     const savedLists = Array.from({ length: 5 }, (_, i) => ({ name: `L${i}`, items: [item('Z')] }));
     const banners = buildBanners(base({ quickLists, savedLists }));
     expect(banners.filter(b => b.kind !== 'savedList')).toHaveLength(MAX_DYNAMIC_BANNERS);
-    expect(banners.filter(b => b.kind === 'savedList')).toHaveLength(5);
+    const saved = banners.filter(b => b.kind === 'savedList');
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ id: 'saved-lists', lists: savedLists });
   });
 
   it('aprende: tipo muito dispensado desce na ordem', () => {

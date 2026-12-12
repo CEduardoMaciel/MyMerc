@@ -7,6 +7,7 @@ import { findInCatalog, getSuggestions, resolveCategory, type Catalog, type Sugg
 import { addOrMergeItem, changeItemGroup, type ItemDraft } from '../utils/listOps';
 import { parseItemInput, parseItemQuery } from '../utils/parseItemInput';
 import { looksLikeList, parseListText } from '../utils/pasteList';
+import { parseSharedList, type SharedList } from '../utils/shareList';
 import { formatQuantityWithUnit, normalizeKey } from '../utils/text';
 import { useItemHistory } from './useItemHistory';
 import type { useUndo } from './useUndo';
@@ -105,6 +106,14 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
 
   /** Lista colada na barra (WhatsApp, bloco de notas): os itens vão para a prévia em vez de virar um item só. */
   const [pasted, setPasted] = useState<ItemDraft[] | null>(null);
+  /** Texto do painel: lista colada comum ou lista compartilhada pelo MyMerc (com o título que veio nela). */
+  const [pastedDescription, setPastedDescription] = useState<string>(APP_STRINGS.paste.description);
+
+  /** Lista compartilhada pelo MyMerc: os itens chegam com a categoria e a unidade de quem mandou. */
+  const importList = useCallback((list: SharedList) => {
+    setPastedDescription(APP_STRINGS.paste.received(list.title));
+    setPasted(list.drafts);
+  }, []);
 
   const toDraft = useCallback((p: { name: string; quantidade: number; unidade: ItemDraft['unidade'] }): ItemDraft => ({
     // Usa a grafia já conhecida (histórico ou catálogo), que traz os acentos: "acucar" → "Açúcar".
@@ -116,15 +125,24 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
 
   const changeInput = useCallback((text: string) => {
     // Colar chega de uma vez; digitar vem letra a letra. Só um salto grande com cara de lista abre a prévia.
-    if (text.length - input.length >= 3 && looksLikeList(text)) {
-      const drafts = parseListText(text).map(toDraft);
-      if (drafts.length > 1) {
-        setPasted(drafts);
+    if (text.length - input.length >= 3) {
+      // Mensagem de lista compartilhada pelo MyMerc: lê no formato dela, com categorias e quantidades.
+      const shared = parseSharedList(text);
+      if (shared) {
+        importList(shared);
         return;
+      }
+      if (looksLikeList(text)) {
+        const drafts = parseListText(text).map(toDraft);
+        if (drafts.length > 1) {
+          setPastedDescription(APP_STRINGS.paste.description);
+          setPasted(drafts);
+          return;
+        }
       }
     }
     setInput(text);
-  }, [input, toDraft]);
+  }, [input, toDraft, importList]);
 
   /** Botão de enviar ou Enter: adiciona o que foi digitado. */
   const submit = useCallback(() => {
@@ -170,6 +188,7 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     addSuggestions,
     pasteSheet: {
       drafts: pasted,
+      description: pastedDescription,
       onConfirm: (drafts: ItemDraft[]) => { setPasted(null); addDrafts(drafts); },
       onClose: () => setPasted(null),
     },

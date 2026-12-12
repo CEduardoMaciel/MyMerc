@@ -31,11 +31,11 @@ export const ItemRow = memo(({ item, animateIn, onOpenDetails, onIncrement, onDe
         onSwipeLeft={{ icon: 'delete', color: theme.cancelBtn, onTrigger: () => onDelete(item), keepOpen: true }}
       >
         <View style={{
-          flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingLeft: 16, paddingRight: 8,
+          flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingLeft: 16, paddingRight: 8,
           backgroundColor: theme.background, borderBottomWidth: 1, borderBottomColor: theme.border,
         }}>
           <TouchableOpacity
-            style={{ flex: 1, paddingVertical: 14 }}
+            style={{ flex: 1, paddingVertical: 10 }}
             onPress={() => onOpenDetails(item)}
             accessibilityRole="button"
             accessibilityLabel={APP_STRINGS.buttons.itemDetails(item.name)}

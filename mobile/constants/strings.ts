@@ -88,6 +88,7 @@ export const APP_STRINGS = {
   paste: {
     title: (n: number) => `Adicionar ${n} ${n === 1 ? 'item' : 'itens'}?`,
     description: 'Li a lista que você colou. Toque para desmarcar o que não quer.',
+    received: (title: string) => `${title ? `Lista "${title}" recebida` : 'Lista recebida'}. Toque para desmarcar o que não quer.`,
     confirm: (n: number) => `Adicionar ${n} ${n === 1 ? 'item' : 'itens'}`,
   },
   /** Banners da tela inicial. */
@@ -133,7 +134,6 @@ export const APP_STRINGS = {
     clearList: 'Limpar lista',
     shareList: 'Compartilhar lista',
     switchProfile: (name: string) => `Trocar perfil (${name})`,
-    settings: 'Configurações',
   },
   /** Painel de detalhes do item (RF05). */
   details: {
@@ -196,6 +196,8 @@ export const APP_STRINGS = {
   },
   savedLists: {
     bannersTitle: 'Suas listas salvas',
+    bannerLabel: (n: number) => `Ver suas ${n} ${n === 1 ? 'lista salva' : 'listas salvas'}`,
+    sheetDescription: 'Toque numa lista para ver os itens e usar.',
     itemCount: (n: number) => `${n} ${n === 1 ? 'item' : 'itens'}`,
     open: (name: string) => `Ver lista ${name}`,
     delete: (name: string) => `Excluir lista ${name}`,

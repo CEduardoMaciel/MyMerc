@@ -12,6 +12,8 @@ import { IconButton } from '../common/IconButton';
 interface PasteListSheetProps {
   /** Itens lidos do texto colado. Null fecha o painel. */
   drafts: ItemDraft[] | null;
+  /** Texto acima da lista; o padrão é o da lista colada. */
+  description?: string;
   onConfirm: (drafts: ItemDraft[]) => void;
   onClose: () => void;
 }
@@ -20,7 +22,7 @@ interface PasteListSheetProps {
  * Prévia de uma lista colada na barra de entrada (ex.: do WhatsApp).
  * Todos os itens vêm marcados; tocar desmarca. O botão adiciona os marcados de uma vez, com Desfazer.
  */
-export const PasteListSheet: React.FC<PasteListSheetProps> = ({ drafts, onConfirm, onClose }) => {
+export const PasteListSheet: React.FC<PasteListSheetProps> = ({ drafts, description = APP_STRINGS.paste.description, onConfirm, onClose }) => {
   const theme = useAppTheme();
   const [shown, setShown] = useState<ItemDraft[] | null>(drafts);
   const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
@@ -41,7 +43,7 @@ export const PasteListSheet: React.FC<PasteListSheetProps> = ({ drafts, onConfir
   return (
     <BottomSheet visible={drafts !== null} onClose={onClose} expandable title={APP_STRINGS.paste.title(shown?.length ?? 0)}>
       <View style={{ flex: 1 }}>
-        <Text style={{ color: theme.subtitle, marginBottom: 8 }}>{APP_STRINGS.paste.description}</Text>
+        <Text style={{ color: theme.subtitle, marginBottom: 8 }}>{description}</Text>
         <FlatList
           data={shown ?? []}
           keyExtractor={(_, i) => String(i)}

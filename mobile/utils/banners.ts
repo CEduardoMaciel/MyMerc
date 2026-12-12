@@ -18,7 +18,7 @@ export const DUE_MIN_DAYS = 10;
 /** Depois disso o item deixou de ser comprado; não vale lembrar. */
 export const DUE_MAX_DAYS = 90;
 /** Itens por banner de sugestão. */
-export const BANNER_ITEMS_LIMIT = 4;
+export const BANNER_ITEMS_LIMIT = 3;
 /** Lista a partir deste tamanho merece o convite para ser salva. */
 export const SAVE_CURRENT_MIN_ITEMS = 5;
 /** Banners que não são listas salvas, no máximo. As listas salvas aparecem sempre. */
@@ -52,7 +52,7 @@ export type Banner =
   | { id: 'rhythm'; kind: 'rhythm'; everyDays: number; daysUntil: number; nextWeekday: number }
   | { id: 'monthly'; kind: 'monthly'; list: SavedListLike }
   | { id: 'save-current'; kind: 'saveCurrent'; itemCount: number }
-  | { id: string; kind: 'savedList'; list: SavedListLike }
+  | { id: 'saved-lists'; kind: 'savedList'; lists: SavedListLike[] }
   | { id: string; kind: 'tip'; tip: Tip };
 
 export type BannerKind = Banner['kind'];
@@ -65,7 +65,7 @@ export interface BannerState {
 
 export const emptyBannerState = (): BannerState => ({ dismissed: {}, stats: {} });
 
-/** Listas salvas não podem ser dispensadas: os banners são o único caminho até elas. */
+/** O banner das listas salvas não pode ser dispensado: ele é o único caminho até elas. */
 export const isDismissible = (banner: Banner) => banner.kind !== 'savedList';
 
 const toSuggestion = (key: string, entry: ItemHistory[string]): Suggestion => ({
@@ -160,7 +160,7 @@ export const buildBanners = ({
   if (due.length > 0) candidates.push({ id: 'due', kind: 'due', items: due });
 
   const weekday = new Date(now).getDay();
-  const dayItems = weekdayItems(purchases, weekday, new Set([...listKeys, ...due.map(d => d.key)])).map(fromRecordItem);
+  const dayItems = weekdayItems(purchases, weekday, new Set([...listKeys, ...due.map(d => d.key)]), BANNER_ITEMS_LIMIT).map(fromRecordItem);
   if (dayItems.length > 0) candidates.push({ id: 'weekday', kind: 'weekday', weekday, items: dayItems });
 
   const forgotten = findForgottenItems(history, listKeys, new Set([...due, ...dayItems].map(d => d.key)));
@@ -180,7 +180,8 @@ export const buildBanners = ({
     candidates.push({ id: 'save-current', kind: 'saveCurrent', itemCount: items.length });
   }
 
-  for (const list of savedLists) candidates.push({ id: `saved-${normalizeKey(list.name)}`, kind: 'savedList', list });
+  // Um banner só para todas as listas salvas; tocar nele abre o painel para escolher uma.
+  if (savedLists.length > 0) candidates.push({ id: 'saved-lists', kind: 'savedList', lists: savedLists });
 
   // Uma dica por vez: a primeira que ainda não foi dispensada.
   const tip = tips.find(t => !((state.dismissed[`tip-${t.id}`] ?? 0) > now));
@@ -188,7 +189,7 @@ export const buildBanners = ({
 
   const visible = candidates.filter(b => !isDismissible(b) || !((state.dismissed[b.id] ?? 0) > now));
   const score = (b: Banner) => BASE_PRIORITY[b.kind] + learnedBoost(state, b.kind);
-  // Ordenação estável: empates mantêm a ordem de entrada (ex.: listas salvas na ordem em que foram salvas).
+  // Ordenação estável: empates mantêm a ordem de entrada.
   const sorted = visible.map((b, i) => ({ b, i })).sort((x, y) => score(y.b) - score(x.b) || x.i - y.i).map(x => x.b);
 
   let dynamic = 0;

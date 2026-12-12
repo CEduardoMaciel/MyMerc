@@ -40,7 +40,7 @@ export const Chip: React.FC<ChipProps> = ({ label, onPress, checked, icon, selec
       }, style]}
     >
       {icon && <MaterialIcons name={icon} size={16} color={color} />}
-      <Text style={{ color: theme.text, fontSize: 14, fontWeight: selected ? '700' : '500' }} numberOfLines={1}>{label}</Text>
+      <Text style={{ flexShrink: 1, color: theme.text, fontSize: 14, fontWeight: selected ? '700' : '500' }} numberOfLines={1}>{label}</Text>
       {checked && <MaterialIcons name="check" size={16} color={theme.accent} />}
     </TouchableOpacity>
   );

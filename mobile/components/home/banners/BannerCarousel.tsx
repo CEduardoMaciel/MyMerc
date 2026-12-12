@@ -37,7 +37,10 @@ export interface BannerHandlers {
   onSaveCurrent: () => void;
   /** Ritmo de compra: leva até a barra de entrada para montar a lista. */
   onStartList: () => void;
+  /** Lista do mês montada pelo app: abre a prévia direto. */
   onOpenSavedList: (list: SavedListLike) => void;
+  /** Banner das listas salvas: abre o painel para escolher uma. */
+  onOpenSavedLists: () => void;
   onDismiss: (banner: Banner, withUndo?: boolean) => void;
 }
 
@@ -52,7 +55,10 @@ const listGroups = (items: { grupo: Grupo }[]): Grupo[] => {
   return GRUPOS.filter(g => present.has(g));
 };
 
-/** Chips de itens sugeridos, com ✓ nos que já entraram na lista, e o botão de adicionar todos. */
+/**
+ * Chips de itens sugeridos, com ✓ nos que já entraram na lista, e o botão de adicionar todos.
+ * Sempre numa linha só: o banner tem altura fixa, e uma segunda linha cortava o texto. Nome longo encurta com "…".
+ */
 const SuggestionRow = ({ items, listKeys, color, onAdd, onAddAll }: {
   items: Suggestion[]; listKeys: Set<string>; color: string;
   onAdd: (s: Suggestion) => void; onAddAll: (list: Suggestion[]) => void;
@@ -61,7 +67,7 @@ const SuggestionRow = ({ items, listKeys, color, onAdd, onAddAll }: {
   const missing = items.filter(s => !listKeys.has(s.key));
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
-      <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      <View style={{ flex: 1, flexDirection: 'row', gap: 6, overflow: 'hidden' }}>
         {items.map(s => {
           const inList = listKeys.has(s.key);
           return (
@@ -72,7 +78,7 @@ const SuggestionRow = ({ items, listKeys, color, onAdd, onAddAll }: {
               selected={inList}
               accessibilityLabel={inList ? APP_STRINGS.home.suggestionInList(s.name) : APP_STRINGS.banners.addItem(s.name)}
               onPress={() => { if (!inList) onAdd(s); }}
-              style={{ height: 30, paddingHorizontal: 10, backgroundColor: inList ? withAlpha(theme.accent, 0.2) : withAlpha(color, 0.16) }}
+              style={{ height: 30, paddingHorizontal: 10, flexShrink: 1, backgroundColor: inList ? withAlpha(theme.accent, 0.2) : withAlpha(color, 0.16) }}
             />
           );
         })}
@@ -125,8 +131,23 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
   const [focused, setFocused] = useState(true);
   const progress = useSharedValue(0);
 
-  // Um banner dispensado pode deixar o índice além do fim.
-  if (index > 0 && index >= count) setIndex(count - 1);
+  // Banners mudaram (dispensado, lista limpa, item adicionado): continua no mesmo cartão se ele ainda existe;
+  // senão, no mais próximo. Sem isso o índice podia ficar além do fim e a faixa parava num espaço vazio.
+  const ids = banners.map(b => b.id).join('|');
+  const [shownIds, setShownIds] = useState(ids);
+  if (ids !== shownIds) {
+    const current = shownIds.split('|')[index];
+    const found = banners.findIndex(b => b.id === current);
+    setShownIds(ids);
+    setIndex(found >= 0 ? found : Math.max(0, Math.min(index, count - 1)));
+  }
+
+  // ...e leva a rolagem até esse cartão, sem animação.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ x: index * interval, animated: false });
+    // Só quando os banners mudam: o índice também muda ao arrastar, e aí a rolagem já está certa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
 
   // Fora da tela (ex.: no modo compras), a faixa não passa sozinha.
   useFocusEffect(React.useCallback(() => {
@@ -177,8 +198,6 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
   if (count === 0) return null;
 
   // Listas salvas alternam cores do tema para se diferenciar.
-  const savedPalette = [theme.buttonBlue, theme.logo, theme.accent];
-  let savedIndex = 0;
 
   const render = (b: Banner) => {
     switch (b.kind) {
@@ -261,19 +280,15 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
             onPress={h.onSaveCurrent} onDismiss={() => h.onDismiss(b)}
           />
         );
-      case 'savedList': {
-        const color = savedPalette[savedIndex++ % savedPalette.length];
+      case 'savedList':
         return (
           <BannerCard
-            key={b.id} width={cardWidth} color={color} icon="receipt-long" decoration="receipt-long"
-            title={b.list.name} subtitle={APP_STRINGS.savedLists.itemCount(b.list.items.length)}
-            accessibilityLabel={`${APP_STRINGS.savedLists.open(b.list.name)}, ${APP_STRINGS.savedLists.itemCount(b.list.items.length)}`}
-            onPress={() => h.onOpenSavedList(b.list)}
-          >
-            <GroupIcons items={b.list.items} color={color} />
-          </BannerCard>
+            key={b.id} width={cardWidth} color={theme.buttonBlue} icon="receipt-long" decoration="bookmarks"
+            title={APP_STRINGS.savedLists.bannersTitle} subtitle={b.lists.map(l => l.name).join(' · ')}
+            accessibilityLabel={APP_STRINGS.savedLists.bannerLabel(b.lists.length)}
+            onPress={h.onOpenSavedLists}
+          />
         );
-      }
       case 'tip':
         return (
           <BannerCard
@@ -290,13 +305,13 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
     const b = banners[Math.min(index, count - 1)];
     if (b.kind === 'resume') return theme.accent;
     if (b.kind === 'quickList' || b.kind === 'due') return theme.orange;
-    if (b.kind === 'forgotten' || b.kind === 'rhythm') return theme.buttonBlue;
+    if (b.kind === 'forgotten' || b.kind === 'rhythm' || b.kind === 'savedList') return theme.buttonBlue;
     if (b.kind === 'weekday') return theme.accent;
     return theme.logo;
   })();
 
   return (
-    <View style={{ paddingTop: 4, paddingBottom: 12 }}>
+    <View style={{ paddingTop: 4, paddingBottom: 8 }}>
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -314,7 +329,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
       </ScrollView>
       {count > 1 && (
         <View
-          style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginTop: 10 }}
+          style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginTop: 6 }}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >

@@ -9,7 +9,7 @@ import { APP_STRINGS } from '../../../constants/strings';
 import { withAlpha } from '../../../utils/color';
 import { IconButton } from '../../common/IconButton';
 
-export const BANNER_HEIGHT = 150;
+export const BANNER_HEIGHT = 120;
 /** Arrastar para cima além disto (ou rápido) dispensa o banner. */
 const DISMISS_DISTANCE = 50;
 const DISMISS_VELOCITY = 600;
@@ -76,20 +76,20 @@ export const BannerCard: React.FC<BannerCardProps> = ({
           accessibilityRole={onPress ? 'button' : undefined}
           accessibilityLabel={accessibilityLabel ?? title}
           style={({ pressed }) => ({
-            width, height: BANNER_HEIGHT, borderRadius: 18, padding: 14, overflow: 'hidden',
+            width, height: BANNER_HEIGHT, borderRadius: 16, padding: 12, overflow: 'hidden',
             backgroundColor: withAlpha(color, pressed ? 0.22 : 0.14), borderWidth: 1, borderColor: withAlpha(color, 0.3),
           })}
         >
           {decoration && (
-            <MaterialIcons name={decoration} size={84} color={withAlpha(color, 0.16)} style={{ position: 'absolute', right: -10, bottom: -14 }} />
+            <MaterialIcons name={decoration} size={68} color={withAlpha(color, 0.16)} style={{ position: 'absolute', right: -8, bottom: -12 }} />
           )}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: onDismiss ? 26 : 0 }}>
-            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: withAlpha(color, 0.2), alignItems: 'center', justifyContent: 'center' }}>
-              <MaterialIcons name={icon} size={17} color={color} />
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: withAlpha(color, 0.2), alignItems: 'center', justifyContent: 'center' }}>
+              <MaterialIcons name={icon} size={15} color={color} />
             </View>
             <Text style={{ flex: 1, fontSize: 15, fontWeight: '800', color: theme.text }} numberOfLines={1}>{title}</Text>
           </View>
-          {!!subtitle && <Text style={{ fontSize: 13, color: theme.subtitle, marginTop: 6 }} numberOfLines={2}>{subtitle}</Text>}
+          {!!subtitle && <Text style={{ fontSize: 12, lineHeight: 16, color: theme.subtitle, marginTop: 3 }} numberOfLines={2}>{subtitle}</Text>}
           <View style={{ flex: 1, justifyContent: 'flex-end' }}>{children}</View>
           {onDismiss && (
             <IconButton

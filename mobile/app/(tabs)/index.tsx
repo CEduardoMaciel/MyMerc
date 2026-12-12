@@ -11,12 +11,12 @@ import { useShoppingList } from '../../hooks/useShoppingList';
 import { useSavedLists, MAX_SAVED_LISTS } from '../../hooks/useSavedLists';
 import { SaveListSheet } from '../../components/sheets/SaveListSheet';
 import { SavedListPreviewSheet } from '../../components/sheets/SavedListPreviewSheet';
+import { SavedListsSheet } from '../../components/sheets/SavedListsSheet';
 import { BannerCarousel } from '../../components/home/banners/BannerCarousel';
 import { useBanners } from '../../hooks/useBanners';
 import { normalizeKey } from '../../utils/text';
 import { greetingFor } from '../../utils/greeting';
 import { estimateMinutes } from '../../utils/purchaseHistory';
-import { MONTHLY_LIST_NAME } from '../../utils/banners';
 import { QuickListsSheet } from '../../components/sheets/QuickListsSheet';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
@@ -41,6 +41,7 @@ export default function HomeScreen() {
   const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>('none');
   const [isQuickListsVisible, setIsQuickListsVisible] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const [isSavedListsVisible, setIsSavedListsVisible] = useState(false);
   const [footerHeight, setFooterHeight] = useState(0);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
   const router = useRouter();
@@ -144,10 +145,8 @@ export default function HomeScreen() {
     { key: 'sort-category', icon: 'category', label: APP_STRINGS.menu.sortByCategory, checked: sortBy === 'none', onPress: () => setSortBy('none') },
     { key: 'sort-az', icon: 'sort-by-alpha', label: APP_STRINGS.menu.sortAlphabetical, checked: sortBy === 'alphabetical', onPress: () => setSortBy('alphabetical') },
     { key: 'save', icon: 'bookmark-add', label: APP_STRINGS.menu.saveList, disabled: items.length === 0, onPress: saved.openSave },
-    { key: 'share', icon: 'share', label: APP_STRINGS.menu.shareList, disabled: items.length === 0, onPress: () => shareList(items) },
     { key: 'clear', icon: 'delete-sweep', label: APP_STRINGS.menu.clearList, destructive: true, disabled: items.length === 0, onPress: list.clearList },
     { key: 'profile', icon: 'switch-account', label: APP_STRINGS.menu.switchProfile(userName), onPress: handleSwitchProfile },
-    { key: 'settings', icon: 'settings', label: APP_STRINGS.menu.settings, onPress: () => router.push('/configuracao') },
   ];
 
   const headerActions = (
@@ -162,13 +161,6 @@ export default function HomeScreen() {
           onPress={() => setIsQuickListsVisible(true)}
         />
       )}
-      <IconButton
-        icon="more-vert"
-        variant="ghost"
-        color={theme.subtitle}
-        accessibilityLabel={APP_STRINGS.buttons.more}
-        onPress={() => setIsMenuVisible(true)}
-      />
     </View>
   );
 
@@ -181,7 +173,7 @@ export default function HomeScreen() {
           sections={list.sections}
           keyExtractor={item => item.id}
           renderSectionHeader={({ section }) => (
-            <GroupHeader grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={list.toggleGroup} />
+            <GroupHeader compact grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={list.toggleGroup} />
           )}
           renderItem={({ item }) => (
             <ItemRow
@@ -197,6 +189,7 @@ export default function HomeScreen() {
           stickySectionHeadersEnabled
           ListHeaderComponent={
             <>
+              <LargeTitle size="medium" title={greetingFor(hour, userName)} />
               <BannerCarousel
                 banners={banners.banners}
                 listKeys={listKeys}
@@ -206,10 +199,33 @@ export default function HomeScreen() {
                 onAddAll={(list, kind) => { banners.markUsed(kind); entry.addSuggestions(list); }}
                 onSaveCurrent={() => { banners.markUsed('saveCurrent'); saved.openSave(); }}
                 onStartList={() => { banners.markUsed('rhythm'); inputRef.current?.focus(); }}
-                onOpenSavedList={list => { banners.markUsed(list.name === MONTHLY_LIST_NAME ? 'monthly' : 'savedList'); saved.openPreview(list); }}
+                onOpenSavedList={list => { banners.markUsed('monthly'); saved.openPreview(list); }}
+                onOpenSavedLists={() => { banners.markUsed('savedList'); setIsSavedListsVisible(true); }}
                 onDismiss={banners.dismiss}
               />
-              <LargeTitle size="medium" title={greetingFor(hour, userName)} subtitle={listSummary(items, estimateMinutes(banners.purchases, items.length))} />
+              {/* Resumo da lista com compartilhar e ⋮: logo acima dos itens, para ficar claro que agem sobre a lista. */}
+              <LargeTitle subtitle={listSummary(items, estimateMinutes(banners.purchases, items.length))}
+                action={
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    {items.length > 0 && (
+                      <IconButton
+                        icon="share"
+                        variant="ghost"
+                        color={theme.accent}
+                        accessibilityLabel={APP_STRINGS.menu.shareList}
+                        onPress={() => shareList(items)}
+                      />
+                    )}
+                    <IconButton
+                      icon="more-vert"
+                      variant="ghost"
+                      color={theme.subtitle}
+                      accessibilityLabel={APP_STRINGS.buttons.more}
+                      onPress={() => setIsMenuVisible(true)}
+                    />
+                  </View>
+                }
+              />
             </>
           }
           ListEmptyComponent={<EmptyState frequent={entry.frequent} onSelect={entry.selectSuggestion} />}
@@ -278,6 +294,14 @@ export default function HomeScreen() {
         onClose={() => saved.setIsSaveVisible(false)}
         isDark={isDark}
         hint={APP_STRINGS.saveList.counter(savedPurchases.length, MAX_SAVED_LISTS)}
+      />
+
+      <SavedListsSheet
+        visible={isSavedListsVisible}
+        lists={savedPurchases}
+        onLoad={saved.handleLoadSavedList}
+        onDelete={saved.handleDeleteSavedList}
+        onClose={() => setIsSavedListsVisible(false)}
       />
 
       <SavedListPreviewSheet
