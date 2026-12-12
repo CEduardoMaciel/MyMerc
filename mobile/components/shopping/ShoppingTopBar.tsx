@@ -6,6 +6,7 @@ import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
 import type { ShoppingProgress } from '../../utils/shoppingSession';
 import { IconButton } from '../common/IconButton';
+import { Logo } from '../logo';
 
 interface ShoppingTopBarProps {
   progress: ShoppingProgress;
@@ -15,8 +16,8 @@ interface ShoppingTopBarProps {
 }
 
 /**
- * Topo do modo compras (RF06): ✕ para voltar sem perder nada, a barra de progresso com
- * "X de Y no carrinho", a cesta de não encontrados e o menu ⋯.
+ * Topo do modo compras (RF06): ✕ para voltar sem perder nada, o logo, a cesta de não encontrados e o menu ⋯;
+ * embaixo, "X de Y no carrinho" e a barra de progresso.
  * A barra conta comprados e não encontrados; o texto conta só os comprados.
  */
 export const ShoppingTopBar: React.FC<ShoppingTopBarProps> = ({ progress, onExit, onShowNotFound, onMenu }) => {
@@ -36,7 +37,8 @@ export const ShoppingTopBar: React.FC<ShoppingTopBarProps> = ({ progress, onExit
     <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 8, backgroundColor: theme.background, borderBottomWidth: 1, borderBottomColor: theme.border }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 4 }}>
         <IconButton icon="close" variant="ghost" color={theme.subtitle} accessibilityLabel={APP_STRINGS.shopping.exit} onPress={onExit} />
-        <Text style={{ flex: 1, fontSize: 16, fontWeight: '700', color: theme.title, marginLeft: 4 }} numberOfLines={1}>{label}</Text>
+        <Logo />
+        <View style={{ flex: 1 }} />
         <IconButton
           icon="shopping-basket"
           variant="ghost"
@@ -47,12 +49,13 @@ export const ShoppingTopBar: React.FC<ShoppingTopBarProps> = ({ progress, onExit
         />
         <IconButton icon="more-vert" variant="ghost" color={theme.subtitle} accessibilityLabel={APP_STRINGS.buttons.more} onPress={onMenu} />
       </View>
+      <Text style={{ fontSize: 15, fontWeight: '700', color: theme.title, marginHorizontal: 4, marginTop: 2 }} numberOfLines={1}>{label}</Text>
       <View
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={label}
         accessibilityValue={{ min: 0, max: progress.total, now: progress.resolved }}
-        style={{ height: 6, borderRadius: 3, backgroundColor: theme.border, overflow: 'hidden', marginHorizontal: 4, marginTop: 4 }}
+        style={{ height: 6, borderRadius: 3, backgroundColor: theme.border, overflow: 'hidden', marginHorizontal: 4, marginTop: 6 }}
       >
         <Animated.View style={[{ height: '100%', borderRadius: 3, backgroundColor: theme.accent }, fillStyle]} />
       </View>
