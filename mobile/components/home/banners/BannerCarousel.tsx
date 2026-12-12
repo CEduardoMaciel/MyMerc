@@ -1,5 +1,7 @@
-import React from 'react';
-import { View, Text } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, useWindowDimensions, type NativeSyntheticEvent, type NativeScrollEvent, type ScrollViewInstance } from 'react-native';
+import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import { useFocusEffect } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ScrollView } from 'react-native-gesture-handler';
 import { groupIcons, GRUPOS, type Grupo, type QuickList } from '../../../constants/constants';
@@ -10,12 +12,20 @@ import type { Suggestion } from '../../../utils/itemHistory';
 import { withAlpha } from '../../../utils/color';
 import { Chip } from '../../common/Chip';
 import { IconButton } from '../../common/IconButton';
-import { BannerCard, BANNER_WIDTH } from './BannerCard';
+import { BannerCard } from './BannerCard';
 
 type SuggestionKind = 'due' | 'forgotten';
 
 const MAX_GROUP_ICONS = 4;
 const GAP = 10;
+const SIDE_PADDING = 16;
+/** Quanto do próximo banner aparece na borda, para mostrar que a faixa continua. */
+const PEEK = 28;
+const MAX_CARD_WIDTH = 420;
+/** Tempo de cada banner na passagem automática. */
+export const AUTOPLAY_MS = 5000;
+/** Depois de um toque ou arraste, a passagem automática espera este tempo parada antes de voltar. */
+const RESUME_AFTER_MS = 6000;
 
 export interface BannerHandlers {
   onResume: () => void;
@@ -87,9 +97,81 @@ const GroupIcons = ({ items, color }: { items: { grupo: Grupo }[]; color: string
  * Faixa de banners da tela inicial: compra em andamento, itens que faltam, listagens rápidas,
  * listas salvas, convite para salvar e dicas. Rola para o lado; cada cartão tem uma ação de um toque.
  */
+/** Bolinha de posição. A ativa vira uma pílula que enche durante o tempo do banner. */
+const Dot = ({ active, progress, color, track }: { active: boolean; progress: SharedValue<number>; color: string; track: string }) => {
+  const fillStyle = useAnimatedStyle(() => ({ width: `${progress.get() * 100}%` }));
+  return (
+    <View style={{ width: active ? 22 : 6, height: 6, borderRadius: 3, backgroundColor: active ? track : withAlpha(track, 0.35), overflow: 'hidden' }}>
+      {active && <Animated.View style={[{ height: '100%', backgroundColor: color }, fillStyle]} />}
+    </View>
+  );
+};
+
 export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKeys, ...h }) => {
   const theme = useAppTheme();
-  if (banners.length === 0) return null;
+  const { width: screenWidth } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+  const cardWidth = Math.min(screenWidth - SIDE_PADDING - PEEK - GAP, MAX_CARD_WIDTH);
+  const interval = cardWidth + GAP;
+  const count = banners.length;
+
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [focused, setFocused] = useState(true);
+  const progress = useSharedValue(0);
+
+  // Um banner dispensado pode deixar o índice além do fim.
+  if (index > 0 && index >= count) setIndex(count - 1);
+
+  // Fora da tela (ex.: no modo compras), a faixa não passa sozinha.
+  useFocusEffect(React.useCallback(() => {
+    setFocused(true);
+    return () => setFocused(false);
+  }, []));
+
+  const autoplay = count > 1 && !paused && focused && !reduceMotion;
+
+  // A pílula ativa enche durante o tempo do banner; ao terminar, a faixa passa para o próximo.
+  useEffect(() => {
+    cancelAnimation(progress);
+    progress.set(0);
+    if (!autoplay) return;
+    progress.set(withTiming(1, { duration: AUTOPLAY_MS, easing: Easing.linear }));
+    const timer = setTimeout(() => {
+      const next = (index + 1) % count;
+      scrollRef.current?.scrollTo({ x: next * interval, animated: true });
+      setIndex(next);
+    }, AUTOPLAY_MS);
+    return () => clearTimeout(timer);
+  }, [autoplay, index, count, interval, progress]);
+
+  useEffect(() => () => { if (resumeTimer.current) clearTimeout(resumeTimer.current); }, []);
+
+  /** Toque ou arraste: para a passagem automática enquanto a pessoa mexe. */
+  const pause = () => {
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    resumeTimer.current = null;
+    setPaused(true);
+  };
+
+  /** Mão fora da faixa: volta a passar sozinha depois de um tempo parada. */
+  const scheduleResume = () => {
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(() => setPaused(false), RESUME_AFTER_MS);
+  };
+
+  const handleMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    // O último banner não chega a alinhar no início: no fim da rolagem, ele é o atual.
+    const atEnd = contentOffset.x >= contentSize.width - layoutMeasurement.width - 2;
+    const current = atEnd ? count - 1 : Math.round(contentOffset.x / interval);
+    setIndex(Math.max(0, Math.min(count - 1, current)));
+    scheduleResume();
+  };
+
+  if (count === 0) return null;
 
   // Listas salvas alternam cores do tema para se diferenciar.
   const savedPalette = [theme.buttonBlue, theme.logo, theme.accent];
@@ -100,7 +182,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
       case 'resume':
         return (
           <BannerCard
-            key={b.id} color={theme.accent} icon="shopping-cart" decoration="shopping-cart-checkout"
+            key={b.id} width={cardWidth} color={theme.accent} icon="shopping-cart" decoration="shopping-cart-checkout"
             title={APP_STRINGS.banners.resumeTitle} subtitle={APP_STRINGS.banners.resumeSubtitle(b.inCart, b.total)}
             accessibilityLabel={APP_STRINGS.banners.resumeLabel} onPress={h.onResume} onDismiss={() => h.onDismiss(b)}
           >
@@ -112,7 +194,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
       case 'quickList':
         return (
           <BannerCard
-            key={b.id} color={theme.orange} icon="flash-on" decoration="remove-shopping-cart"
+            key={b.id} width={cardWidth} color={theme.orange} icon="flash-on" decoration="remove-shopping-cart"
             title={APP_STRINGS.banners.quickListTitle} subtitle={APP_STRINGS.banners.quickListSubtitle(b.list.items.length, b.list.date)}
             onPress={() => h.onOpenQuickList(b.list)} onDismiss={() => h.onDismiss(b)}
           >
@@ -122,7 +204,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
       case 'due':
         return (
           <BannerCard
-            key={b.id} color={theme.orange} icon="schedule"
+            key={b.id} width={cardWidth} color={theme.orange} icon="schedule"
             title={APP_STRINGS.banners.dueTitle} subtitle={APP_STRINGS.banners.dueSubtitle(b.items[0].name, b.items[0].days)}
             onDismiss={() => h.onDismiss(b)}
           >
@@ -132,7 +214,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
       case 'forgotten':
         return (
           <BannerCard
-            key={b.id} color={theme.buttonBlue} icon="favorite"
+            key={b.id} width={cardWidth} color={theme.buttonBlue} icon="favorite"
             title={APP_STRINGS.banners.forgottenTitle} subtitle={APP_STRINGS.banners.forgottenSubtitle}
             onDismiss={() => h.onDismiss(b)}
           >
@@ -142,7 +224,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
       case 'saveCurrent':
         return (
           <BannerCard
-            key={b.id} color={theme.logo} icon="bookmark-add" decoration="bookmarks"
+            key={b.id} width={cardWidth} color={theme.logo} icon="bookmark-add" decoration="bookmarks"
             title={APP_STRINGS.banners.saveCurrentTitle} subtitle={APP_STRINGS.banners.saveCurrentSubtitle(b.itemCount)}
             onPress={h.onSaveCurrent} onDismiss={() => h.onDismiss(b)}
           />
@@ -151,7 +233,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
         const color = savedPalette[savedIndex++ % savedPalette.length];
         return (
           <BannerCard
-            key={b.id} color={color} icon="receipt-long" decoration="receipt-long"
+            key={b.id} width={cardWidth} color={color} icon="receipt-long" decoration="receipt-long"
             title={b.list.name} subtitle={APP_STRINGS.savedLists.itemCount(b.list.items.length)}
             accessibilityLabel={`${APP_STRINGS.savedLists.open(b.list.name)}, ${APP_STRINGS.savedLists.itemCount(b.list.items.length)}`}
             onPress={() => h.onOpenSavedList(b.list)}
@@ -163,7 +245,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
       case 'tip':
         return (
           <BannerCard
-            key={b.id} color={theme.subtitle} icon="lightbulb-outline"
+            key={b.id} width={cardWidth} color={theme.subtitle} icon="lightbulb-outline"
             title={APP_STRINGS.banners.tipTitle} subtitle={b.tip.text}
             accessibilityLabel={`${APP_STRINGS.banners.tipTitle}: ${b.tip.text}. ${APP_STRINGS.banners.tipGotIt}`}
             onPress={() => h.onDismiss(b, false)} onDismiss={() => h.onDismiss(b)}
@@ -172,15 +254,42 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
     }
   };
 
+  const activeColor = (() => {
+    const b = banners[Math.min(index, count - 1)];
+    if (b.kind === 'resume') return theme.accent;
+    if (b.kind === 'quickList' || b.kind === 'due') return theme.orange;
+    if (b.kind === 'forgotten') return theme.buttonBlue;
+    return theme.logo;
+  })();
+
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      decelerationRate="fast"
-      snapToInterval={BANNER_WIDTH + GAP}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: GAP }}
-    >
-      {banners.map(render)}
-    </ScrollView>
+    <View style={{ paddingTop: 4, paddingBottom: 12 }}>
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        decelerationRate="fast"
+        snapToInterval={interval}
+        disableIntervalMomentum
+        onTouchStart={pause}
+        onTouchEnd={scheduleResume}
+        onScrollBeginDrag={pause}
+        onMomentumScrollEnd={handleMomentumEnd}
+        contentContainerStyle={{ paddingHorizontal: SIDE_PADDING, gap: GAP }}
+      >
+        {banners.map(render)}
+      </ScrollView>
+      {count > 1 && (
+        <View
+          style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, marginTop: 10 }}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {banners.map((b, i) => (
+            <Dot key={b.id} active={i === index} progress={progress} color={activeColor} track={withAlpha(theme.subtitle, 0.35)} />
+          ))}
+        </View>
+      )}
+    </View>
   );
 };

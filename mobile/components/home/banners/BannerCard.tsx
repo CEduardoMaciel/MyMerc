@@ -9,13 +9,14 @@ import { APP_STRINGS } from '../../../constants/strings';
 import { withAlpha } from '../../../utils/color';
 import { IconButton } from '../../common/IconButton';
 
-export const BANNER_WIDTH = 236;
 export const BANNER_HEIGHT = 150;
 /** Arrastar para cima além disto (ou rápido) dispensa o banner. */
 const DISMISS_DISTANCE = 50;
 const DISMISS_VELOCITY = 600;
 
 interface BannerCardProps {
+  /** Largura do cartão (o carrossel calcula pela largura da tela). */
+  width: number;
   color: string;
   icon: keyof typeof MaterialIcons.glyphMap;
   title: string;
@@ -35,7 +36,7 @@ interface BannerCardProps {
  * O gesto só começa com movimento vertical, para não brigar com a rolagem da faixa para o lado.
  */
 export const BannerCard: React.FC<BannerCardProps> = ({
-  color, icon, title, subtitle, onPress, accessibilityLabel, onDismiss, decoration, children,
+  width, color, icon, title, subtitle, onPress, accessibilityLabel, onDismiss, decoration, children,
 }) => {
   const theme = useAppTheme();
   const translateY = useSharedValue(0);
@@ -75,7 +76,7 @@ export const BannerCard: React.FC<BannerCardProps> = ({
           accessibilityRole={onPress ? 'button' : undefined}
           accessibilityLabel={accessibilityLabel ?? title}
           style={({ pressed }) => ({
-            width: BANNER_WIDTH, height: BANNER_HEIGHT, borderRadius: 18, padding: 14, overflow: 'hidden',
+            width, height: BANNER_HEIGHT, borderRadius: 18, padding: 14, overflow: 'hidden',
             backgroundColor: withAlpha(color, pressed ? 0.22 : 0.14), borderWidth: 1, borderColor: withAlpha(color, 0.3),
           })}
         >
