@@ -135,6 +135,10 @@ export const APP_STRINGS = {
     shareList: 'Compartilhar lista',
     switchProfile: (name: string) => `Trocar perfil (${name})`,
   },
+  /** Tela de configurações. */
+  settings: {
+    version: (v: string) => `MyMerc versão ${v}`,
+  },
   /** Painel de detalhes do item (RF05). */
   details: {
     name: 'Nome do item',
