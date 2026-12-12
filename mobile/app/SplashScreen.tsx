@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Animated, TouchableOpacity, Dimensions, TextInput, KeyboardAvoidingView, Platform, FlatList } from 'react-native';
+import { View, Text, Animated, TouchableOpacity, Dimensions, TextInput, KeyboardAvoidingView, Platform, FlatList, type TextInputInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 
@@ -14,7 +14,7 @@ const { height, width } = Dimensions.get('window');
 export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
   const router = useRouter();
   const theme = useAppTheme();
-  const userInputRef = useRef<TextInput>(null!);
+  const userInputRef = useRef<TextInputInstance>(null);
   const {
     cartScale, cartMove, cartShake, roadOpacity, logoOpacity, logoScale, logoTranslateY,
     handAnimY, handOpacity, productAnimY, productOpacity,

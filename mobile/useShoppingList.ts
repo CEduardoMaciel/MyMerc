@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { Alert, TextInput, LayoutAnimation } from 'react-native';
+import { Alert, TextInput, LayoutAnimation, type TextInputInstance } from 'react-native';
 import { formatDecimal, normalizeString } from './app/utils';
 import { Item } from './constants'; // Assuming this path is correct
 import { sugestoes } from './sugestoes';
@@ -7,8 +7,8 @@ import { sugestoes } from './sugestoes';
 interface UseShoppingListProps {
   items: Item[];
   setItems: React.Dispatch<React.SetStateAction<Item[]>>;
-  inputRef: React.RefObject<TextInput>;
-  quantidadeInputRef: React.RefObject<TextInput>;
+  inputRef: React.RefObject<TextInputInstance | null>;
+  quantidadeInputRef: React.RefObject<TextInputInstance | null>;
   sortBy?: 'none' | 'alphabetical';
 }
 

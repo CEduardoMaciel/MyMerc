@@ -7,7 +7,6 @@
     "icon": "./assets/icon.png",
     "scheme": "mobile",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
@@ -18,10 +17,8 @@
         "backgroundImage": "./assets/icon.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.ceduardomaciel1602.mobile",
-      "jsEngine": "hermes"
+      "package": "com.ceduardomaciel1602.mobile"
     },
     "web": {
       "output": "static",
@@ -41,7 +38,11 @@
           }
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      "expo-font",
+      "expo-image",
+      "expo-secure-store",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

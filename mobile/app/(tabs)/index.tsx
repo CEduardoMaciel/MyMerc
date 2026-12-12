@@ -1,5 +1,5 @@
 ﻿﻿﻿﻿﻿﻿import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, Alert, Modal } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, FlatList, ActivityIndicator, Alert, Modal, type TextInputInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Logo } from '@/components/logo';
@@ -22,12 +22,12 @@ import { useAppTheme } from '../../constants/ThemeContext';
 export default function HomeScreen() {
   const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>('none');
   const [isQuickListsModalVisible, setIsQuickListsModalVisible] = useState(false);
-  const quantidadeInputRef = useRef<TextInput>(null!);
+  const quantidadeInputRef = useRef<TextInputInstance>(null);
   const [previewQuickList, setPreviewQuickList] = useState<QuickList | null>(null);
   const [showQuickListPromptOnLogin, setShowQuickListPromptOnLogin] = useState(false); // Novo estado
   const router = useRouter();
   const initialCheckDone = useRef(false);
-  const inputRef = useRef<TextInput>(null!);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const {
     isLoggedIn, isAuthLoading, userName, isUserContextLoaded,
