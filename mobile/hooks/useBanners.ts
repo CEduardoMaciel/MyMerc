@@ -107,6 +107,12 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
   /** Banners escondidos por terem sido dispensados: o botão ao lado da saudação traz de volta. */
   const dismissedCount = useMemo(() => (input ? countDismissedBanners(input) : 0), [input]);
 
+  /** Lista copiada que o app ainda não abriu sozinho (depois de aberta uma vez, fica só o banner). */
+  const copiedToOpen = useMemo(() => {
+    const b = banners.find(x => x.kind === 'clipboard');
+    return b && b.kind === 'clipboard' && state && state.prompted !== b.id ? b : null;
+  }, [banners, state]);
+
   const persist = useCallback((next: BannerState) => {
     setStored({ user, state: next });
     storageService.saveBannerState(user, next).catch(error => console.error('Erro ao salvar banners:', error));
@@ -119,6 +125,11 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
     persist(dismissBanner(state, banner, Date.now()));
     if (withUndo) undo.showUndo(APP_STRINGS.banners.dismissed, () => persist(previous));
   }, [state, persist, undo]);
+
+  /** A lista copiada já foi aberta sozinha: não abre de novo para o mesmo texto copiado. */
+  const markOpened = useCallback((id: string) => {
+    if (state) persist({ ...state, prompted: id });
+  }, [state, persist]);
 
   /** Registra que a pessoa usou um banner desse tipo: ele passa a aparecer antes. */
   const markUsed = useCallback((kind: BannerKind) => {
@@ -133,5 +144,5 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
     undo.showUndo(APP_STRINGS.banners.restored, () => persist(previous));
   }, [state, persist, undo]);
 
-  return { banners, dismiss, markUsed, purchases, restoreDismissed, dismissedCount };
+  return { banners, copiedToOpen, markOpened, dismiss, markUsed, purchases, restoreDismissed, dismissedCount };
 };

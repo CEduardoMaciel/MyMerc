@@ -64,6 +64,8 @@ export type BannerKind = Banner['kind'];
 export interface BannerState {
   dismissed: Record<string, number>;
   stats: Partial<Record<BannerKind, { used: number; dismissed: number }>>;
+  /** Última lista copiada que o app já abriu sozinho: a mesma cópia não abre de novo. */
+  prompted?: string;
 }
 
 export const emptyBannerState = (): BannerState => ({ dismissed: {}, stats: {} });
@@ -117,7 +119,8 @@ const fromRecordItem = (i: PurchaseRecordItem): Suggestion => ({
 /** Prioridade fixa de cada tipo: o que é do momento vem primeiro. */
 const BASE_PRIORITY: Record<BannerKind, number> = {
   resume: 100,
-  clipboard: 95,
+  // Acima de qualquer outro, mesmo com o ajuste do uso: lista recebida é o mais importante ao abrir o app.
+  clipboard: 200,
   quickList: 90,
   due: 80,
   weekday: 78,

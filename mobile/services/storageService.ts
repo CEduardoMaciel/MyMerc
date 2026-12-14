@@ -192,7 +192,7 @@ export const storageService = {
     const raw = await AsyncStorage.getItem(getBannerStateKey(user));
     if (!raw) return emptyBannerState();
     const state = JSON.parse(raw) as Partial<BannerState>;
-    return { dismissed: state.dismissed ?? {}, stats: state.stats ?? {} };
+    return { dismissed: state.dismissed ?? {}, stats: state.stats ?? {}, prompted: state.prompted };
   },
 
   async saveBannerState(user: string, state: BannerState) {

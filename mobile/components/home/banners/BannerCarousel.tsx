@@ -224,7 +224,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
         return (
           <BannerCard
             key={b.id} width={cardWidth} color={theme.accent} icon="content-paste" decoration="move-to-inbox"
-            title={APP_STRINGS.banners.clipboardTitle(b.list.title)} subtitle={APP_STRINGS.banners.clipboardSubtitle(b.list.drafts.length)}
+            title={APP_STRINGS.banners.clipboardTitle} subtitle={APP_STRINGS.banners.clipboardSubtitle(b.list.title, b.list.drafts.map(d => d.name))}
             accessibilityLabel={APP_STRINGS.banners.clipboardLabel(b.list.title, b.list.drafts.length)}
             onPress={() => h.onImportCopied(b.list)} onDismiss={() => h.onDismiss(b)}
           >
