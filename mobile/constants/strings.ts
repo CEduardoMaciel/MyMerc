@@ -90,6 +90,7 @@ export const APP_STRINGS = {
     title: (n: number) => `Adicionar ${n} ${n === 1 ? 'item' : 'itens'}?`,
     description: 'Li a lista que você colou. Toque para desmarcar o que não quer.',
     received: (title: string) => `${title ? `Lista "${title}" recebida` : 'Lista recebida'}. Toque para desmarcar o que não quer.`,
+    copied: (title: string) => `Você copiou a lista de compras${title ? ` "${title}"` : ''}. Confira os itens, desmarque o que não quer e toque no botão para adicionar.`,
     confirm: (n: number) => `Adicionar ${n} ${n === 1 ? 'item' : 'itens'}`,
   },
   /** Banners da tela inicial. */
@@ -100,8 +101,14 @@ export const APP_STRINGS = {
     restoreLabel: (n: number) => `Mostrar ${n === 1 ? 'o aviso dispensado' : `os ${n} avisos dispensados`}`,
     addAll: 'Adicionar todos',
     allInList: 'Tudo na lista',
-    clipboardTitle: (title: string) => `Importar "${title}"?`,
-    clipboardSubtitle: (n: number) => `${n} ${n === 1 ? 'item copiado' : 'itens copiados'}. Toque para ver`,
+    clipboardTitle: 'Lista de compras copiada',
+    /** "Churrasco" · 12 itens: Carvão, Picanha, Sal e mais 9 */
+    clipboardSubtitle: (title: string, names: string[]) => {
+      const n = names.length;
+      const shown = names.slice(0, 3).join(', ');
+      const more = n > 3 ? ` e mais ${n - 3}` : '';
+      return `${title ? `"${title}" · ` : ''}${n} ${n === 1 ? 'item' : 'itens'}: ${shown}${more}`;
+    },
     clipboardLabel: (title: string, n: number) => `Importar a lista copiada "${title}", com ${n} ${n === 1 ? 'item' : 'itens'}`,
     resumeTitle: 'Compra em andamento',
     resumeSubtitle: (inCart: number, total: number) => `${inCart} de ${total} no carrinho`,

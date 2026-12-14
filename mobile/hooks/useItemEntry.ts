@@ -116,8 +116,8 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
   const [pastedDescription, setPastedDescription] = useState<string>(APP_STRINGS.paste.description);
 
   /** Lista compartilhada pelo MyMerc: os itens chegam com a categoria e a unidade de quem mandou. */
-  const importList = useCallback((list: SharedList) => {
-    setPastedDescription(APP_STRINGS.paste.received(list.title));
+  const importList = useCallback((list: SharedList, description = APP_STRINGS.paste.received(list.title)) => {
+    setPastedDescription(description);
     setPasted(list.drafts);
   }, []);
 

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
 import { View, Text, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type TextInputInstance } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -76,6 +76,16 @@ export default function HomeScreen() {
   const banners = useBanners({ items, undo });
 
   useNotificationSync(banners.purchases);
+
+  // Lista copiada (do WhatsApp, por exemplo): além do banner, abre a prévia sozinha, uma vez por cópia,
+  // para ficar claro na hora que tem uma lista de compras pronta para importar.
+  const { copiedToOpen, markOpened } = banners;
+  const { importList } = entry;
+  useEffect(() => {
+    if (isLoading || !hasEntered || !copiedToOpen) return;
+    markOpened(copiedToOpen.id);
+    importList(copiedToOpen.list, APP_STRINGS.paste.copied(copiedToOpen.list.title));
+  }, [isLoading, hasEntered, copiedToOpen, markOpened, importList]);
 
   // Notificação tocada: entra direto (sem a tela de abertura) e abre o que ela anuncia.
   useNotificationResponse(target => {
