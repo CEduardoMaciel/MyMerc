@@ -1,0 +1,43 @@
+# Dependências
+node_modules/
+jspm_packages/
+
+# Expo
+.expo/
+dist/
+web-build/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Sistema e Ambiente
+.DS_Store
+.env
+*.local
+
+# Usado pelo EAS com EAS_NO_VCS=1 (mesmas regras do mobile/.gitignore)
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env*.local
+*.tsbuildinfo
+app-example
+mobile/ios
+mobile/android
