@@ -7,6 +7,7 @@ import { APP_STRINGS } from '../../constants/strings';
 import { BottomSheet } from '../common/BottomSheet';
 import { IconButton } from '../common/IconButton';
 import { ItemPreviewList } from './ItemPreviewList';
+import { sharePurchaseResult } from '../../services/share';
 
 const StatusLine = ({ icon, color, text }: { icon: keyof typeof MaterialIcons.glyphMap; color: string; text: string }) => {
   const theme = useAppTheme();
@@ -111,6 +112,16 @@ export const SummarySheet: React.FC<SummarySheetProps> = ({
                 onPress={onSaveQuickList}
               />
             )}
+            <IconButton
+              icon="share"
+              color={theme.accent}
+              accessibilityLabel={APP_STRINGS.shopping.shareResult}
+              onPress={() => sharePurchaseResult({
+                confirmed: summary.confirmedItemsList,
+                notFound: summary.notPurchasedItems,
+                pending: summary.remainingItemsList,
+              })}
+            />
             <View style={{ flex: 1 }} />
             <IconButton icon="done-all" variant="filled" size="lg" accessibilityLabel={APP_STRINGS.buttons.finish} onPress={onFinish} />
           </View>

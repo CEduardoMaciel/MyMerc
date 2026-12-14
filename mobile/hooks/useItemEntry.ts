@@ -192,6 +192,7 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     selectSuggestion,
     addSuggestion,
     addSuggestions,
+    importList,
     pasteSheet: {
       drafts: pasted,
       description: pastedDescription,
