@@ -9,17 +9,15 @@ interface FabProps {
   onPress: () => void;
   visible: boolean;
   disabled?: boolean;
-  /** Distância da borda inferior da área onde ele flutua. */
-  bottom: number;
   /** Quando passa a ser true, o botão pulsa uma vez para chamar atenção (ex.: todos os itens resolvidos, RF06). */
   pulse?: boolean;
 }
 
 /**
- * Botão flutuante da ação principal da tela (RF04/RF06): círculo verde no canto inferior direito.
- * Some enquanto o teclado está aberto, para não competir com o botão de enviar.
+ * Botão da ação principal da tela (RF04/RF06): círculo verde no fim da barra de entrada, ao lado do enviar.
+ * Não flutua sobre a lista, para não cobrir os itens. Some enquanto o teclado está aberto, para o campo ter espaço.
  */
-export const Fab: React.FC<FabProps> = ({ icon, accessibilityLabel, onPress, visible, disabled, bottom, pulse = false }) => {
+export const Fab: React.FC<FabProps> = ({ icon, accessibilityLabel, onPress, visible, disabled, pulse = false }) => {
   const scale = useSharedValue(1);
 
   useEffect(() => {
@@ -34,7 +32,7 @@ export const Fab: React.FC<FabProps> = ({ icon, accessibilityLabel, onPress, vis
     <Animated.View
       entering={ZoomIn.duration(160)}
       exiting={ZoomOut.duration(120)}
-      style={{ position: 'absolute', right: 16, bottom, elevation: 6, borderRadius: 30 }}
+      style={{ borderRadius: 26 }}
     >
       <Animated.View style={pulseStyle}>
         <IconButton
@@ -44,7 +42,6 @@ export const Fab: React.FC<FabProps> = ({ icon, accessibilityLabel, onPress, vis
           accessibilityLabel={accessibilityLabel}
           onPress={onPress}
           disabled={disabled}
-          style={{ width: 60, height: 60, borderRadius: 30 }}
         />
       </Animated.View>
     </Animated.View>

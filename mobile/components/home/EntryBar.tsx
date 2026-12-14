@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, type ReactNode } from 'react';
 import { View, TextInput, type TextInputInstance } from 'react-native';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
@@ -15,6 +15,8 @@ interface EntryBarProps {
   onBlur?: () => void;
   /** Texto de exemplo do campo. Padrão: o da tela da lista. */
   placeholder?: string;
+  /** Botão extra no fim da linha, depois do enviar (ex.: ir às compras, na tela da lista). */
+  trailing?: ReactNode;
 }
 
 /**
@@ -22,7 +24,7 @@ interface EntryBarProps {
  * Enviar (botão ou Enter) mantém o teclado aberto para o próximo item.
  */
 export const EntryBar = forwardRef<TextInputInstance, EntryBarProps>(
-  ({ value, onChangeText, onSubmit, canSubmit, isDark, onFocus, onBlur, placeholder }, ref) => {
+  ({ value, onChangeText, onSubmit, canSubmit, isDark, onFocus, onBlur, placeholder, trailing }, ref) => {
     const theme = useAppTheme();
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -57,6 +59,7 @@ export const EntryBar = forwardRef<TextInputInstance, EntryBarProps>(
           onPress={onSubmit}
           disabled={!canSubmit}
         />
+        {trailing}
       </View>
     );
   },

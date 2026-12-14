@@ -45,7 +45,7 @@ export const APP_STRINGS = {
     finish: 'Finalizar',
     useList: 'Usar lista',
     restart: 'Reiniciar',
-    createProfile: 'Criar perfil',
+    enter: 'Entrar',
     saveList: 'Salvar lista',
     quickLists: 'Listagens rápidas',
     settings: 'Configurações',
@@ -131,7 +131,7 @@ export const APP_STRINGS = {
       { id: 'chips', text: 'Enquanto você digita, aparecem sugestões. Toque numa para adicionar na hora.' },
       { id: 'stepper', text: 'Use − e + na linha do item, ou toque no número para digitar a quantidade.' },
       { id: 'swipe-left', text: 'Deslize um item para a esquerda para excluir. Errou? Toque em Desfazer.' },
-      { id: 'swipe-right', text: 'Deslize um item para a direita para mudar nome, unidade ou categoria.' },
+      { id: 'swipe-right', text: 'Deslize um item para a direita, ou segure o nome, para mudar nome, unidade ou categoria.' },
       { id: 'groups', text: 'Toque no nome de uma categoria para recolher o grupo e ver o resto da lista.' },
       { id: 'sort', text: 'No menu ⋮ você ordena os itens por categoria ou de A a Z.' },
       { id: 'undo', text: 'Excluiu ou limpou sem querer? O aviso embaixo tem o botão Desfazer.' },
@@ -150,8 +150,7 @@ export const APP_STRINGS = {
       { id: 'banners-learn', text: 'Os avisos que você mais usa passam a aparecer primeiro.' },
       { id: 'patterns', text: 'Depois de algumas compras, o app avisa o que você costuma levar e quando.' },
       { id: 'monthly', text: 'Com o tempo surge a "Lista do mês", com o que você sempre compra.' },
-      { id: 'profile', text: 'Cada pessoa da casa pode ter seu perfil. Troque pelo menu ⋮.' },
-      { id: 'settings', text: 'Tema escuro e validade das listagens rápidas ficam em Configurações, na tela de perfis.' },
+      { id: 'settings', text: 'Tema escuro e validade das listagens rápidas ficam em Configurações, na tela de abertura.' },
     ],
   },
   /** Menu ⋯ da lista (RF04). */
@@ -161,7 +160,6 @@ export const APP_STRINGS = {
     saveList: 'Salvar lista',
     clearList: 'Limpar lista',
     shareList: 'Compartilhar lista',
-    switchProfile: (name: string) => `Trocar perfil (${name})`,
   },
   /** Tela de configurações. */
   settings: {

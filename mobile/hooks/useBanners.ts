@@ -11,6 +11,7 @@ import type { ItemHistory } from '../utils/itemHistory';
 import type { PurchaseRecord } from '../utils/purchaseHistory';
 import { buildShoppingItems, getProgress, reconcileSession } from '../utils/shoppingSession';
 import { useAuthAndDataLoading } from './useAuthAndDataLoading';
+import { LOCAL_USER } from '../app/utils';
 import { useItemHistory } from './useItemHistory';
 import { MAX_SAVED_LISTS } from './useSavedLists';
 import type { useUndo } from './useUndo';
@@ -29,9 +30,9 @@ const isEmpty = (o: object) => Object.keys(o).length === 0;
  * As sugestões ficam paradas enquanto a pessoa está na tela: um chip tocado ganha ✓ em vez de sumir.
  */
 export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnType<typeof useUndo>, 'show' | 'showUndo'> }) => {
-  const { userName, savedPurchases, quickLists } = useAuthAndDataLoading();
+  const { savedPurchases, quickLists } = useAuthAndDataLoading();
   const { history } = useItemHistory();
-  const user = userName.toLowerCase();
+  const user = LOCAL_USER;
 
   const [stored, setStored] = useState<{ user: string; state: BannerState } | null>(null);
   const [shopping, setShopping] = useState<{ inCart: number; total: number } | null>(null);
@@ -39,7 +40,7 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
   const [base, setBase] = useState<SuggestionBase | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
-  // Novo perfil, ou o histórico terminou de carregar depois da lista: refaz a base das sugestões.
+  // Primeira montagem, ou o histórico terminou de carregar depois da lista: refaz a base das sugestões.
   if (!base || base.user !== user || (isEmpty(base.history) && !isEmpty(history))) {
     setBase({ user, items, history });
   }

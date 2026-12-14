@@ -1,6 +1,5 @@
 import React, { useState, useEffect, createContext, useContext, ReactNode } from 'react';
-import * as SecureStore from 'expo-secure-store';
-import { AUTH_KEY, USER_CRED_KEY } from '../app/utils';
+import { LOCAL_USER } from '../app/utils';
 import { storageService } from '../services/storageService';
 import { Item, QuickList } from '../constants/constants';
 
@@ -10,17 +9,12 @@ export interface UserSettings {
 }
 
 interface AuthAndDataLoadingResult {
-  isLoggedIn: boolean;
-  isAuthLoading: boolean;
-  userName: string;
-  isUserContextLoaded: boolean;
-  /** Carrega o perfil escolhido. Devolve as listagens rápidas dele, para a tela avisar que existem. */
-  handleLoginSuccess: () => Promise<QuickList[]>;
-  /**
-   * Trocar perfil (RF07): volta à tela de perfis sem apagar o perfil padrão.
-   * Se o app for fechado ali, a próxima abertura entra direto no último perfil.
-   */
-  handleSwitchProfile: () => void;
+  /** True enquanto os dados guardados são lidos na abertura do app. */
+  isLoading: boolean;
+  /** A pessoa já tocou em Entrar na tela de abertura (vale só até o app fechar). */
+  hasEntered: boolean;
+  /** Sai da tela de abertura. Devolve as listagens rápidas, para a tela avisar que existem. */
+  enter: () => QuickList[];
   items: Item[];
   setItems: React.Dispatch<React.SetStateAction<Item[]>>;
   savedPurchases: { name: string; items: Item[]; }[];
@@ -37,12 +31,10 @@ interface AuthAndDataLoadingResult {
 const AuthAndDataContext = createContext<AuthAndDataLoadingResult | null>(null);
 
 export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isAuthLoading, setIsAuthLoading] = useState(true);
-  const [userName, setUserName] = useState('');
-  const [isUserContextLoaded, setIsUserContextLoaded] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [hasEntered, setHasEntered] = useState(false);
 
-  // These setters will be passed to the main component to update its state
   const [items, setItems] = useState<Item[]>([]);
   const [savedPurchases, setSavedPurchases] = useState<{ name: string; items: Item[]; }[]>([]);
   const [quickLists, setQuickLists] = useState<QuickList[]>([]);
@@ -52,125 +44,60 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
   });
 
   useEffect(() => {
-    const loadAuth = async () => {
+    const load = async () => {
       try {
         try {
           await storageService.migrateFromSecureStore();
+          // Só depois da cópia do SecureStore: ela ainda precisa da lista de perfis para achar os dados.
+          await storageService.migrateProfiles();
         } catch (error) {
-          // Sem a migração, as leituras usam a cópia antiga do SecureStore e ela é tentada de novo na próxima abertura.
+          // Sem a migração, as leituras usam o que houver e ela é tentada de novo na próxima abertura.
           console.error('Erro ao migrar armazenamento:', error);
         }
 
         const storedSettings = await storageService.getSettings<UserSettings>();
         if (storedSettings) setSettings(storedSettings);
 
-        const auth = await SecureStore.getItemAsync(AUTH_KEY);
-
-        if (auth === 'true') {
-          const creds = await SecureStore.getItemAsync(USER_CRED_KEY);
-          if (creds) {
-            const parsed = JSON.parse(creds);
-            const u = parsed?.u;
-            if (u) {
-              setUserName(u.charAt(0).toUpperCase() + u.slice(1));
-              
-              const items = await storageService.getActiveList(u);
-              if (items) setItems(items);
-              
-              const saved = await storageService.getSavedPurchases(u);
-              setSavedPurchases(saved);
-              
-              setQuickLists(await storageService.getQuickLists(u));
-
-              setIsLoggedIn(true);
-              setIsUserContextLoaded(true);
-              return;
-            }
-          }
-        }
-
-        setIsLoggedIn(false);
-        setIsUserContextLoaded(false);
+        const activeItems = await storageService.getActiveList(LOCAL_USER);
+        if (activeItems) setItems(activeItems);
+        setSavedPurchases(await storageService.getSavedPurchases(LOCAL_USER));
+        setQuickLists(await storageService.getQuickLists(LOCAL_USER));
+        setIsDataLoaded(true);
       } catch (error) {
-        console.error('Erro ao carregar sessão:', error);
-        setIsLoggedIn(false);
+        console.error('Erro ao carregar dados:', error);
       } finally {
-        setIsAuthLoading(false);
+        setIsLoading(false);
       }
     };
-    loadAuth();
+    load();
   }, []);
 
   useEffect(() => {
-    const persistActiveList = async () => {
-      if (!isLoggedIn || !userName || !isUserContextLoaded) return;
+    // Só grava depois de carregar, para não sobrescrever a lista salva com uma vazia.
+    if (!isDataLoaded) return;
+    storageService.saveActiveList(LOCAL_USER, items)
+      .catch(error => console.error('Erro ao salvar lista:', error));
+  }, [items, isDataLoaded]);
 
-      try {
-        await storageService.saveActiveList(userName.toLowerCase(), items);
-      } catch (error) {
-        console.error('Erro ao salvar lista:', error);
-      }
-    };
-    persistActiveList();
-  }, [items, userName, isLoggedIn, isUserContextLoaded]);
-
-  const handleLoginSuccess = async (): Promise<QuickList[]> => {
-    try {
-      await SecureStore.setItemAsync(AUTH_KEY, 'true');
-      const creds = await SecureStore.getItemAsync(USER_CRED_KEY);
-      if (creds) {
-        const parsed = JSON.parse(creds);
-        const u = parsed?.u;
-        if (!u) throw new Error("Usuário não encontrado nas credenciais");
-        setUserName(u.charAt(0).toUpperCase() + u.slice(1));
-
-        const activeItems = await storageService.getActiveList(u);
-        if (activeItems) setItems(activeItems);
-
-        const saved = await storageService.getSavedPurchases(u);
-        setSavedPurchases(saved);
-
-        const loadedQuickLists = await storageService.getQuickLists(u);
-        setQuickLists(loadedQuickLists);
-
-        setIsLoggedIn(true);
-        setIsUserContextLoaded(true);
-        return loadedQuickLists;
-      }
-      setUserName('Admin');
-      setIsLoggedIn(true);
-      setIsUserContextLoaded(true);
-    } catch (error) {
-      console.error('Erro ao salvar login:', error);
-    }
-    return [];
-  };
-
-  const handleSwitchProfile = () => {
-    setIsUserContextLoaded(false);
-    setItems([]);
-    setSavedPurchases([]);
-    setQuickLists([]);
-    setUserName('');
-    setIsLoggedIn(false);
+  const enter = (): QuickList[] => {
+    setHasEntered(true);
+    return quickLists;
   };
 
   const handleDeleteQuickList = async (id: string) => {
-    if (!userName) return;
     try {
       const updated = quickLists.filter(ql => ql.id !== id);
       setQuickLists(updated);
-      await storageService.saveQuickLists(userName.toLowerCase(), updated);
+      await storageService.saveQuickLists(LOCAL_USER, updated);
     } catch (error) {
       console.error('Erro ao excluir listagem rápida:', error);
     }
   };
 
   const saveQuickLists = async (lists: QuickList[]) => {
-    if (!userName) return;
     try {
       setQuickLists(lists);
-      await storageService.saveQuickLists(userName.toLowerCase(), lists);
+      await storageService.saveQuickLists(LOCAL_USER, lists);
     } catch (error) {
       console.error('Erro ao salvar listagens rápidas:', error);
     }
@@ -186,12 +113,9 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
   };
 
   const value = {
-    isLoggedIn,
-    isAuthLoading,
-    userName,
-    isUserContextLoaded,
-    handleLoginSuccess,
-    handleSwitchProfile,
+    isLoading,
+    hasEntered,
+    enter,
     items,
     setItems,
     savedPurchases,

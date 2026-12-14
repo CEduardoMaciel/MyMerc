@@ -8,6 +8,20 @@ O número da versão segue o formato **MAIOR.MENOR.CORREÇÃO** (versionamento s
 
 A versão fica em `mobile/app.json` (`expo.version`) e em `mobile/package.json`, e aparece no rodapé da tela de Configurações. O número interno de build do Android é controlado pelo EAS (`appVersionSource: remote` em `mobile/eas.json`). Cada versão publicada ganha uma tag no git (`v2.0.1`), criada no `master` depois do merge.
 
+## Não lançado
+
+### Sem perfis
+- O app não tem mais perfis. A tela de abertura continua, agora só com o botão Entrar e o de Configurações.
+- "Trocar perfil" saiu do menu ⋮ e a saudação da lista não mostra mais nome.
+- As configurações (tema e dias para expirar as listagens rápidas) valem para todas as listas.
+- Na primeira abertura depois da atualização, os dados do último perfil usado viram os dados do app. Os dados dos outros perfis ficam guardados, mas não aparecem.
+
+### Lista e modo compras
+- Ir às compras e Finalizar ficam na linha da barra de entrada, ao lado do enviar, sem cobrir os itens.
+- A saudação subiu para a barra do topo: banners e itens começam mais acima.
+- Tocar no nome do item não abre mais a edição (atrapalhava ao rolar). Para editar, deslize para a direita ou segure o nome.
+- Marca d'água mais clara.
+
 ## 2.0.1 — 12/12/2026
 
 Redesenho da usabilidade no celular. Os requisitos e as decisões estão em [docs/requisitos-usabilidade.md](docs/requisitos-usabilidade.md).

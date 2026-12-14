@@ -14,7 +14,7 @@ import { APP_STRINGS } from '../constants/strings';
 export default function ConfiguracaoScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { settings, updateSettings, userName } = useAuthAndDataLoading();
+  const { settings, updateSettings } = useAuthAndDataLoading();
 
   const theme = useAppTheme();
   const globalStyles = createGlobalStyles(theme); // Usando o novo nome
@@ -91,7 +91,7 @@ export default function ConfiguracaoScreen() {
         <View style={{ padding: 20, alignItems: 'center' }}>
           <MaterialIcons name="info-outline" size={24} color={theme.subtitle} />
           <Text style={{ color: theme.subtitle, textAlign: 'center', marginTop: 10, fontSize: 12 }}>
-            As configurações são aplicadas globalmente para todos os perfis.
+            As configurações valem para todas as listas.
           </Text>
           <Text style={{ color: theme.subtitle, textAlign: 'center', marginTop: 16, fontSize: 12 }}>
             {APP_STRINGS.settings.version(Constants.expoConfig?.version ?? '')}

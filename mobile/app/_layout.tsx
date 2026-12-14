@@ -12,9 +12,9 @@ export const unstable_settings = {
 };
 
 function RootLayoutContent() {
-  const { settings, isAuthLoading } = useAuthAndDataLoading();
+  const { settings, isLoading } = useAuthAndDataLoading();
 
-  if (isAuthLoading) return null; // Mantém a splash nativa até carregar o tema e evitar clarões brancos
+  if (isLoading) return null; // Mantém a splash nativa até carregar o tema e evitar clarões brancos
 
   const isDark = settings.theme === 'dark';
 

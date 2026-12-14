@@ -5,6 +5,7 @@ import { APP_STRINGS } from '../constants/strings';
 import { haptics } from '../services/haptics';
 import { storageService, type SavedPurchase } from '../services/storageService';
 import type { useUndo } from './useUndo';
+import { LOCAL_USER } from '../app/utils';
 
 export const MAX_SAVED_LISTS = 5;
 
@@ -13,7 +14,6 @@ interface UseSavedListsProps {
   setItems: (items: Item[]) => void;
   savedPurchases: SavedPurchase[];
   setSavedPurchases: (lists: SavedPurchase[]) => void;
-  userName: string;
   undo: Pick<ReturnType<typeof useUndo>, 'show' | 'showUndo'>;
 }
 
@@ -21,12 +21,12 @@ interface UseSavedListsProps {
  * Listas salvas (RF05). Carregar, substituir e excluir agem na hora e oferecem Desfazer.
  * O alerta do sistema fica só para limites e erros.
  */
-export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchases, userName, undo }: UseSavedListsProps) => {
+export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchases, undo }: UseSavedListsProps) => {
   /** Lista salva aberta na prévia (tocada num banner da tela inicial). */
   const [previewList, setPreviewList] = useState<SavedPurchase | null>(null);
   const [isSaveVisible, setIsSaveVisible] = useState(false);
   const [saveName, setSaveName] = useState('');
-  const user = userName.toLowerCase();
+  const user = LOCAL_USER;
 
   /** Grava e atualiza a tela. Retorna false (e avisa) se não conseguiu gravar. */
   const persist = useCallback(async (lists: SavedPurchase[]) => {

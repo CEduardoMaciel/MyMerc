@@ -12,7 +12,7 @@ Use sempre os componentes de `components/common/`. Não crie um `TouchableOpacit
 |---|---|---|
 | `IconButton` `variant="filled"` `size="lg"` | **A ação principal** do painel (Salvar, Finalizar, Adicionar) | Círculo de 52px, fundo `theme.accent`, ícone branco |
 | `IconButton` (padrão `tonal`) | Ações secundárias, de navegação e de barra (listagens rápidas, menu ⋯, configurações) | Círculo com fundo suave (tom claro da cor) |
-| `Fab` | **A ação principal da tela** (ir às compras, finalizar). Some com o teclado aberto | Círculo verde de 60px no canto inferior direito, acima do rodapé |
+| `Fab` | **A ação principal da tela** (ir às compras, finalizar). Some com o teclado aberto | Círculo verde de 52px no fim da barra de entrada, ao lado do enviar (prop `trailing` da `EntryBar`). Não flutua sobre a lista |
 | `BottomSheet` | Todo painel: detalhes, salvar, listas, resumo, menu ⋯ (ver "Painéis inferiores") | Painel que sobe da base, com alça, título e "✕" (ou "←") |
 | `ModalHeader` | Uso interno do `BottomSheet`. Não usar direto nas telas | Título à esquerda, "✕" (ou "←") à direita |
 | `Snackbar` | Aviso no rodapé com uma ação (Desfazer, Mudar). Ver "Agir e permitir desfazer" | Faixa escura com texto e uma ação só com ícone |
@@ -23,7 +23,7 @@ Use sempre os componentes de `components/common/`. Não crie um `TouchableOpacit
 | `CompactTopBar` + `LargeTitle` | Topo das telas de lista: título grande que rola e título compacto fixo | Ver `components/common/LargeTitleHeader.tsx` |
 
 #### Regras
-1. **Sem texto em botões.** Escolha um ícone do `MaterialIcons` que represente a ação sem ambiguidade: `check` salvar/confirmar, `add` adicionar, `bookmark-add` gravar lista, `shopping-cart-checkout` ir às compras, `done-all` finalizar, `close` fechar, `arrow-back` voltar, `switch-account` trocar perfil, `undo` desfazer, `more-vert` menu ⋯.
+1. **Sem texto em botões.** Escolha um ícone do `MaterialIcons` que represente a ação sem ambiguidade: `check` salvar/confirmar, `add` adicionar, `bookmark-add` gravar lista, `shopping-cart-checkout` ir às compras, `done-all` finalizar, `close` fechar, `arrow-back` voltar, `login` entrar, `undo` desfazer, `more-vert` menu ⋯.
 2. **Uma ação principal (`filled`) por tela ou painel.** Na tela ela é o `Fab`. As demais ações são `tonal` ou `ghost`.
 3. **Cancelar não é botão no rodapé.** Em painéis, cancelar/fechar é o "✕" do cabeçalho do `BottomSheet`. Use `headerIcon="arrow-back"` quando a ação for voltar para uma etapa anterior. Em telas, use um `IconButton` `close` ou `arrow-back` (variante `ghost`, cor `theme.subtitle`).
 4. **Ação principal à direita** (`alignSelf: 'flex-end'` ou no fim de uma linha `space-between`). Nunca `width: '100%'` nem `flex: 1` em botões.
@@ -48,8 +48,8 @@ import { APP_STRINGS } from '../constants/strings';
   <IconButton icon="bookmark-add" variant="filled" size="lg" accessibilityLabel={APP_STRINGS.buttons.save} onPress={onSave} style={{ alignSelf: 'flex-end' }} />
 </BottomSheet>
 
-{/* Ação principal da tela: botão flutuante acima do rodapé */}
-<Fab icon="shopping-cart-checkout" accessibilityLabel={APP_STRINGS.buttons.goShopping} onPress={onGoShopping} visible={!keyboardVisible} bottom={footerHeight + 12} />
+{/* Ação principal da tela: no fim da barra de entrada, sem cobrir a lista */}
+<EntryBar {...entryProps} trailing={<Fab icon="shopping-cart-checkout" accessibilityLabel={APP_STRINGS.buttons.goShopping} onPress={onGoShopping} visible={!keyboardVisible} />} />
 ```
 
 ### Painéis inferiores (no lugar de modais)
@@ -66,7 +66,7 @@ Ações que perdem dados (excluir item, limpar lista, substituir ou excluir list
 - Use `useUndo()` na tela: `undo.showUndo(mensagem, restaurar)`. O `restaurar` volta um retrato do estado tirado antes da ação.
 - Só existe um aviso por vez: um novo substitui o anterior, e a ação anterior fica definitiva.
 - A ação do aviso também é **só ícone** (`undo` para Desfazer, `drive-file-move` para Mudar a categoria), com `accessibilityLabel`.
-- `Alert` fica para erros e limites (nome repetido, máximo de listas) e para excluir um perfil inteiro.
+- `Alert` fica para erros e limites (nome repetido, máximo de listas).
 
 ### Gestos
 Todo gesto precisa de um caminho alternativo visível na tela.
@@ -74,7 +74,7 @@ Todo gesto precisa de um caminho alternativo visível na tela.
 | Onde | Gesto | Resultado | Caminho visível |
 |---|---|---|---|
 | Lista | Deslizar para a esquerda | Fundo vermelho, exclui com Desfazer | − no mínimo vira lixeira; painel de detalhes |
-| Lista | Deslizar para a direita | Fundo azul com lápis, abre os detalhes | Tocar no nome |
+| Lista | Deslizar para a direita ou tocar e segurar o nome | Abre os detalhes (deslizando: fundo azul com lápis). Um toque simples no nome não faz nada, para rolar a lista sem abrir a edição. | — |
 | Modo compras | Tocar na linha | Marca ou desmarca | — (a linha inteira é o alvo) |
 | Modo compras | Deslizar para a esquerda | Fundo laranja, vai para não encontrados (extra: vermelho, exclui), com Desfazer | Painel de detalhes |
 | Modo compras | Deslizar para a direita ou tocar e segurar | Abre os detalhes | — |

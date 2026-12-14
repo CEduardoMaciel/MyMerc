@@ -85,26 +85,56 @@ describe('storageService.migrateFromSecureStore', () => {
   });
 });
 
-describe('storageService.deleteUserData', () => {
-  test('apaga lista ativa, listas salvas e listagens rápidas do perfil', async () => {
-    await storageService.saveActiveList('joao', []);
-    await storageService.savePurchases('joao', []);
-    await storageService.saveQuickLists('joao', []);
-    await storageService.saveItemHistory('joao', {});
-    await storageService.saveShoppingSession('joao', { statuses: {}, quantities: {}, extras: [] });
-    await storageService.saveBannerState('joao', { dismissed: {}, stats: {} });
-    await storageService.savePurchaseHistory('joao', []);
-    await storageService.saveActiveList('maria', []);
+describe('storageService.migrateProfiles', () => {
+  const sessao = () => {
+    secure.set('myMercProfilesList', JSON.stringify(['admin', 'maria', 'joao']));
+    secure.set('userCredentials', JSON.stringify({ u: 'maria' }));
+    secure.set('isLoggedIn', 'true');
+  };
 
-    await storageService.deleteUserData('joao');
+  test('os dados do último perfil usado viram os dados do app e a sessão de perfis é apagada', async () => {
+    sessao();
+    await AsyncStorage.setItem('activeListmaria', JSON.stringify([itemAntigo]));
+    await AsyncStorage.setItem('itemHistorymaria', '{"leite":{}}');
+    await AsyncStorage.setItem('purchaseHistorymaria', '[]');
+    await AsyncStorage.setItem('activeListjoao', '[]');
 
-    expect(await AsyncStorage.getItem('activeListjoao')).toBeNull();
-    expect(await AsyncStorage.getItem('savedPurchasesjoao')).toBeNull();
-    expect(await AsyncStorage.getItem('quickListsjoao')).toBeNull();
-    expect(await AsyncStorage.getItem('itemHistoryjoao')).toBeNull();
-    expect(await AsyncStorage.getItem('shoppingSessionjoao')).toBeNull();
-    expect(await AsyncStorage.getItem('bannerStatejoao')).toBeNull();
-    expect(await AsyncStorage.getItem('purchaseHistoryjoao')).toBeNull();
+    await storageService.migrateProfiles();
+
+    expect(await storageService.getActiveList('local')).toEqual([{ ...itemAntigo, quantidade: 2, unidade: 'un' }]);
+    expect(await AsyncStorage.getItem('itemHistorylocal')).toBe('{"leite":{}}');
+    expect(await AsyncStorage.getItem('purchaseHistorylocal')).toBe('[]');
+    expect(await AsyncStorage.getItem('savedPurchaseslocal')).toBeNull();
+    for (const key of ['myMercProfilesList', 'userCredentials', 'isLoggedIn']) expect(secure.has(key)).toBe(false);
+    // Os dados dos perfis continuam onde estavam.
     expect(await AsyncStorage.getItem('activeListmaria')).not.toBeNull();
+    expect(await AsyncStorage.getItem('activeListjoao')).toBe('[]');
+  });
+
+  test('sem perfil atual, usa os dados do Admin', async () => {
+    secure.set('myMercProfilesList', JSON.stringify(['admin']));
+    await AsyncStorage.setItem('quickListsadmin', '[]');
+
+    await storageService.migrateProfiles();
+
+    expect(await AsyncStorage.getItem('quickListslocal')).toBe('[]');
+  });
+
+  test('não sobrescreve dados que o app já tem', async () => {
+    sessao();
+    await AsyncStorage.setItem('activeListmaria', JSON.stringify([itemAntigo]));
+    await AsyncStorage.setItem('activeListlocal', '[]');
+
+    await storageService.migrateProfiles();
+
+    expect(await AsyncStorage.getItem('activeListlocal')).toBe('[]');
+  });
+
+  test('sem sessão de perfis, não faz nada', async () => {
+    await AsyncStorage.setItem('activeListadmin', '[]');
+
+    await storageService.migrateProfiles();
+
+    expect(await AsyncStorage.getItem('activeListlocal')).toBeNull();
   });
 });

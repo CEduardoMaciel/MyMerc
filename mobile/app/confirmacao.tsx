@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type LayoutChangeEvent } from 'react-native';
+import { View, Text, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -41,7 +41,6 @@ export default function ConfirmacaoScreen() {
   const [sortBy, setSortBy] = useState<'none' | 'alphabetical'>(params.sortBy === 'alphabetical' ? 'alphabetical' : 'none');
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [isNotFoundVisible, setIsNotFoundVisible] = useState(false);
-  const [footerHeight, setFooterHeight] = useState(0);
   const [cartPosition, setCartPosition] = useState<Point | null>(null);
   const [flights, setFlights] = useState<Flight[]>([]);
   const [bumpKey, setBumpKey] = useState(0);
@@ -144,7 +143,7 @@ export default function ConfirmacaoScreen() {
           }
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          contentContainerStyle={{ paddingBottom: 88 }}
+          contentContainerStyle={{ paddingBottom: 16 }}
           style={{ flex: 1 }}
         />
         <Watermark />
@@ -152,7 +151,6 @@ export default function ConfirmacaoScreen() {
 
       {/* Rodapé: aviso, chips e barra de entrada para itens extras (RF01). */}
       <View
-        onLayout={(e: LayoutChangeEvent) => setFooterHeight(e.nativeEvent.layout.height)}
         style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: keyboardVisible ? 8 : 12 + insets.bottom, backgroundColor: theme.background }}
       >
         <Snackbar snackbar={undo.snackbar} style={{ marginBottom: 6 }} />
@@ -166,18 +164,18 @@ export default function ConfirmacaoScreen() {
           placeholder={APP_STRINGS.shopping.entryPlaceholder}
           onFocus={() => entry.setFocused(true)}
           onBlur={() => entry.setFocused(false)}
+          trailing={
+            <Fab
+              icon="done-all"
+              accessibilityLabel={APP_STRINGS.buttons.finish}
+              onPress={checkout.openSummary}
+              visible={!keyboardVisible}
+              disabled={shopping.shoppingItems.length === 0}
+              pulse={shopping.progress.allResolved}
+            />
+          }
         />
       </View>
-
-      <Fab
-        icon="done-all"
-        accessibilityLabel={APP_STRINGS.buttons.finish}
-        onPress={checkout.openSummary}
-        visible={!keyboardVisible}
-        disabled={shopping.shoppingItems.length === 0}
-        pulse={shopping.progress.allResolved}
-        bottom={footerHeight + 12}
-      />
 
       <FlyToCart flights={flights} to={cartPosition} onArrive={handleArrive} />
 

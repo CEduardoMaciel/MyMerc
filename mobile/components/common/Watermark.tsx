@@ -4,7 +4,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/ThemeContext';
 
 /** Opacidade da marca: só o bastante para identificar o app, sem atrapalhar a leitura da lista. */
-const WATERMARK_OPACITY = 0.07;
+const WATERMARK_OPACITY = 0.035;
 
 /**
  * Marca d'água do MyMerc no meio da área da lista: carrinho grande com o nome por cima, bem esmaecidos.

@@ -1,11 +1,12 @@
 import React, { memo } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, Pressable } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import type { Item } from '../../constants/constants';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
 import { QuantityStepper } from '../common/QuantityStepper';
 import { SwipeableRow } from '../common/SwipeableRow';
+import { haptics } from '../../services/haptics';
 
 interface ItemRowProps {
   item: Item;
@@ -20,7 +21,8 @@ interface ItemRowProps {
 
 /**
  * Linha do item na lista (RF04): nome à esquerda, controle de quantidade à direita.
- * Deslizar para a esquerda exclui; para a direita abre os detalhes. Tocar no nome também abre os detalhes.
+ * Deslizar para a esquerda exclui; para a direita (ou segurar o nome) abre os detalhes.
+ * Tocar no nome não faz nada nem muda de aparência: quem rola a lista apoiando o dedo num item não abre a edição sem querer.
  */
 export const ItemRow = memo(({ item, animateIn, onOpenDetails, onIncrement, onDecrement, onSetQuantity, onDelete }: ItemRowProps) => {
   const theme = useAppTheme();
@@ -34,14 +36,17 @@ export const ItemRow = memo(({ item, animateIn, onOpenDetails, onIncrement, onDe
           flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingLeft: 16, paddingRight: 8,
           backgroundColor: theme.background, borderBottomWidth: 1, borderBottomColor: theme.border,
         }}>
-          <TouchableOpacity
+          <Pressable
             style={{ flex: 1, paddingVertical: 10 }}
-            onPress={() => onOpenDetails(item)}
+            onLongPress={() => { haptics.light(); onOpenDetails(item); }}
             accessibilityRole="button"
-            accessibilityLabel={APP_STRINGS.buttons.itemDetails(item.name)}
+            accessibilityLabel={item.name}
+            accessibilityHint={APP_STRINGS.buttons.itemDetails(item.name)}
+            accessibilityActions={[{ name: 'activate' }, { name: 'longpress' }]}
+            onAccessibilityAction={() => onOpenDetails(item)}
           >
             <Text style={{ fontSize: 16, color: theme.text }} numberOfLines={2}>{item.name}</Text>
-          </TouchableOpacity>
+          </Pressable>
           <QuantityStepper
             quantidade={item.quantidade}
             unidade={item.unidade}

@@ -11,6 +11,7 @@ import {
   applyShoppingItems, restoreExtra, restoreRestartedSession, setItemStatus, setSessionQuantity, type ShoppingSession,
 } from '../utils/shoppingSession';
 import { useAuthAndDataLoading } from './useAuthAndDataLoading';
+import { LOCAL_USER } from '../app/utils';
 import { MAX_SAVED_LISTS } from './useSavedLists';
 import type { useUndo } from './useUndo';
 import { buildCelebration, type Celebration } from '../utils/celebration';
@@ -33,8 +34,8 @@ interface UseShoppingModeProps {
  * e a compra salva a cada mudança, para sair e voltar sem perder nada.
  */
 export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
-  const { items: list, setItems, userName, savedPurchases, setSavedPurchases, quickLists, saveQuickLists } = useAuthAndDataLoading();
-  const user = userName.toLowerCase();
+  const { items: list, setItems, savedPurchases, setSavedPurchases, quickLists, saveQuickLists } = useAuthAndDataLoading();
+  const user = LOCAL_USER;
 
   /** Null enquanto a compra salva é carregada. */
   const [session, setSession] = useState<ShoppingSession | null>(null);

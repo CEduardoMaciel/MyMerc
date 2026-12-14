@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import {
-  USER_CRED_KEY, PROFILES_KEY, SETTINGS_GLOBAL_KEY,
+  LOCAL_USER, USER_CRED_KEY, AUTH_KEY, PROFILES_KEY, SETTINGS_GLOBAL_KEY,
   getActiveListKey, getSavedKey, getQuickListsKey, getHistoryKey, getShoppingSessionKey, getBannerStateKey, getPurchaseHistoryKey,
 } from '../app/utils';
 import type { ShoppingSession } from '../utils/shoppingSession';
@@ -13,9 +13,9 @@ import { normalizeItems } from '../utils/normalizeItem';
 
 /**
  * Armazenamento:
- * - SecureStore: só a sessão (perfil atual, flag de login e lista de perfis).
- * - AsyncStorage: listas, listas salvas, listagens rápidas e configurações.
+ * - AsyncStorage: tudo (listas, listas salvas, listagens rápidas, históricos e configurações).
  *   O SecureStore limita cada valor a ~2 KB, pequeno demais para listas grandes.
+ * - SecureStore: só restos de versões antigas, lidos pelas migrações abaixo.
  */
 
 /** Marca no AsyncStorage que a cópia do SecureStore já foi feita. */
@@ -58,6 +58,12 @@ const getKnownUsers = async (): Promise<string[]> => {
   return [...users];
 };
 
+/** Todas as chaves que guardam dados de um dono (antes, de um perfil). */
+const USER_KEYS = [
+  getActiveListKey, getSavedKey, getQuickListsKey, getHistoryKey,
+  getShoppingSessionKey, getBannerStateKey, getPurchaseHistoryKey,
+];
+
 /** Copia uma chave do SecureStore para o AsyncStorage, confere a cópia e só então apaga a original. */
 const migrateKey = async (key: string) => {
   const legacy = await SecureStore.getItemAsync(key);
@@ -93,9 +99,33 @@ export const storageService = {
     await AsyncStorage.setItem(STORAGE_VERSION_KEY, STORAGE_VERSION);
   },
 
-  async getCurrentUser() {
+  /**
+   * O app deixou de ter perfis. Na primeira abertura depois disso, os dados do último perfil usado
+   * passam a ser os dados do app (LOCAL_USER) e a sessão de perfis é apagada.
+   * Não sobrescreve nada que já exista em LOCAL_USER; os dados dos outros perfis ficam onde estavam.
+   */
+  async migrateProfiles() {
     const creds = await SecureStore.getItemAsync(USER_CRED_KEY);
-    return creds ? JSON.parse(creds).u : 'admin';
+    const profiles = await SecureStore.getItemAsync(PROFILES_KEY);
+    if (creds === null && profiles === null) return;
+
+    let source = 'admin';
+    try {
+      source = JSON.parse(creds ?? 'null')?.u || source;
+    } catch {
+      // Credencial ilegível: usa o perfil padrão.
+    }
+
+    if (getActiveListKey(source) !== getActiveListKey(LOCAL_USER)) {
+      for (const keyOf of USER_KEYS) {
+        const to = keyOf(LOCAL_USER);
+        if ((await AsyncStorage.getItem(to)) !== null) continue;
+        const value = await readRaw(keyOf(source));
+        if (value !== null) await AsyncStorage.setItem(to, value);
+      }
+    }
+
+    for (const key of [USER_CRED_KEY, AUTH_KEY, PROFILES_KEY]) await SecureStore.deleteItemAsync(key);
   },
 
   async getActiveList(user: string): Promise<Item[] | null> {
@@ -129,7 +159,7 @@ export const storageService = {
     await writeJson(getQuickListsKey(user), lists);
   },
 
-  /** Histórico de itens do perfil (RF02). Só existe no AsyncStorage, não precisa de migração. */
+  /** Histórico de itens (RF02). Só existe no AsyncStorage, não precisa de migração. */
   async getItemHistory(user: string): Promise<ItemHistory> {
     const raw = await AsyncStorage.getItem(getHistoryKey(user));
     return raw ? (JSON.parse(raw) as ItemHistory) : {};
@@ -167,7 +197,7 @@ export const storageService = {
     await writeJson(getBannerStateKey(user), state);
   },
 
-  /** Compras finalizadas do perfil, da mais antiga para a mais recente. */
+  /** Compras finalizadas, da mais antiga para a mais recente. */
   async getPurchaseHistory(user: string): Promise<PurchaseRecord[]> {
     const raw = await AsyncStorage.getItem(getPurchaseHistoryKey(user));
     return raw ? (JSON.parse(raw) as PurchaseRecord[]) : [];
@@ -183,12 +213,5 @@ export const storageService = {
 
   async saveSettings(settings: unknown) {
     await writeJson(SETTINGS_GLOBAL_KEY, settings);
-  },
-
-  /** Apaga lista ativa, listas salvas, listagens rápidas, histórico, compra em andamento, banners e histórico de compras de um perfil. */
-  async deleteUserData(user: string) {
-    const legacyKeys = [getActiveListKey(user), getSavedKey(user), getQuickListsKey(user)];
-    await AsyncStorage.multiRemove([...legacyKeys, getHistoryKey(user), getShoppingSessionKey(user), getBannerStateKey(user), getPurchaseHistoryKey(user)]);
-    for (const key of legacyKeys) await SecureStore.deleteItemAsync(key);
   },
 };

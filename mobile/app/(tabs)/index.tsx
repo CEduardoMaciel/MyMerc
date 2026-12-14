@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useMemo } from 'react';
-import { View, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type TextInputInstance, type LayoutChangeEvent } from 'react-native';
+import { View, Text, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type TextInputInstance } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSharedValue } from 'react-native-reanimated';
@@ -43,7 +43,6 @@ export default function HomeScreen() {
   const [isQuickListsVisible, setIsQuickListsVisible] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [isSavedListsVisible, setIsSavedListsVisible] = useState(false);
-  const [footerHeight, setFooterHeight] = useState(0);
   const [lastAddedId, setLastAddedId] = useState<string | null>(null);
   const router = useRouter();
   const insets = useSafeAreaInsets(); // Reserva espaço para a barra de navegação do Android
@@ -51,8 +50,7 @@ export default function HomeScreen() {
   const scrollY = useSharedValue(0);
 
   const {
-    isLoggedIn, isAuthLoading, userName, isUserContextLoaded,
-    handleLoginSuccess, handleSwitchProfile, items, setItems,
+    isLoading, hasEntered, enter, items, setItems,
     savedPurchases, setSavedPurchases,
     quickLists, saveQuickLists, settings
   } = useAuthAndDataLoading();
@@ -70,7 +68,7 @@ export default function HomeScreen() {
 
   const entry = useItemEntry({ items, setItems, undo, onItemAdded: handleItemAdded });
 
-  const saved = useSavedLists({ items, setItems, savedPurchases, setSavedPurchases, userName, undo });
+  const saved = useSavedLists({ items, setItems, savedPurchases, setSavedPurchases, undo });
 
   const banners = useBanners({ items, undo });
 
@@ -82,9 +80,9 @@ export default function HomeScreen() {
   const theme = useAppTheme();
   const isDark = settings.theme === 'dark';
 
-  /** Depois de escolher o perfil: se houver listagens de não comprados, avisa no rodapé com atalho para abri-las. */
-  const handleLoginSuccessAndPromptCheck = async () => {
-    const loadedQuickLists = await handleLoginSuccess();
+  /** Ao entrar: se houver listagens de não comprados, avisa no rodapé com atalho para abri-las. */
+  const handleEnter = () => {
+    const loadedQuickLists = enter();
     if (loadedQuickLists.length > 0) {
       undo.show(APP_STRINGS.quickLists.available(loadedQuickLists.length), {
         icon: 'flash-on',
@@ -98,7 +96,7 @@ export default function HomeScreen() {
     router.push({ pathname: '/confirmacao', params: { sortBy } });
   };
 
-  if (isAuthLoading) {
+  if (isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }}>
         <Logo />
@@ -107,8 +105,8 @@ export default function HomeScreen() {
     );
   }
 
-  if (!isLoggedIn) {
-    return <SplashScreen onFinish={handleLoginSuccessAndPromptCheck} />;
+  if (!hasEntered) {
+    return <SplashScreen onFinish={handleEnter} />;
   }
 
   const getExpirationInfo = (ql: QuickList) => {
@@ -147,11 +145,18 @@ export default function HomeScreen() {
     { key: 'sort-az', icon: 'sort-by-alpha', label: APP_STRINGS.menu.sortAlphabetical, checked: sortBy === 'alphabetical', onPress: () => setSortBy('alphabetical') },
     { key: 'save', icon: 'bookmark-add', label: APP_STRINGS.menu.saveList, disabled: items.length === 0, onPress: saved.openSave },
     { key: 'clear', icon: 'delete-sweep', label: APP_STRINGS.menu.clearList, destructive: true, disabled: items.length === 0, onPress: list.clearList },
-    { key: 'profile', icon: 'switch-account', label: APP_STRINGS.menu.switchProfile(userName), onPress: handleSwitchProfile },
   ];
+
+  // A saudação fica na barra fixa do topo, na linha dos ícones, para não gastar uma linha a mais antes da lista.
+  const greeting = (
+    <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.5, color: theme.title, marginLeft: 4 }} accessibilityRole="header" numberOfLines={1}>
+      {greetingFor(hour)}
+    </Text>
+  );
 
   const headerActions = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {banners.dismissedCount > 0 && <RestoreBannersButton count={banners.dismissedCount} onPress={banners.restoreDismissed} />}
       {quickLists.length > 0 && (
         <IconButton
           icon="flash-on"
@@ -167,7 +172,7 @@ export default function HomeScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <CompactTopBar scrollY={scrollY} actions={headerActions} />
+      <CompactTopBar scrollY={scrollY} leading={greeting} actions={headerActions} />
 
       <View style={{ flex: 1 }}>
         <SectionList<Item, ListSection>
@@ -190,11 +195,6 @@ export default function HomeScreen() {
           stickySectionHeadersEnabled
           ListHeaderComponent={
             <>
-              <LargeTitle
-                size="medium"
-                title={greetingFor(hour, userName)}
-                action={banners.dismissedCount > 0 && <RestoreBannersButton count={banners.dismissedCount} onPress={banners.restoreDismissed} />}
-              />
               <BannerCarousel
                 banners={banners.banners}
                 listKeys={listKeys}
@@ -238,7 +238,7 @@ export default function HomeScreen() {
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          contentContainerStyle={{ paddingBottom: 88 }}
+          contentContainerStyle={{ paddingBottom: 16 }}
           style={{ flex: 1 }}
         />
         {items.length > 0 && <Watermark />}
@@ -246,7 +246,6 @@ export default function HomeScreen() {
 
       {/* Rodapé: aviso, chips e barra de entrada. Com o teclado aberto, ele já cobre a barra de navegação. */}
       <View
-        onLayout={(e: LayoutChangeEvent) => setFooterHeight(e.nativeEvent.layout.height)}
         style={{ paddingHorizontal: 12, paddingTop: 4, paddingBottom: keyboardVisible ? 8 : 12 + insets.bottom, backgroundColor: theme.background }}
       >
         <Snackbar snackbar={undo.snackbar} style={{ marginBottom: 6 }} />
@@ -260,17 +259,18 @@ export default function HomeScreen() {
           isDark={isDark}
           onFocus={() => entry.setFocused(true)}
           onBlur={() => entry.setFocused(false)}
+          // Ir às compras fica na linha da entrada, sem cobrir a lista. Some com o teclado aberto para o campo ter espaço.
+          trailing={
+            <Fab
+              icon="shopping-cart-checkout"
+              accessibilityLabel={APP_STRINGS.buttons.goShopping}
+              onPress={handleConfirm}
+              visible={!keyboardVisible}
+              disabled={items.length === 0}
+            />
+          }
         />
       </View>
-
-      <Fab
-        icon="shopping-cart-checkout"
-        accessibilityLabel={APP_STRINGS.buttons.goShopping}
-        onPress={handleConfirm}
-        visible={!keyboardVisible}
-        disabled={items.length === 0}
-        bottom={footerHeight + 12}
-      />
 
       <CategoryPickerSheet {...entry.categorySheet} />
 

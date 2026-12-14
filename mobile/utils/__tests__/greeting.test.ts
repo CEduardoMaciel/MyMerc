@@ -3,15 +3,10 @@ import { greetingFor } from '../greeting';
 
 describe('greetingFor', () => {
   it('muda com a hora do dia', () => {
-    expect(greetingFor(5, 'Carlos')).toBe('Bom dia, Carlos ☀️');
-    expect(greetingFor(11, 'Carlos')).toBe('Bom dia, Carlos ☀️');
-    expect(greetingFor(12, 'Carlos')).toBe('Boa tarde, Carlos 🌤️');
-    expect(greetingFor(18, 'Carlos')).toBe('Boa noite, Carlos 🌙');
-    expect(greetingFor(2, 'Carlos')).toBe('Boa noite, Carlos 🌙');
-  });
-
-  it('não mostra o nome do perfil técnico Admin', () => {
-    expect(greetingFor(9, 'Admin')).toBe('Bom dia ☀️');
-    expect(greetingFor(9, '')).toBe('Bom dia ☀️');
+    expect(greetingFor(5)).toBe('Bom dia ☀️');
+    expect(greetingFor(11)).toBe('Bom dia ☀️');
+    expect(greetingFor(12)).toBe('Boa tarde 🌤️');
+    expect(greetingFor(18)).toBe('Boa noite 🌙');
+    expect(greetingFor(2)).toBe('Boa noite 🌙');
   });
 });

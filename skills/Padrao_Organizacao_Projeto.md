@@ -21,7 +21,7 @@
 
 4. **`/services` (Infraestrutura e Dados):**
    - Arquivos que lidam com persistência local (`storageService.ts`), chamadas de API ou integração com bibliotecas externas (vibração em `haptics.ts`, Push Notifications, etc).
-   - Dados do app ficam no AsyncStorage; o SecureStore guarda só a sessão (perfil atual e lista de perfis). Todo acesso passa pelo `storageService.ts`.
+   - Dados do app ficam no AsyncStorage, sob um dono fixo (`LOCAL_USER` em `app/utils.ts`); o SecureStore só tem restos de versões antigas, lidos pelas migrações. Todo acesso passa pelo `storageService.ts`.
 
 5. **`/constants` (Verdades do Projeto):**
    - Arquivos de configuração global, definições de temas (`ThemeContext.tsx`), interfaces TypeScript (`constants.ts`) e dados estáticos (`sugestoes.ts`).

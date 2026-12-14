@@ -1,3 +1,10 @@
+/**
+ * Dono dos dados guardados. O app não tem mais perfis: tudo fica sob este nome fixo.
+ * As chaves continuam com o sufixo do dono para reaproveitar o formato antigo.
+ */
+export const LOCAL_USER = 'local';
+
+/** Chaves da época dos perfis. Só são lidas pela migração e apagadas depois dela. */
 export const USER_CRED_KEY = 'userCredentials';
 export const AUTH_KEY = 'isLoggedIn';
 export const PROFILES_KEY = 'myMercProfilesList';
@@ -35,11 +42,6 @@ export const getBannerStateKey = (user: string) => {
 export const getPurchaseHistoryKey = (user: string) => {
   const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
   return `purchaseHistory${sanitized}`;
-};
-
-export const getSettingsKey = (user: string) => {
-  const sanitized = (user || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
-  return `settings${sanitized}`;
 };
 
 export const SETTINGS_GLOBAL_KEY = 'settings_global';
