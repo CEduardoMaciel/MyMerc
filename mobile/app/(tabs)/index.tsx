@@ -199,6 +199,7 @@ export default function HomeScreen() {
                 banners={banners.banners}
                 listKeys={listKeys}
                 onResume={() => { banners.markUsed('resume'); handleConfirm(); }}
+                onImportCopied={copied => { banners.markUsed('clipboard'); entry.importList(copied); }}
                 onOpenQuickList={() => { banners.markUsed('quickList'); setIsQuickListsVisible(true); }}
                 onAddSuggestion={(s, kind) => { banners.markUsed(kind); entry.addSuggestion(s); }}
                 onAddAll={(list, kind) => { banners.markUsed(kind); entry.addSuggestions(list); }}

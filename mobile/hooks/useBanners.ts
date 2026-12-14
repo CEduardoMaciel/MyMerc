@@ -13,6 +13,7 @@ import { buildShoppingItems, getProgress, reconcileSession } from '../utils/shop
 import { useAuthAndDataLoading } from './useAuthAndDataLoading';
 import { LOCAL_USER } from '../app/utils';
 import { useItemHistory } from './useItemHistory';
+import { useCopiedList } from './useCopiedList';
 import { MAX_SAVED_LISTS } from './useSavedLists';
 import type { useUndo } from './useUndo';
 
@@ -32,6 +33,7 @@ const isEmpty = (o: object) => Object.keys(o).length === 0;
 export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnType<typeof useUndo>, 'show' | 'showUndo'> }) => {
   const { savedPurchases, quickLists } = useAuthAndDataLoading();
   const { history } = useItemHistory();
+  const clipboard = useCopiedList();
   const user = LOCAL_USER;
 
   const [stored, setStored] = useState<{ user: string; state: BannerState } | null>(null);
@@ -91,13 +93,14 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
       savedLists: savedPurchases,
       quickLists,
       purchases,
+      clipboard,
       shopping,
       state,
       tips: APP_STRINGS.banners.tips,
       maxSavedLists: MAX_SAVED_LISTS,
       now,
     };
-  }, [state, base, items, savedPurchases, quickLists, purchases, shopping, now]);
+  }, [state, base, items, savedPurchases, quickLists, purchases, clipboard, shopping, now]);
 
   const banners = useMemo(() => (input ? buildBanners(input) : []), [input]);
   /** Banners escondidos por terem sido dispensados: o botão ao lado da saudação traz de volta. */

@@ -8,6 +8,7 @@ import { groupColors, groupIcons, GRUPOS, type Grupo, type QuickList } from '../
 import { useAppTheme } from '../../../constants/ThemeContext';
 import { APP_STRINGS } from '../../../constants/strings';
 import type { Banner, SavedListLike } from '../../../utils/banners';
+import type { SharedList } from '../../../utils/shareList';
 import { WEEKDAYS } from '../../../utils/purchaseHistory';
 import type { Suggestion } from '../../../utils/itemHistory';
 import { withAlpha } from '../../../utils/color';
@@ -31,6 +32,8 @@ const RESUME_AFTER_MS = 6000;
 
 export interface BannerHandlers {
   onResume: () => void;
+  /** Lista do MyMerc copiada: abre a prévia para importar. */
+  onImportCopied: (list: SharedList) => void;
   onOpenQuickList: (list: QuickList) => void;
   /** Toque num chip de sugestão; `kind` diz de qual banner veio. */
   onAddSuggestion: (s: Suggestion, kind: SuggestionKind) => void;
@@ -214,6 +217,17 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
             </View>
           </BannerCard>
         );
+      case 'clipboard':
+        return (
+          <BannerCard
+            key={b.id} width={cardWidth} color={theme.accent} icon="content-paste" decoration="move-to-inbox"
+            title={APP_STRINGS.banners.clipboardTitle(b.list.title)} subtitle={APP_STRINGS.banners.clipboardSubtitle(b.list.drafts.length)}
+            accessibilityLabel={APP_STRINGS.banners.clipboardLabel(b.list.title, b.list.drafts.length)}
+            onPress={() => h.onImportCopied(b.list)} onDismiss={() => h.onDismiss(b)}
+          >
+            <GroupIcons items={b.list.drafts} color={theme.accent} />
+          </BannerCard>
+        );
       case 'quickList':
         return (
           <BannerCard
@@ -297,7 +311,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
 
   const activeColor = (() => {
     const b = banners[Math.min(index, count - 1)];
-    if (b.kind === 'resume') return theme.accent;
+    if (b.kind === 'resume' || b.kind === 'clipboard') return theme.accent;
     if (b.kind === 'quickList' || b.kind === 'due') return theme.orange;
     if (b.kind === 'forgotten' || b.kind === 'rhythm' || b.kind === 'savedList') return theme.buttonBlue;
     if (b.kind === 'weekday') return theme.accent;

@@ -183,3 +183,30 @@ describe('mostrar avisos dispensados', () => {
     expect(buildBanners({ ...input, state: restored }).some(b => b.kind === 'due')).toBe(true);
   });
 });
+
+describe('banner da lista copiada', () => {
+  const clipboard = {
+    id: 'clipboard-abc',
+    list: { title: 'Churrasco', drafts: [
+      { name: 'Carvão', quantidade: 1, unidade: 'un' as const, grupo: 'Outros' as const },
+      { name: 'Picanha', quantidade: 2, unidade: 'kg' as const, grupo: 'Alimentício' as const },
+    ] },
+  };
+
+  it('aparece à frente dos outros avisos', () => {
+    const banners = buildBanners(base({ clipboard, quickLists: [{ id: 'q', date: '', timestamp: NOW, items: [item('Sal')] }] }));
+    expect(banners[0]).toEqual({ id: 'clipboard-abc', kind: 'clipboard', list: clipboard.list });
+  });
+
+  it('some quando todos os itens já estão na lista', () => {
+    expect(buildBanners(base({ clipboard, items: [item('carvao'), item('Picanha')] }))).toEqual([]);
+    expect(buildBanners(base({ clipboard, items: [item('Picanha')] })).map(b => b.kind)).toEqual(['clipboard']);
+  });
+
+  it('pode ser dispensado', () => {
+    const [banner] = buildBanners(base({ clipboard }));
+    expect(isDismissible(banner)).toBe(true);
+    const state = dismissBanner(emptyBannerState(), banner, NOW);
+    expect(buildBanners(base({ clipboard, state }))).toEqual([]);
+  });
+});

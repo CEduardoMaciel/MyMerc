@@ -10,6 +10,12 @@ A versão fica em `mobile/app.json` (`expo.version`) e em `mobile/package.json`,
 
 ## Não lançado
 
+### Importar lista copiada
+- Copiou uma lista do MyMerc (ex.: no WhatsApp) e abriu o app: aparece um banner para importá-la, com a prévia dos itens. O banner some depois de importar.
+
+### Compartilhar o resultado da compra
+- No resumo da compra, um botão compartilha o que foi comprado, o que não tinha, o que ficou sem procurar e o que foi levado a mais. Essa mensagem não é oferecida para importação.
+
 ### Sem perfis
 - O app não tem mais perfis. A tela de abertura continua, agora só com o botão Entrar e o de Configurações.
 - "Trocar perfil" saiu do menu ⋮ e a saudação da lista não mostra mais nome.

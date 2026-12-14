@@ -1,6 +1,7 @@
 import type { Item, QuickList } from '../constants/constants';
 import type { ItemHistory, Suggestion } from './itemHistory';
 import { normalizeKey } from './text';
+import type { CopiedList, SharedList } from './shareList';
 import { monthlyList, purchaseRhythm, weekdayItems, type PurchaseRecord, type PurchaseRecordItem } from './purchaseHistory';
 
 /**
@@ -44,6 +45,7 @@ export interface DueSuggestion extends Suggestion {
 
 export type Banner =
   | { id: 'resume'; kind: 'resume'; inCart: number; total: number }
+  | { id: string; kind: 'clipboard'; list: SharedList }
   | { id: string; kind: 'quickList'; list: QuickList }
   | { id: 'due'; kind: 'due'; items: DueSuggestion[] }
   | { id: 'forgotten'; kind: 'forgotten'; items: Suggestion[] }
@@ -113,6 +115,7 @@ const fromRecordItem = (i: PurchaseRecordItem): Suggestion => ({
 /** Prioridade fixa de cada tipo: o que é do momento vem primeiro. */
 const BASE_PRIORITY: Record<BannerKind, number> = {
   resume: 100,
+  clipboard: 95,
   quickList: 90,
   due: 80,
   weekday: 78,
@@ -143,6 +146,8 @@ export interface BuildBannersInput {
   quickLists: QuickList[];
   /** Compras finalizadas do perfil (padrões por dia, ritmo e lista do mês). */
   purchases?: PurchaseRecord[];
+  /** Lista do MyMerc copiada (ex.: do WhatsApp), ainda não importada. */
+  clipboard?: CopiedList | null;
   /** Progresso da compra em andamento, ou null se não há compra começada. */
   shopping: { inCart: number; total: number } | null;
   state: BannerState;
@@ -153,10 +158,18 @@ export interface BuildBannersInput {
 
 /** Todos os banners que caberiam agora, antes de tirar os dispensados e de aplicar o limite. */
 const bannerCandidates = ({
-  items, suggestionItems = items, history, savedLists, quickLists, purchases = [], shopping, tips, maxSavedLists, now,
+  items, suggestionItems = items, history, savedLists, quickLists, purchases = [], clipboard, shopping, tips, maxSavedLists, now,
 }: BuildBannersInput): Banner[] => {
   const listKeys = new Set(suggestionItems.map(i => normalizeKey(i.name)));
   const candidates: Banner[] = [];
+
+  // Lista copiada: some quando todos os itens dela já estão na lista (ex.: depois de importar).
+  if (clipboard) {
+    const current = new Set(items.map(i => normalizeKey(i.name)));
+    if (clipboard.list.drafts.some(d => !current.has(normalizeKey(d.name)))) {
+      candidates.push({ id: clipboard.id, kind: 'clipboard', list: clipboard.list });
+    }
+  }
 
   if (shopping && items.length > 0) candidates.push({ id: 'resume', kind: 'resume', ...shopping });
 

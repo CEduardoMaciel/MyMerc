@@ -99,6 +99,9 @@ export const APP_STRINGS = {
     restoreLabel: (n: number) => `Mostrar ${n === 1 ? 'o aviso dispensado' : `os ${n} avisos dispensados`}`,
     addAll: 'Adicionar todos',
     allInList: 'Tudo na lista',
+    clipboardTitle: (title: string) => `Importar "${title}"?`,
+    clipboardSubtitle: (n: number) => `${n} ${n === 1 ? 'item copiado' : 'itens copiados'}. Toque para ver`,
+    clipboardLabel: (title: string, n: number) => `Importar a lista copiada "${title}", com ${n} ${n === 1 ? 'item' : 'itens'}`,
     resumeTitle: 'Compra em andamento',
     resumeSubtitle: (inCart: number, total: number) => `${inCart} de ${total} no carrinho`,
     resumeLabel: 'Continuar a compra',
@@ -137,7 +140,8 @@ export const APP_STRINGS = {
       { id: 'undo', text: 'Excluiu ou limpou sem querer? O aviso embaixo tem o botão Desfazer.' },
       { id: 'paste', text: 'Recebeu uma lista no WhatsApp? Copie e cole na barra: cada linha vira um item.' },
       { id: 'share', text: 'Toque em compartilhar, acima da lista, para mandar a lista pelo WhatsApp.' },
-      { id: 'share-paste', text: 'Mandaram uma lista do MyMerc? Cole a mensagem na barra: vem com as categorias.' },
+      { id: 'share-paste', text: 'Mandaram uma lista do MyMerc? Copie a mensagem e abra o app: aparece um aviso para importar.' },
+      { id: 'share-result', text: 'No resumo da compra, compartilhe o resultado: quem pediu a lista vê o que você comprou e o que não tinha.' },
       { id: 'save', text: 'Monta sempre a mesma lista? Salve pelo menu ⋮ e use de novo com um toque.' },
       { id: 'saved', text: 'Suas listas salvas ficam no banner "Suas listas salvas", aqui nesta faixa.' },
       { id: 'shopping', text: 'No mercado, toque no carrinho verde. Cada toque num item o coloca no carrinho.' },
@@ -195,6 +199,7 @@ export const APP_STRINGS = {
   /** Modo compras (RF06). */
   shopping: {
     restoreItem: (name: string) => `Devolver ${name} para a lista`,
+    shareResult: 'Compartilhar o resultado da compra',
     notFound: (name: string) => `Não encontrei ${name}`,
     noneNotFound: 'Nenhum item nesta lista.',
     savePurchaseDescription: 'Dê um nome para salvar apenas os itens que você marcou como comprados.',
