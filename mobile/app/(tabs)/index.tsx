@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
-import { View, Text, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, type TextInputInstance } from 'react-native';
+import { View, Text, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, AppState, type TextInputInstance } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSharedValue } from 'react-native-reanimated';
@@ -33,6 +33,7 @@ import { EmptyState } from '../../components/home/EmptyState';
 import { CategoryPickerSheet } from '../../components/sheets/CategoryPickerSheet';
 import { PasteListSheet } from '../../components/sheets/PasteListSheet';
 import { shareList } from '../../services/share';
+import type { SharedList } from '../../utils/shareList';
 import { ItemDetailsSheet } from '../../components/sheets/ItemDetailsSheet';
 import { MenuSheet, type MenuEntry } from '../../components/sheets/MenuSheet';
 import { useUndo } from '../../hooks/useUndo';
@@ -77,15 +78,28 @@ export default function HomeScreen() {
 
   useNotificationSync(banners.purchases);
 
-  // Lista copiada (do WhatsApp, por exemplo): além do banner, abre a prévia sozinha, uma vez por cópia,
-  // para ficar claro na hora que tem uma lista de compras pronta para importar.
-  const { copiedToOpen, markOpened } = banners;
-  const { importList } = entry;
+  // Lista copiada (do WhatsApp, por exemplo): abre a prévia sozinha, para ficar claro que tem uma lista pronta
+  // para importar. Abre uma vez cada vez que o app é aberto, até a lista ser importada ou descartada.
+  /** Lista copiada aberta na prévia agora (null: a prévia é de um texto colado na barra, ou está fechada). */
+  const [copiedInSheet, setCopiedInSheet] = useState<string | null>(null);
+  const openedThisSession = useRef(new Set<string>());
   useEffect(() => {
-    if (isLoading || !hasEntered || !copiedToOpen) return;
-    markOpened(copiedToOpen.id);
-    importList(copiedToOpen.list, APP_STRINGS.paste.copied(copiedToOpen.list.title));
-  }, [isLoading, hasEntered, copiedToOpen, markOpened, importList]);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'background') openedThisSession.current.clear();
+    });
+    return () => subscription.remove();
+  }, []);
+  const { copiedToOpen } = banners;
+  const { importList } = entry;
+  const openCopied = useCallback((id: string, copied: SharedList) => {
+    openedThisSession.current.add(id);
+    setCopiedInSheet(id);
+    importList(copied, APP_STRINGS.paste.copied(copied.title));
+  }, [importList]);
+  useEffect(() => {
+    if (isLoading || !hasEntered || !copiedToOpen || openedThisSession.current.has(copiedToOpen.id)) return;
+    openCopied(copiedToOpen.id, copiedToOpen.list);
+  }, [isLoading, hasEntered, copiedToOpen, openCopied]);
 
   // Notificação tocada: entra direto (sem a tela de abertura) e abre o que ela anuncia.
   useNotificationResponse(target => {
@@ -248,7 +262,7 @@ export default function HomeScreen() {
                 banners={banners.banners}
                 listKeys={listKeys}
                 onResume={() => { banners.markUsed('resume'); handleConfirm(); }}
-                onImportCopied={copied => { banners.markUsed('clipboard'); entry.importList(copied); }}
+                onImportCopied={(id, copied) => { banners.markUsed('clipboard'); openCopied(id, copied); }}
                 onOpenQuickList={() => { banners.markUsed('quickList'); setIsQuickListsVisible(true); }}
                 onAddSuggestion={(s, kind) => { banners.markUsed(kind); entry.addSuggestion(s); }}
                 onAddAll={(list, kind) => { banners.markUsed(kind); entry.addSuggestions(list); }}
@@ -325,7 +339,20 @@ export default function HomeScreen() {
 
       <CategoryPickerSheet {...entry.categorySheet} />
 
-      <PasteListSheet {...entry.pasteSheet} />
+      <PasteListSheet
+        {...entry.pasteSheet}
+        onConfirm={drafts => {
+          if (copiedInSheet) banners.markCopiedUsed(copiedInSheet);
+          setCopiedInSheet(null);
+          entry.pasteSheet.onConfirm(drafts);
+        }}
+        onClose={() => { setCopiedInSheet(null); entry.pasteSheet.onClose(); }}
+        onDiscard={copiedInSheet ? () => {
+          banners.discardCopied(copiedInSheet);
+          setCopiedInSheet(null);
+          entry.pasteSheet.onClose();
+        } : undefined}
+      />
 
       <ItemDetailsSheet
         item={list.detailsItem}

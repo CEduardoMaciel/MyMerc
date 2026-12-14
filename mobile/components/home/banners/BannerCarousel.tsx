@@ -34,7 +34,7 @@ const RESUME_AFTER_MS = 6000;
 export interface BannerHandlers {
   onResume: () => void;
   /** Lista do MyMerc copiada: abre a prévia para importar. */
-  onImportCopied: (list: SharedList) => void;
+  onImportCopied: (id: string, list: SharedList) => void;
   onOpenQuickList: (list: QuickList) => void;
   /** Toque num chip de sugestão; `kind` diz de qual banner veio. */
   onAddSuggestion: (s: Suggestion, kind: SuggestionKind) => void;
@@ -226,7 +226,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
             key={b.id} width={cardWidth} color={theme.accent} icon="content-paste" decoration="move-to-inbox"
             title={APP_STRINGS.banners.clipboardTitle} subtitle={APP_STRINGS.banners.clipboardSubtitle(b.list.title, b.list.drafts.map(d => d.name))}
             accessibilityLabel={APP_STRINGS.banners.clipboardLabel(b.list.title, b.list.drafts.length)}
-            onPress={() => h.onImportCopied(b.list)} onDismiss={() => h.onDismiss(b)}
+            onPress={() => h.onImportCopied(b.id, b.list)} onDismiss={() => h.onDismiss(b)}
           >
             <GroupIcons items={b.list.drafts} color={theme.accent} />
           </BannerCard>

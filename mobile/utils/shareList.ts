@@ -55,7 +55,7 @@ export interface SharedList {
   drafts: ItemDraft[];
 }
 
-/** Lista compartilhada encontrada na área de transferência. O id muda quando o texto copiado muda. */
+/** Lista compartilhada encontrada na área de transferência. O id muda quando a lista (título ou itens) muda. */
 export interface CopiedList {
   id: string;
   list: SharedList;
@@ -68,10 +68,16 @@ const hashText = (text: string): string => {
   return (h >>> 0).toString(36);
 };
 
-/** Lê o texto copiado como lista do MyMerc. Null se não for uma. */
+/**
+ * Lê o texto copiado como lista do MyMerc. Null se não for uma.
+ * O id vem do conteúdo (título e itens), não do texto: a mesma lista copiada de novo, com outra data
+ * ou espaços a mais, é reconhecida como já vista.
+ */
 export const copiedListFrom = (text: string): CopiedList | null => {
   const list = parseSharedList(text);
-  return list ? { id: `clipboard-${hashText(text)}`, list } : null;
+  if (!list) return null;
+  const content = [normalizeKey(list.title), ...list.drafts.map(d => `${normalizeKey(d.name)}|${d.quantidade}|${d.unidade}|${d.grupo}`)].join('\n');
+  return { id: `clipboard-${hashText(content)}`, list };
 };
 
 const HEADER = /🛒\s*\*?(.+?)\*?\s*\(\d+\s+ite[mn]s?\)/;

@@ -90,6 +90,8 @@ export const APP_STRINGS = {
     title: (n: number) => `Adicionar ${n} ${n === 1 ? 'item' : 'itens'}?`,
     description: 'Li a lista que você colou. Toque para desmarcar o que não quer.',
     received: (title: string) => `${title ? `Lista "${title}" recebida` : 'Lista recebida'}. Toque para desmarcar o que não quer.`,
+    discardCopied: 'Descartar a lista copiada',
+    copiedDiscarded: 'Lista copiada descartada',
     copied: (title: string) => `Você copiou a lista de compras${title ? ` "${title}"` : ''}. Confira os itens, desmarque o que não quer e toque no botão para adicionar.`,
     confirm: (n: number) => `Adicionar ${n} ${n === 1 ? 'item' : 'itens'}`,
   },
