@@ -10,6 +10,18 @@ A versão fica em `mobile/app.json` (`expo.version`) e em `mobile/package.json`,
 
 ## Não lançado
 
+### Notificações e lembretes
+- Avisos automáticos: listagem rápida um dia antes de vencer e muito tempo sem comprar (pelo seu ritmo de compra, ou 14 dias).
+- Lembrete por lista salva: diário, semanal ou mensal, escolhido ao salvar ou pelo sino na lista salva. Tocar na notificação abre a lista.
+- Lembrete de compra nas Configurações, e um banner que o sugere quando o app percebe o seu ritmo.
+- Configurações ganham a seção Notificações (liga/desliga e horário, padrão 9h) e valores padrão: tema claro, 7 dias de validade, avisos ligados. Valores inválidos voltam ao padrão.
+- A permissão de notificação só é pedida quando você liga um lembrete. Notificações locais, sem servidor.
+- Seta ao lado da saudação para voltar à tela de abertura (e às Configurações).
+- Política de privacidade atualizada (notificações, área de transferência, sem perfis).
+
+### Ícone
+- O ícone do app ganhou o nome: "MyMerc" em verde-escuro sobre o carrinho clarinho, como o logo das Configurações. Tudo dentro da área segura do Android, sem cortes.
+
 ### Importar lista copiada
 - Copiou uma lista do MyMerc (ex.: no WhatsApp) e abriu o app: aparece um banner para importá-la, com a prévia dos itens. O banner some depois de importar.
 

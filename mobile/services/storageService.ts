@@ -8,6 +8,7 @@ import type { ShoppingSession } from '../utils/shoppingSession';
 import type { ItemHistory } from '../utils/itemHistory';
 import { emptyBannerState, type BannerState } from '../utils/banners';
 import type { PurchaseRecord } from '../utils/purchaseHistory';
+import type { Reminder } from '../utils/reminders';
 import { Item, QuickList } from '../constants/constants';
 import { normalizeItems } from '../utils/normalizeItem';
 
@@ -22,7 +23,8 @@ import { normalizeItems } from '../utils/normalizeItem';
 export const STORAGE_VERSION_KEY = 'storageVersion';
 const STORAGE_VERSION = '2';
 
-export type SavedPurchase = { name: string; items: Item[] };
+/** Lista salva. `reminder`: lembrete recorrente opcional para usar esta lista. */
+export type SavedPurchase = { name: string; items: Item[]; reminder?: Reminder | null };
 
 /** Lê do AsyncStorage. Se a chave ainda não existir lá, usa a cópia antiga do SecureStore. */
 const readRaw = async (key: string): Promise<string | null> => {

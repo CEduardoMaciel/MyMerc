@@ -7,12 +7,14 @@ import { APP_STRINGS } from '../../constants/strings';
 import type { SavedPurchase } from '../../services/storageService';
 import { BottomSheet } from '../common/BottomSheet';
 import { SavedListPreview } from './SavedListPreviewSheet';
+import type { Reminder } from '../../utils/reminders';
 
 interface SavedListsSheetProps {
   visible: boolean;
   lists: SavedPurchase[];
   onLoad: (list: SavedPurchase) => void;
   onDelete: (list: SavedPurchase) => void;
+  onChangeReminder: (list: SavedPurchase, reminder: Reminder | null) => void;
   onClose: () => void;
 }
 
@@ -22,7 +24,7 @@ const MAX_GROUP_ICONS = 6;
  * Painel aberto pelo banner "Suas listas salvas": uma linha por lista, com nome, total e categorias.
  * Tocar numa lista mostra os itens no mesmo painel, com seta de voltar (RF05), e as ações usar, compartilhar e excluir.
  */
-export const SavedListsSheet: React.FC<SavedListsSheetProps> = ({ visible, lists, onLoad, onDelete, onClose }) => {
+export const SavedListsSheet: React.FC<SavedListsSheetProps> = ({ visible, lists, onLoad, onDelete, onChangeReminder, onClose }) => {
   const theme = useAppTheme();
   const [preview, setPreview] = useState<SavedPurchase | null>(null);
 
@@ -46,7 +48,7 @@ export const SavedListsSheet: React.FC<SavedListsSheetProps> = ({ visible, lists
       onBackPress={preview ? back : close}
     >
       {preview ? (
-        <SavedListPreview list={preview} onLoad={load} onDelete={remove} />
+        <SavedListPreview key={preview.name} list={lists.find(l => l.name === preview.name) ?? preview} onLoad={load} onDelete={remove} onChangeReminder={onChangeReminder} />
       ) : (
         <View style={{ flex: 1 }}>
           <Text style={{ color: theme.subtitle, marginBottom: 8 }}>{APP_STRINGS.savedLists.sheetDescription}</Text>

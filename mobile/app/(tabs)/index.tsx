@@ -7,6 +7,9 @@ import { Logo } from '@/components/logo';
 import SplashScreen from '../SplashScreen';
 import { QuickList, type Item } from '../../constants/constants';
 import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
+import { useNotificationResponse, useNotificationSync } from '../../hooks/useNotifications';
+import { notificationService } from '../../services/notifications';
+import { describeReminder, type Reminder } from '../../utils/reminders';
 import { useShoppingList } from '../../hooks/useShoppingList';
 import { useSavedLists, MAX_SAVED_LISTS } from '../../hooks/useSavedLists';
 import { SaveListSheet } from '../../components/sheets/SaveListSheet';
@@ -50,9 +53,9 @@ export default function HomeScreen() {
   const scrollY = useSharedValue(0);
 
   const {
-    isLoading, hasEntered, enter, items, setItems,
+    isLoading, hasEntered, enter, leave, items, setItems,
     savedPurchases, setSavedPurchases,
-    quickLists, saveQuickLists, settings
+    quickLists, saveQuickLists, settings, updateSettings
   } = useAuthAndDataLoading();
 
   const undo = useUndo();
@@ -71,6 +74,29 @@ export default function HomeScreen() {
   const saved = useSavedLists({ items, setItems, savedPurchases, setSavedPurchases, undo });
 
   const banners = useBanners({ items, undo });
+
+  useNotificationSync(banners.purchases);
+
+  // Notificação tocada: entra direto (sem a tela de abertura) e abre o que ela anuncia.
+  useNotificationResponse(target => {
+    if (!hasEntered) enter();
+    if (target.kind === 'quickLists' && quickLists.length > 0) setIsQuickListsVisible(true);
+    if (target.kind === 'savedList') {
+      const found = savedPurchases.find(l => l.name === target.name);
+      if (found) saved.openPreview(found);
+    }
+  });
+
+  /** Banner de sugestão: cria o lembrete de compra (pede a permissão antes), com Desfazer. */
+  const handleCreateReminder = async (reminder: Reminder) => {
+    if (!(await notificationService.requestPermission())) {
+      undo.show(APP_STRINGS.notifications.denied);
+      return;
+    }
+    const previous = settings;
+    await updateSettings({ ...settings, notifications: { ...settings.notifications, shoppingReminder: reminder } });
+    undo.showUndo(APP_STRINGS.notifications.created(describeReminder(reminder)), () => { updateSettings(previous); });
+  };
 
   // Hora da saudação: renovada sempre que a tela volta a ficar visível.
   const [hour, setHour] = useState(() => new Date().getHours());
@@ -108,6 +134,9 @@ export default function HomeScreen() {
   if (!hasEntered) {
     return <SplashScreen onFinish={handleEnter} />;
   }
+
+  /** A prévia aberta é de uma lista salva pela pessoa (e não da lista do mês montada pelo app). */
+  const previewSaved = saved.previewList && savedPurchases.includes(saved.previewList) ? saved.previewList : null;
 
   const getExpirationInfo = (ql: QuickList) => {
     if (!ql.timestamp) return null;
@@ -149,9 +178,19 @@ export default function HomeScreen() {
 
   // A saudação fica na barra fixa do topo, na linha dos ícones, para não gastar uma linha a mais antes da lista.
   const greeting = (
-    <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.5, color: theme.title, marginLeft: 4 }} accessibilityRole="header" numberOfLines={1}>
-      {greetingFor(hour)}
-    </Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <IconButton
+        icon="arrow-back"
+        variant="ghost"
+        size="sm"
+        color={theme.subtitle}
+        accessibilityLabel={APP_STRINGS.buttons.backToOpening}
+        onPress={leave}
+      />
+      <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.5, color: theme.title, marginLeft: 4 }} accessibilityRole="header" numberOfLines={1}>
+        {greetingFor(hour)}
+      </Text>
+    </View>
   );
 
   const headerActions = (
@@ -207,6 +246,7 @@ export default function HomeScreen() {
                 onStartList={() => { banners.markUsed('rhythm'); inputRef.current?.focus(); }}
                 onOpenSavedList={list => { banners.markUsed('monthly'); saved.openPreview(list); }}
                 onOpenSavedLists={() => { banners.markUsed('savedList'); setIsSavedListsVisible(true); }}
+                onCreateReminder={r => { banners.markUsed('reminder'); handleCreateReminder(r); }}
                 onDismiss={banners.dismiss}
               />
               {/* Resumo da lista com compartilhar e ⋮: logo acima dos itens, para ficar claro que agem sobre a lista. */}
@@ -300,6 +340,9 @@ export default function HomeScreen() {
         onClose={() => saved.setIsSaveVisible(false)}
         isDark={isDark}
         hint={APP_STRINGS.saveList.counter(savedPurchases.length, MAX_SAVED_LISTS)}
+        reminder={saved.saveReminder}
+        onChangeReminder={saved.setSaveReminder}
+        reminderHour={settings.notifications.hour}
       />
 
       <SavedListsSheet
@@ -307,13 +350,15 @@ export default function HomeScreen() {
         lists={savedPurchases}
         onLoad={saved.handleLoadSavedList}
         onDelete={saved.handleDeleteSavedList}
+        onChangeReminder={saved.setListReminder}
         onClose={() => setIsSavedListsVisible(false)}
       />
 
       <SavedListPreviewSheet
         list={saved.previewList}
         onLoad={saved.handleLoadSavedList}
-        onDelete={saved.previewList && savedPurchases.includes(saved.previewList) ? saved.handleDeleteSavedList : undefined}
+        onDelete={previewSaved ? saved.handleDeleteSavedList : undefined}
+        onChangeReminder={previewSaved ? saved.setListReminder : undefined}
         onClose={saved.closePreview}
       />
 

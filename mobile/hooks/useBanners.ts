@@ -31,7 +31,7 @@ const isEmpty = (o: object) => Object.keys(o).length === 0;
  * As sugestões ficam paradas enquanto a pessoa está na tela: um chip tocado ganha ✓ em vez de sumir.
  */
 export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnType<typeof useUndo>, 'show' | 'showUndo'> }) => {
-  const { savedPurchases, quickLists } = useAuthAndDataLoading();
+  const { savedPurchases, quickLists, settings } = useAuthAndDataLoading();
   const { history } = useItemHistory();
   const clipboard = useCopiedList();
   const user = LOCAL_USER;
@@ -94,13 +94,14 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
       quickLists,
       purchases,
       clipboard,
+      hasReminders: settings.notifications.shoppingReminder !== null || savedPurchases.some(l => !!l.reminder),
       shopping,
       state,
       tips: APP_STRINGS.banners.tips,
       maxSavedLists: MAX_SAVED_LISTS,
       now,
     };
-  }, [state, base, items, savedPurchases, quickLists, purchases, clipboard, shopping, now]);
+  }, [state, base, items, savedPurchases, quickLists, purchases, clipboard, settings.notifications.shoppingReminder, shopping, now]);
 
   const banners = useMemo(() => (input ? buildBanners(input) : []), [input]);
   /** Banners escondidos por terem sido dispensados: o botão ao lado da saudação traz de volta. */
