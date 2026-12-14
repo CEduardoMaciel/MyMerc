@@ -62,12 +62,17 @@ describe('parseSharedList', () => {
 });
 
 describe('copiedListFrom', () => {
-  it('reconhece a mensagem do MyMerc e dá um id que muda com o texto', () => {
+  it('reconhece a mensagem do MyMerc e dá um id que depende só da lista', () => {
     const text = formatListForShare([{ id: '1', name: 'Leite', quantidade: 2, unidade: 'un', grupo: 'Alimentício' }]);
     const copied = copiedListFrom(text);
     expect(copied?.list.drafts.map(d => d.name)).toEqual(['Leite']);
     expect(copiedListFrom(text)?.id).toBe(copied?.id);
-    expect(copiedListFrom(text + ' ')?.id).not.toBe(copied?.id);
+    // A mesma lista copiada de novo (espaços, prefixo de data do WhatsApp) continua com o mesmo id.
+    expect(copiedListFrom(text + ' ')?.id).toBe(copied?.id);
+    expect(copiedListFrom(`[14/12 10:00] Ana: ${text}`)?.id).toBe(copied?.id);
+    // Outra quantidade é outra lista.
+    const other = formatListForShare([{ id: '1', name: 'Leite', quantidade: 3, unidade: 'un', grupo: 'Alimentício' }]);
+    expect(copiedListFrom(other)?.id).not.toBe(copied?.id);
   });
 
   it('ignora texto que não é lista do MyMerc', () => {

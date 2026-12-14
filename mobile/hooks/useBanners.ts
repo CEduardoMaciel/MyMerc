@@ -4,7 +4,7 @@ import type { Item } from '../constants/constants';
 import { APP_STRINGS } from '../constants/strings';
 import { storageService } from '../services/storageService';
 import {
-  buildBanners, countDismissedBanners, dismissBanner, emptyBannerState, pruneBannerState, recordBannerUse, restoreDismissedBanners,
+  buildBanners, countDismissedBanners, markCopiedSeen, dismissBanner, emptyBannerState, pruneBannerState, recordBannerUse, restoreDismissedBanners,
   type Banner, type BuildBannersInput, type BannerKind, type BannerState,
 } from '../utils/banners';
 import type { ItemHistory } from '../utils/itemHistory';
@@ -107,11 +107,11 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
   /** Banners escondidos por terem sido dispensados: o botão ao lado da saudação traz de volta. */
   const dismissedCount = useMemo(() => (input ? countDismissedBanners(input) : 0), [input]);
 
-  /** Lista copiada que o app ainda não abriu sozinho (depois de aberta uma vez, fica só o banner). */
+  /** Lista copiada ainda não usada nem descartada (as outras nem viram banner). */
   const copiedToOpen = useMemo(() => {
     const b = banners.find(x => x.kind === 'clipboard');
-    return b && b.kind === 'clipboard' && state && state.prompted !== b.id ? b : null;
-  }, [banners, state]);
+    return b && b.kind === 'clipboard' ? b : null;
+  }, [banners]);
 
   const persist = useCallback((next: BannerState) => {
     setStored({ user, state: next });
@@ -122,14 +122,28 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
   const dismiss = useCallback((banner: Banner, withUndo = true) => {
     if (!state) return;
     const previous = state;
+    // A lista copiada não volta depois de alguns dias: ✕ descarta de vez (ainda com Desfazer).
+    if (banner.kind === 'clipboard') {
+      persist(markCopiedSeen(state, banner.id));
+      if (withUndo) undo.showUndo(APP_STRINGS.paste.copiedDiscarded, () => persist(previous));
+      return;
+    }
     persist(dismissBanner(state, banner, Date.now()));
     if (withUndo) undo.showUndo(APP_STRINGS.banners.dismissed, () => persist(previous));
   }, [state, persist, undo]);
 
-  /** A lista copiada já foi aberta sozinha: não abre de novo para o mesmo texto copiado. */
-  const markOpened = useCallback((id: string) => {
-    if (state) persist({ ...state, prompted: id });
+  /** A lista copiada foi importada: não volta a ser avisada, mesmo que continue copiada. */
+  const markCopiedUsed = useCallback((id: string) => {
+    if (state) persist(markCopiedSeen(state, id));
   }, [state, persist]);
+
+  /** "Descartar" na prévia da lista copiada: some do banner e não abre mais, com Desfazer. */
+  const discardCopied = useCallback((id: string) => {
+    if (!state) return;
+    const previous = state;
+    persist(markCopiedSeen(state, id));
+    undo.showUndo(APP_STRINGS.paste.copiedDiscarded, () => persist(previous));
+  }, [state, persist, undo]);
 
   /** Registra que a pessoa usou um banner desse tipo: ele passa a aparecer antes. */
   const markUsed = useCallback((kind: BannerKind) => {
@@ -144,5 +158,5 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
     undo.showUndo(APP_STRINGS.banners.restored, () => persist(previous));
   }, [state, persist, undo]);
 
-  return { banners, copiedToOpen, markOpened, dismiss, markUsed, purchases, restoreDismissed, dismissedCount };
+  return { banners, copiedToOpen, markCopiedUsed, discardCopied, dismiss, markUsed, purchases, restoreDismissed, dismissedCount };
 };

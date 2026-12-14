@@ -16,13 +16,15 @@ interface PasteListSheetProps {
   description?: string;
   onConfirm: (drafts: ItemDraft[]) => void;
   onClose: () => void;
+  /** Só para a lista copiada: descarta de vez (não volta no banner nem abre de novo). */
+  onDiscard?: () => void;
 }
 
 /**
  * Prévia de uma lista colada na barra de entrada (ex.: do WhatsApp).
  * Todos os itens vêm marcados; tocar desmarca. O botão adiciona os marcados de uma vez, com Desfazer.
  */
-export const PasteListSheet: React.FC<PasteListSheetProps> = ({ drafts, description = APP_STRINGS.paste.description, onConfirm, onClose }) => {
+export const PasteListSheet: React.FC<PasteListSheetProps> = ({ drafts, description = APP_STRINGS.paste.description, onConfirm, onClose, onDiscard }) => {
   const theme = useAppTheme();
   const [shown, setShown] = useState<ItemDraft[] | null>(drafts);
   const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
@@ -66,15 +68,26 @@ export const PasteListSheet: React.FC<PasteListSheetProps> = ({ drafts, descript
             );
           }}
         />
-        <IconButton
-          icon="playlist-add"
-          variant="filled"
-          size="lg"
-          accessibilityLabel={APP_STRINGS.paste.confirm(selected.length)}
-          disabled={selected.length === 0}
-          onPress={() => onConfirm(selected)}
-          style={{ alignSelf: 'flex-end', marginTop: 12 }}
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: onDiscard ? 'space-between' : 'flex-end', marginTop: 12 }}>
+          {onDiscard && (
+            <IconButton
+              icon="delete-outline"
+              variant="tonal"
+              size="lg"
+              color={theme.subtitle}
+              accessibilityLabel={APP_STRINGS.paste.discardCopied}
+              onPress={onDiscard}
+            />
+          )}
+          <IconButton
+            icon="playlist-add"
+            variant="filled"
+            size="lg"
+            accessibilityLabel={APP_STRINGS.paste.confirm(selected.length)}
+            disabled={selected.length === 0}
+            onPress={() => onConfirm(selected)}
+          />
+        </View>
       </View>
     </BottomSheet>
   );

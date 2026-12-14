@@ -64,9 +64,18 @@ export type BannerKind = Banner['kind'];
 export interface BannerState {
   dismissed: Record<string, number>;
   stats: Partial<Record<BannerKind, { used: number; dismissed: number }>>;
-  /** Última lista copiada que o app já abriu sozinho: a mesma cópia não abre de novo. */
-  prompted?: string;
+  /** Listas copiadas já usadas ou descartadas (ids, da mais antiga para a mais nova): não voltam a ser avisadas. */
+  seenCopied?: string[];
 }
+
+/** Quantas listas copiadas já vistas o app lembra. */
+const MAX_SEEN_COPIED = 50;
+
+/** A lista copiada foi usada ou descartada: some de vez, mesmo que continue na área de transferência. */
+export const markCopiedSeen = (state: BannerState, id: string): BannerState => {
+  const seen = (state.seenCopied ?? []).filter(s => s !== id);
+  return { ...state, seenCopied: [...seen, id].slice(-MAX_SEEN_COPIED) };
+};
 
 export const emptyBannerState = (): BannerState => ({ dismissed: {}, stats: {} });
 
@@ -166,13 +175,13 @@ export interface BuildBannersInput {
 
 /** Todos os banners que caberiam agora, antes de tirar os dispensados e de aplicar o limite. */
 const bannerCandidates = ({
-  items, suggestionItems = items, history, savedLists, quickLists, purchases = [], clipboard, hasReminders = false, shopping, tips, maxSavedLists, now,
+  items, suggestionItems = items, history, savedLists, quickLists, purchases = [], clipboard, hasReminders = false, shopping, tips, maxSavedLists, now, state,
 }: BuildBannersInput): Banner[] => {
   const listKeys = new Set(suggestionItems.map(i => normalizeKey(i.name)));
   const candidates: Banner[] = [];
 
-  // Lista copiada: some quando todos os itens dela já estão na lista (ex.: depois de importar).
-  if (clipboard) {
+  // Lista copiada: só se ainda não foi usada nem descartada; some quando todos os itens dela já estão na lista.
+  if (clipboard && !state.seenCopied?.includes(clipboard.id)) {
     const current = new Set(items.map(i => normalizeKey(i.name)));
     if (clipboard.list.drafts.some(d => !current.has(normalizeKey(d.name)))) {
       candidates.push({ id: clipboard.id, kind: 'clipboard', list: clipboard.list });

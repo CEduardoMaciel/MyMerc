@@ -4,7 +4,7 @@ import type { ItemHistory } from '../itemHistory';
 import { normalizeKey } from '../text';
 import {
   DAY_MS, MAX_DYNAMIC_BANNERS, buildBanners, countDismissedBanners, dismissBanner, isDismissible, restoreDismissedBanners, emptyBannerState, findDueItems, findForgottenItems,
-  isSameList, pruneBannerState, recordBannerUse, type BuildBannersInput,
+  isSameList, markCopiedSeen, pruneBannerState, recordBannerUse, type BuildBannersInput,
 } from '../banners';
 
 const NOW = 1_000 * DAY_MS;
@@ -201,6 +201,13 @@ describe('banner da lista copiada', () => {
   it('some quando todos os itens já estão na lista', () => {
     expect(buildBanners(base({ clipboard, items: [item('carvao'), item('Picanha')] }))).toEqual([]);
     expect(buildBanners(base({ clipboard, items: [item('Picanha')] })).map(b => b.kind)).toEqual(['clipboard']);
+  });
+
+  it('não volta depois de usada ou descartada, mesmo continuando copiada', () => {
+    const state = markCopiedSeen(emptyBannerState(), clipboard.id);
+    expect(buildBanners(base({ clipboard, state }))).toEqual([]);
+    expect(countDismissedBanners(base({ clipboard, state }))).toBe(0);
+    expect(buildBanners(base({ clipboard: { ...clipboard, id: 'clipboard-outra' }, state })).map(b => b.kind)).toEqual(['clipboard']);
   });
 
   it('pode ser dispensado', () => {
