@@ -6,6 +6,10 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AuthAndDataProvider, useAuthAndDataLoading } from '../hooks/useAuthAndDataLoading';
 import { ItemHistoryProvider } from '../hooks/useItemHistory';
 import { ThemeProvider as AppThemeProvider } from '../constants/ThemeContext';
+import { notificationService } from '../services/notifications';
+
+// Notificações: mostrar com o app aberto e criar o canal do Android, uma vez.
+notificationService.configure();
 
 export const unstable_settings = {
   initialRouteName: '(tabs)',

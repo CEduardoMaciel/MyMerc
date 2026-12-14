@@ -6,6 +6,8 @@ import { haptics } from '../services/haptics';
 import { storageService, type SavedPurchase } from '../services/storageService';
 import type { useUndo } from './useUndo';
 import { LOCAL_USER } from '../app/utils';
+import { notificationService } from '../services/notifications';
+import { describeReminder, type Reminder } from '../utils/reminders';
 
 export const MAX_SAVED_LISTS = 5;
 
@@ -26,6 +28,7 @@ export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchas
   const [previewList, setPreviewList] = useState<SavedPurchase | null>(null);
   const [isSaveVisible, setIsSaveVisible] = useState(false);
   const [saveName, setSaveName] = useState('');
+  const [saveReminder, setSaveReminder] = useState<Reminder | null>(null);
   const user = LOCAL_USER;
 
   /** Grava e atualiza a tela. Retorna false (e avisa) se não conseguiu gravar. */
@@ -41,7 +44,28 @@ export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchas
     }
   }, [user, setSavedPurchases]);
 
-  const openSave = useCallback(() => { setSaveName(''); setIsSaveVisible(true); }, []);
+  const openSave = useCallback(() => { setSaveName(''); setSaveReminder(null); setIsSaveVisible(true); }, []);
+
+  /** Antes de gravar um lembrete: pede a permissão. Sem ela o lembrete fica guardado e avisa-se a pessoa. */
+  const allowReminder = useCallback(async (reminder: Reminder | null) => {
+    if (reminder && !(await notificationService.requestPermission())) {
+      Alert.alert(APP_STRINGS.errors.title, APP_STRINGS.notifications.denied);
+    }
+  }, []);
+
+  /** Muda o lembrete de uma lista já salva (prévia da lista), com Desfazer. */
+  const setListReminder = useCallback(async (list: SavedPurchase, reminder: Reminder | null) => {
+    const previous = savedPurchases;
+    await allowReminder(reminder);
+    const updated = { ...list, reminder };
+    if (!(await persist(previous.map(p => (p.name === list.name ? updated : p))))) return;
+    // A prévia aberta passa a mostrar a lista com o lembrete novo.
+    setPreviewList(open => (open && previous.includes(open) && open.name === list.name ? updated : open));
+    undo.showUndo(reminder ? APP_STRINGS.notifications.created(describeReminder(reminder)) : APP_STRINGS.notifications.removed, () => {
+      persist(previous);
+      setPreviewList(open => (open === updated ? list : open));
+    });
+  }, [savedPurchases, persist, allowReminder, undo]);
 
   const handleSaveCurrentList = useCallback(async () => {
     const name = saveName.trim();
@@ -55,9 +79,11 @@ export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchas
       return;
     }
 
+    const reminder = saveReminder;
     const next = existingIndex === -1
-      ? [...previous, { name, items }]
-      : previous.map((p, i) => (i === existingIndex ? { name, items } : p));
+      ? [...previous, { name, items, reminder }]
+      : previous.map((p, i) => (i === existingIndex ? { name, items, reminder } : p));
+    await allowReminder(reminder);
     if (!(await persist(next))) return;
 
     setIsSaveVisible(false);
@@ -68,7 +94,7 @@ export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchas
       // Já existia uma lista com esse nome: substitui na hora e oferece Desfazer, em vez de perguntar.
       undo.showUndo(APP_STRINGS.savedLists.replaced(name), () => { persist(previous); });
     }
-  }, [saveName, items, savedPurchases, persist, undo]);
+  }, [saveName, saveReminder, items, savedPurchases, persist, allowReminder, undo]);
 
   /** Usa uma lista salva no lugar da lista atual. */
   const handleLoadSavedList = useCallback((list: SavedPurchase) => {
@@ -99,6 +125,9 @@ export const useSavedLists = ({ items, setItems, savedPurchases, setSavedPurchas
     openSave,
     saveName,
     setSaveName,
+    saveReminder,
+    setSaveReminder,
+    setListReminder,
     handleSaveCurrentList,
     handleLoadSavedList,
     handleDeleteSavedList,

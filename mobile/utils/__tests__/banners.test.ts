@@ -146,10 +146,10 @@ describe('buildBanners com histórico de compras', () => {
     items: names.map(n => ({ key: normalizeKey(n), name: n, grupo: 'Alimentício' as const, unidade: 'un' as const, quantidade: 1 })),
   });
 
-  it('mostra o padrão do dia, o ritmo perto do dia previsto e a lista do mês', () => {
+  it('mostra o padrão do dia, o ritmo perto do dia previsto, a sugestão de lembrete e a lista do mês', () => {
     const purchases = [rec(28, ['Arroz', 'Carvão']), rec(21, ['Arroz']), rec(14, ['Arroz', 'Carvão']), rec(7, ['Arroz', 'Carvão'])];
     const kinds = buildBanners(base({ purchases })).map(b => b.kind);
-    expect(kinds).toEqual(['weekday', 'rhythm', 'monthly']);
+    expect(kinds).toEqual(['weekday', 'rhythm', 'reminder', 'monthly']);
   });
 
   it('não repete no "sempre leva" o que já está no padrão do dia', () => {
@@ -208,5 +208,18 @@ describe('banner da lista copiada', () => {
     expect(isDismissible(banner)).toBe(true);
     const state = dismissBanner(emptyBannerState(), banner, NOW);
     expect(buildBanners(base({ clipboard, state }))).toEqual([]);
+  });
+});
+
+describe('banner de sugestão de lembrete', () => {
+  const purchases = [1, 2, 3, 4].map(i => ({ id: String(i), finishedAt: NOW - (2 + (4 - i) * 7) * DAY_MS, items: [], notFound: [] }));
+
+  it('aparece quando há ritmo de compra e nenhum lembrete', () => {
+    const banner = buildBanners(base({ purchases })).find(b => b.kind === 'reminder');
+    expect(banner).toMatchObject({ id: 'reminder', everyDays: 7, reminder: { frequency: 'weekly' } });
+  });
+
+  it('não aparece se já existe um lembrete', () => {
+    expect(buildBanners(base({ purchases, hasReminders: true })).some(b => b.kind === 'reminder')).toBe(false);
   });
 });

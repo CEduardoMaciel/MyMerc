@@ -1,5 +1,7 @@
 import React from 'react';
 import { Text, TextInput } from 'react-native';
+import type { Reminder } from '../../utils/reminders';
+import { ReminderPicker } from '../common/ReminderPicker';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
 import { BottomSheet } from '../common/BottomSheet';
@@ -17,11 +19,17 @@ interface SaveListSheetProps {
   /** Texto auxiliar abaixo do campo (ex.: "2/5 listas salvas"). */
   hint?: string;
   headerIcon?: 'close' | 'arrow-back';
+  /** Lembrete recorrente da lista. Sem `onChangeReminder`, a opção não aparece. */
+  reminder?: Reminder | null;
+  onChangeReminder?: (reminder: Reminder | null) => void;
+  /** Hora dos avisos, para o resumo do lembrete. */
+  reminderHour?: number;
 }
 
 /** Painel para dar nome e salvar uma lista (RF05). O campo fica visível acima do teclado. */
 export const SaveListSheet: React.FC<SaveListSheetProps> = ({
   visible, title, description, name, onChangeName, onSave, onClose, isDark, hint, headerIcon,
+  reminder = null, onChangeReminder, reminderHour = 9,
 }) => {
   const theme = useAppTheme();
   return (
@@ -43,6 +51,12 @@ export const SaveListSheet: React.FC<SaveListSheetProps> = ({
         }}
       />
       {!!hint && <Text style={{ fontSize: 12, color: theme.subtitle, marginTop: 6 }}>{hint}</Text>}
+      {onChangeReminder && (
+        <>
+          <Text style={{ fontSize: 14, fontWeight: '700', color: theme.text, marginTop: 16, marginBottom: 8 }}>{APP_STRINGS.reminder.label}</Text>
+          <ReminderPicker value={reminder} onChange={onChangeReminder} hour={reminderHour} />
+        </>
+      )}
       <IconButton
         icon="bookmark-add"
         variant="filled"

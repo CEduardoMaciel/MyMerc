@@ -1,12 +1,11 @@
 import React, { useState, useEffect, createContext, useContext, ReactNode } from 'react';
 import { LOCAL_USER } from '../app/utils';
-import { storageService } from '../services/storageService';
+import { DEFAULT_SETTINGS, withDefaults, type UserSettings } from '../utils/settings';
+import { storageService, type SavedPurchase } from '../services/storageService';
 import { Item, QuickList } from '../constants/constants';
 
-export interface UserSettings {
-  theme: 'light' | 'dark';
-  expirationDays: number;
-}
+export type { UserSettings } from '../utils/settings';
+export { DEFAULT_SETTINGS, MAX_EXPIRATION_DAYS, MIN_EXPIRATION_DAYS } from '../utils/settings';
 
 interface AuthAndDataLoadingResult {
   /** True enquanto os dados guardados são lidos na abertura do app. */
@@ -15,10 +14,12 @@ interface AuthAndDataLoadingResult {
   hasEntered: boolean;
   /** Sai da tela de abertura. Devolve as listagens rápidas, para a tela avisar que existem. */
   enter: () => QuickList[];
+  /** Volta para a tela de abertura (ex.: para abrir as Configurações). */
+  leave: () => void;
   items: Item[];
   setItems: React.Dispatch<React.SetStateAction<Item[]>>;
-  savedPurchases: { name: string; items: Item[]; }[];
-  setSavedPurchases: React.Dispatch<React.SetStateAction<{ name: string; items: Item[]; }[]>>;
+  savedPurchases: SavedPurchase[];
+  setSavedPurchases: React.Dispatch<React.SetStateAction<SavedPurchase[]>>;
   quickLists: QuickList[];
   setQuickLists: React.Dispatch<React.SetStateAction<QuickList[]>>;
   handleDeleteQuickList: (id: string) => Promise<void>;
@@ -36,12 +37,9 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
   const [hasEntered, setHasEntered] = useState(false);
 
   const [items, setItems] = useState<Item[]>([]);
-  const [savedPurchases, setSavedPurchases] = useState<{ name: string; items: Item[]; }[]>([]);
+  const [savedPurchases, setSavedPurchases] = useState<SavedPurchase[]>([]);
   const [quickLists, setQuickLists] = useState<QuickList[]>([]);
-  const [settings, setSettings] = useState<UserSettings>({
-    theme: 'light',
-    expirationDays: 7,
-  });
+  const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
 
   useEffect(() => {
     const load = async () => {
@@ -55,8 +53,7 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
           console.error('Erro ao migrar armazenamento:', error);
         }
 
-        const storedSettings = await storageService.getSettings<UserSettings>();
-        if (storedSettings) setSettings(storedSettings);
+        setSettings(withDefaults(await storageService.getSettings<Partial<UserSettings>>()));
 
         const activeItems = await storageService.getActiveList(LOCAL_USER);
         if (activeItems) setItems(activeItems);
@@ -83,6 +80,8 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
     setHasEntered(true);
     return quickLists;
   };
+
+  const leave = () => setHasEntered(false);
 
   const handleDeleteQuickList = async (id: string) => {
     try {
@@ -116,6 +115,7 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
     isLoading,
     hasEntered,
     enter,
+    leave,
     items,
     setItems,
     savedPurchases,

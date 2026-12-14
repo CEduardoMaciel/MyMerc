@@ -9,6 +9,7 @@ import { useAppTheme } from '../../../constants/ThemeContext';
 import { APP_STRINGS } from '../../../constants/strings';
 import type { Banner, SavedListLike } from '../../../utils/banners';
 import type { SharedList } from '../../../utils/shareList';
+import { describeReminder, type Reminder } from '../../../utils/reminders';
 import { WEEKDAYS } from '../../../utils/purchaseHistory';
 import type { Suggestion } from '../../../utils/itemHistory';
 import { withAlpha } from '../../../utils/color';
@@ -43,6 +44,8 @@ export interface BannerHandlers {
   onStartList: () => void;
   /** Lista do mês montada pelo app: abre a prévia direto. */
   onOpenSavedList: (list: SavedListLike) => void;
+  /** Sugestão de lembrete: cria o lembrete de compra. */
+  onCreateReminder: (reminder: Reminder) => void;
   /** Banner das listas salvas: abre o painel para escolher uma. */
   onOpenSavedLists: () => void;
   onDismiss: (banner: Banner, withUndo?: boolean) => void;
@@ -277,6 +280,15 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
             onPress={h.onStartList} onDismiss={() => h.onDismiss(b)}
           />
         );
+      case 'reminder':
+        return (
+          <BannerCard
+            key={b.id} width={cardWidth} color={theme.orange} icon="notifications-active" decoration="alarm"
+            title={APP_STRINGS.banners.reminderTitle} subtitle={APP_STRINGS.banners.reminderSubtitle(describeReminder(b.reminder), b.everyDays)}
+            accessibilityLabel={APP_STRINGS.banners.reminderLabel(describeReminder(b.reminder))}
+            onPress={() => h.onCreateReminder(b.reminder)} onDismiss={() => h.onDismiss(b)}
+          />
+        );
       case 'monthly':
         return (
           <BannerCard
@@ -312,7 +324,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
   const activeColor = (() => {
     const b = banners[Math.min(index, count - 1)];
     if (b.kind === 'resume' || b.kind === 'clipboard') return theme.accent;
-    if (b.kind === 'quickList' || b.kind === 'due') return theme.orange;
+    if (b.kind === 'quickList' || b.kind === 'due' || b.kind === 'reminder') return theme.orange;
     if (b.kind === 'forgotten' || b.kind === 'rhythm' || b.kind === 'savedList') return theme.buttonBlue;
     if (b.kind === 'weekday') return theme.accent;
     return theme.logo;

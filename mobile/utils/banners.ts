@@ -2,6 +2,7 @@ import type { Item, QuickList } from '../constants/constants';
 import type { ItemHistory, Suggestion } from './itemHistory';
 import { normalizeKey } from './text';
 import type { CopiedList, SharedList } from './shareList';
+import { suggestReminder, type Reminder } from './reminders';
 import { monthlyList, purchaseRhythm, weekdayItems, type PurchaseRecord, type PurchaseRecordItem } from './purchaseHistory';
 
 /**
@@ -51,6 +52,7 @@ export type Banner =
   | { id: 'forgotten'; kind: 'forgotten'; items: Suggestion[] }
   | { id: 'weekday'; kind: 'weekday'; weekday: number; items: Suggestion[] }
   | { id: 'rhythm'; kind: 'rhythm'; everyDays: number; daysUntil: number; nextWeekday: number }
+  | { id: 'reminder'; kind: 'reminder'; reminder: Reminder; everyDays: number }
   | { id: 'monthly'; kind: 'monthly'; list: SavedListLike }
   | { id: 'save-current'; kind: 'saveCurrent'; itemCount: number }
   | { id: 'saved-lists'; kind: 'savedList'; lists: SavedListLike[] }
@@ -121,6 +123,7 @@ const BASE_PRIORITY: Record<BannerKind, number> = {
   weekday: 78,
   forgotten: 75,
   rhythm: 72,
+  reminder: 68,
   monthly: 65,
   saveCurrent: 60,
   savedList: 50,
@@ -146,6 +149,8 @@ export interface BuildBannersInput {
   quickLists: QuickList[];
   /** Compras finalizadas do perfil (padrões por dia, ritmo e lista do mês). */
   purchases?: PurchaseRecord[];
+  /** Já existe algum lembrete (de compra ou de lista salva): não sugere outro. */
+  hasReminders?: boolean;
   /** Lista do MyMerc copiada (ex.: do WhatsApp), ainda não importada. */
   clipboard?: CopiedList | null;
   /** Progresso da compra em andamento, ou null se não há compra começada. */
@@ -158,7 +163,7 @@ export interface BuildBannersInput {
 
 /** Todos os banners que caberiam agora, antes de tirar os dispensados e de aplicar o limite. */
 const bannerCandidates = ({
-  items, suggestionItems = items, history, savedLists, quickLists, purchases = [], clipboard, shopping, tips, maxSavedLists, now,
+  items, suggestionItems = items, history, savedLists, quickLists, purchases = [], clipboard, hasReminders = false, shopping, tips, maxSavedLists, now,
 }: BuildBannersInput): Banner[] => {
   const listKeys = new Set(suggestionItems.map(i => normalizeKey(i.name)));
   const candidates: Banner[] = [];
@@ -188,6 +193,10 @@ const bannerCandidates = ({
   // Ritmo: só perto do dia previsto (véspera até uma semana de atraso).
   const rhythm = purchaseRhythm(purchases, now);
   if (rhythm && rhythm.daysUntil <= 1 && rhythm.daysUntil >= -7) candidates.push({ id: 'rhythm', kind: 'rhythm', ...rhythm });
+
+  // Ritmo conhecido e nenhum lembrete ainda: sugere um, no dia em que a pessoa costuma comprar.
+  const reminder = hasReminders ? null : suggestReminder(purchases, now);
+  if (reminder && rhythm) candidates.push({ id: 'reminder', kind: 'reminder', reminder, everyDays: rhythm.everyDays });
 
   const monthly = monthlyList(purchases, now);
   const monthlyListLike = { name: MONTHLY_LIST_NAME, items: monthly };

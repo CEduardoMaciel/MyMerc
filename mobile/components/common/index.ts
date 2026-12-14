@@ -9,3 +9,4 @@ export * from './Fab';
 export * from './LargeTitleHeader';
 export * from './Watermark';
 export * from './RollingNumber';
+export * from './ReminderPicker';
