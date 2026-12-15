@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import type { Item } from '../constants/constants';
 import { APP_STRINGS } from '../constants/strings';
+import { TIPS } from '../constants/tips';
 import { storageService } from '../services/storageService';
 import {
   buildBanners, countDismissedBanners, markCopiedSeen, dismissBanner, emptyBannerState, pruneBannerState, recordBannerUse, restoreDismissedBanners,
@@ -97,7 +98,7 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
       hasReminders: settings.notifications.shoppingReminder !== null || savedPurchases.some(l => !!l.reminder),
       shopping,
       state,
-      tips: APP_STRINGS.banners.tips,
+      tips: TIPS,
       maxSavedLists: MAX_SAVED_LISTS,
       now,
     };
