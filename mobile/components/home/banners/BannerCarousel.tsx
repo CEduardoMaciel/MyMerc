@@ -16,7 +16,7 @@ import { withAlpha } from '../../../utils/color';
 import { Chip } from '../../common/Chip';
 import { IconButton } from '../../common/IconButton';
 import { BannerCard } from './BannerCard';
-import { TipsBanner } from './TipsBanner';
+import { TIP_MS, TipsBanner } from './TipsBanner';
 
 type SuggestionKind = 'due' | 'forgotten' | 'weekday';
 
@@ -162,6 +162,8 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
     return () => setFocused(false);
   }, []));
 
+  // Dica tem mais texto: fica mais tempo à mostra.
+  const duration = banners[index]?.kind === 'tip' ? TIP_MS : AUTOPLAY_MS;
   const autoplay = count > 1 && !paused && focused && !reduceMotion;
 
   // A pílula ativa enche durante o tempo do banner; ao terminar, a faixa passa para o próximo.
@@ -169,14 +171,14 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
     cancelAnimation(progress);
     progress.set(0);
     if (!autoplay) return;
-    progress.set(withTiming(1, { duration: AUTOPLAY_MS, easing: Easing.linear }));
+    progress.set(withTiming(1, { duration, easing: Easing.linear }));
     const timer = setTimeout(() => {
       const next = (index + 1) % count;
       scrollRef.current?.scrollTo({ x: next * interval, animated: true });
       setIndex(next);
-    }, AUTOPLAY_MS);
+    }, duration);
     return () => clearTimeout(timer);
-  }, [autoplay, index, count, interval, progress]);
+  }, [autoplay, duration, index, count, interval, progress]);
 
   useEffect(() => () => { if (resumeTimer.current) clearTimeout(resumeTimer.current); }, []);
 
@@ -317,7 +319,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
           />
         );
       case 'tip':
-        return <TipsBanner key={b.id} tips={b.tips} width={cardWidth} />;
+        return <TipsBanner key={b.id} tips={b.tips} width={cardWidth} active={banners[index]?.id === b.id} />;
     }
   };
 

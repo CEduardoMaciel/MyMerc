@@ -35,6 +35,8 @@ export interface SavedListLike {
 }
 
 export interface Tip {
+  /** Uso do app (padrão) ou incentivo a ir ao mercado: muda o título e o ícone. */
+  about?: 'app' | 'market';
   id: string;
   text: string;
 }

@@ -10,6 +10,10 @@ A versão fica em `mobile/app.json` (`expo.version`) e em `mobile/package.json`,
 
 ## Não lançado
 
+### Dicas
+- Dicas reescritas com palavras mais simples, e novas dicas que incentivam a ir ao mercado e ajudam a escolher bem os produtos. As duas se alternam.
+- Letra maior no banner de dicas, e cada uma fica 10 segundos em vez de 6.
+
 ### Comprar depois
 - "Não encontrados" agora se chama **Comprar depois**: deslizar o item para a esquerda no modo compras só o separa, sem dizer o motivo. O ícone virou um relógio.
 - Ao finalizar, esses itens continuam podendo virar uma listagem rápida, separada da lista.
