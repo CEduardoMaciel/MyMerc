@@ -208,15 +208,15 @@ Decidido (12/12/2026): Configurações saiu do menu ⋯. Ela fica só na tela de
 2. **À direita:** o controle de quantidade **− 2 un +** (*stepper*: um número entre dois botões de diminuir e aumentar).
 3. **+ e −** mudam a quantidade em 1, em qualquer unidade. Cada toque vibra de leve.
 4. Quando a quantidade está no mínimo, o **−** vira uma **lixeira**. Tocar nela remove o item, com Desfazer.
-5. **Tocar no número** transforma ele num campo com teclado numérico, para digitar valores como 1,5 ou 12. Enter ou tocar fora confirma.
-6. **Tocar no nome** abre o painel de detalhes do item (RF05): nome, quantidade, unidade e categoria, todos editáveis.
+5. **Segurar o número** (no painel de detalhes, tocar) transforma ele num campo com teclado numérico, para digitar valores como 1,5 ou 12. Enter ou tocar fora confirma.
+6. **Segurar o nome** abre o painel de detalhes do item (RF05): nome, quantidade, unidade e categoria, todos editáveis.
 
 ### Gestos
 
 | Gesto | Resultado | Caminho alternativo visível |
 | --- | --- | --- |
 | Deslizar a linha para a esquerda | Aparece um fundo vermelho com lixeira. Soltar depois da metade exclui o item, com Desfazer. | Lixeira no lugar do −, ou Excluir no painel de detalhes |
-| Deslizar a linha para a direita | Aparece um fundo azul com lápis. Soltar depois da metade abre o painel de detalhes. | Tocar no nome |
+| Deslizar a linha para a direita | Aparece um fundo azul com lápis. Soltar depois da metade abre o painel de detalhes. | Segurar o nome |
 | Arrastar a lista para baixo | Fecha o teclado, se estiver aberto. | Tocar fora da barra de entrada |
 
 ### Desfazer
@@ -235,10 +235,10 @@ Decidido (12/12/2026): Configurações saiu do menu ⋯. Ela fica só na tela de
 ### Critérios de aceite
 
 - [ ] O texto "Sua lista (N)" não existe mais. O resumo aparece no subtítulo e o título encolhe ao rolar.
-- [ ] Ordenar, salvar lista, limpar lista e trocar perfil estão no menu ⋯, na linha do resumo, ao lado do compartilhar. Configurações fica só na tela de perfis.
+- [ ] Ordenar, salvar lista, limpar lista e trocar perfil estão no menu ⋯, na linha do resumo, ao lado do compartilhar. Configurações fica na barra do topo.
 - [ ] Os grupos abrem por padrão e o nome do grupo gruda no topo ao rolar.
 - [ ] \+ e − mudam a quantidade sem abrir nada. Com quantidade mínima, o − vira lixeira.
-- [ ] Tocar no número permite digitar 1,5.
+- [ ] Segurar o número permite digitar 1,5. Um toque simples no item não edita nada.
 - [ ] Deslizar para a esquerda exclui, deslizar para a direita abre os detalhes.
 - [ ] Limpar a lista e excluir item não mostram alerta. Desfazer restaura tudo.
 - [ ] O botão Ir às compras some com o teclado aberto e fica desabilitado com a lista vazia.
@@ -291,8 +291,8 @@ No mercado, a pessoa marca um item tocando em qualquer ponto da linha, e não ma
 
 ### Topo da tela
 
-1. Barra de progresso fina com o texto "8 de 20 no carrinho". Itens marcados como não encontrados contam como resolvidos na barra, mas não no texto.
-2. À direita: o ícone de cesta laranja com o contador de não encontrados (já existe hoje) e o menu ⋯.
+1. Barra de progresso fina com o texto "8 de 20 no carrinho". Itens deixados para comprar depois contam como resolvidos na barra, mas não no texto.
+2. À direita: o ícone de relógio laranja com o contador de Comprar depois e o menu ⋯.
 3. À esquerda: ✕ para voltar à lista.
 
 ### Linha do item
@@ -312,7 +312,7 @@ No mercado, a pessoa marca um item tocando em qualquer ponto da linha, e não ma
 
 | Gesto | Resultado | Caminho alternativo visível |
 | --- | --- | --- |
-| Deslizar para a esquerda | Fundo laranja com "Não encontrei". O item vai para os não encontrados, com Desfazer. Em item extra, o fundo é vermelho e o item é excluído. | Painel de detalhes do item |
+| Deslizar para a esquerda | Fundo laranja com um relógio. O item vai para Comprar depois, com Desfazer. Em item extra, o fundo é vermelho e o item é excluído. | Painel de detalhes do item |
 | Deslizar para a direita | Fundo azul com lápis. Abre o painel de detalhes para mudar a quantidade. | Tocar e segurar a linha |
 | Tocar e segurar | Abre o painel de detalhes. | — |
 
@@ -336,7 +336,7 @@ A mesma barra de entrada do RF01 fica no rodapé, com as mesmas regras de quanti
 
 - [ ] Um toque em qualquer ponto da linha marca o item, com vibração, e ele desce para No carrinho.
 - [ ] Tocar num item do carrinho devolve ele ao grupo.
-- [ ] Deslizar para a esquerda manda para não encontrados e o contador da cesta aumenta.
+- [ ] Deslizar para a esquerda manda para Comprar depois e o contador do relógio aumenta.
 - [ ] A barra de progresso e o texto "X de Y no carrinho" se atualizam a cada marcação.
 - [ ] Sair pelo ✕ e voltar mantém todas as marcações e itens extras.
 - [ ] As linhas têm pelo menos 56 pt de altura e nenhum botão por item.
@@ -366,7 +366,7 @@ Toda vibração usa a biblioteca `expo-haptics`, que já está instalada, com tr
 | Intensidade | Quando |
 | --- | --- |
 | Leve | Adicionar item, tocar em + e −, marcar item no carrinho |
-| Média | Excluir item, mandar para não encontrados, desfazer |
+| Média | Excluir item, mandar para Comprar depois, desfazer |
 | Sucesso | Todos os itens resolvidos no modo compras, compra finalizada |
 
 ### Critérios de aceite

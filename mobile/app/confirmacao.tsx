@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { View, Text, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, SectionList, KeyboardAvoidingView, Platform } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -9,9 +9,11 @@ import { APP_STRINGS } from '../constants/strings';
 import { useAuthAndDataLoading } from '../hooks/useAuthAndDataLoading';
 import { useShoppingMode } from '../hooks/useShoppingMode';
 import { useItemEntry } from '../hooks/useItemEntry';
+import { useGroupReveal } from '../hooks/useGroupReveal';
 import { useUndo } from '../hooks/useUndo';
 import { useKeyboardVisible } from '../hooks/useKeyboardVisible';
-import { Snackbar, Fab, Watermark } from '../components/common';
+import { useScreenCover } from '../hooks/useScreenCover';
+import { Snackbar, Fab, Watermark, ScreenLoader } from '../components/common';
 import { EntryBar } from '../components/home/EntryBar';
 import { SuggestionChips } from '../components/home/SuggestionChips';
 import { GroupHeader } from '../components/home/GroupHeader';
@@ -28,6 +30,7 @@ import { NotPurchasedSheet } from '../components/sheets/NotPurchasedSheet';
 import { SummarySheet } from '../components/sheets/SummarySheet';
 import { SaveListSheet } from '../components/sheets/SaveListSheet';
 import { ShoppingItemSheet } from '../components/sheets/ShoppingItemSheet';
+import { sharePurchaseResult } from '../services/share';
 import { CART_SECTION_KEY, type ShoppingSection } from '../utils/shoppingSession';
 
 /** Itens adicionados na barra durante a compra entram como extras (com estrela). */
@@ -54,6 +57,9 @@ export default function ConfirmacaoScreen() {
   const keyboardVisible = useKeyboardVisible();
   const shopping = useShoppingMode({ sortBy, undo });
   const { checkout, toggleItem } = shopping;
+  const [listReady, setListReady] = useState(false);
+  const { covered, canMount } = useScreenCover(listReady);
+  const { areaRef, listProps, pressGroup } = useGroupReveal<Item, ShoppingSection>();
 
   // A barra vê todos os itens da compra: repetir um item da lista soma nele em vez de criar um extra duplicado.
   const entry = useItemEntry({ items: shopping.shoppingItems, setItems: shopping.setShoppingItems, undo, newItemExtra: EXTRA_ITEM });
@@ -74,7 +80,7 @@ export default function ConfirmacaoScreen() {
     setBumpKey(k => k + 1);
   }, []);
 
-  /** Saída depois da comemoração: só uma vez, mesmo com toque e tempo esgotado juntos. */
+  /** Saída depois da comemoração: só uma vez, mesmo com toque duplo. */
   const leaving = useRef(false);
   const leaveAfterCelebration = useCallback(() => {
     if (leaving.current) return;
@@ -88,22 +94,25 @@ export default function ConfirmacaoScreen() {
     if (data) setCelebration({ data, seed: Date.now() });
   };
 
+  /** Resultado da compra já finalizada. O resumo guarda os itens, que a essa altura já saíram da lista. */
+  const handleShareResult = () => {
+    const { summary } = checkout;
+    if (!summary) return;
+    sharePurchaseResult({
+      confirmed: summary.confirmedItemsList,
+      notBought: [...summary.notPurchasedItems, ...summary.remainingItemsList],
+    });
+  };
+
   const menuEntries: MenuEntry[] = [
     { key: 'sort-category', icon: 'category', label: APP_STRINGS.menu.sortByCategory, checked: sortBy === 'none', onPress: () => setSortBy('none') },
     { key: 'sort-az', icon: 'sort-by-alpha', label: APP_STRINGS.menu.sortAlphabetical, checked: sortBy === 'alphabetical', onPress: () => setSortBy('alphabetical') },
     { key: 'restart', icon: 'restart-alt', label: APP_STRINGS.shopping.restart, destructive: true, disabled: shopping.progress.resolved === 0 && shopping.extras.length === 0, onPress: shopping.restart },
   ];
 
-  if (shopping.loading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={theme.accent} />
-      </View>
-    );
-  }
-
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      {canMount && !shopping.loading && <>
       <ShoppingTopBar
         progress={shopping.progress}
         onExit={exit}
@@ -113,17 +122,25 @@ export default function ConfirmacaoScreen() {
         bumpKey={bumpKey}
       />
 
-      <View style={{ flex: 1 }}>
+      <View ref={areaRef} collapsable={false} style={{ flex: 1 }}>
         <SectionList<Item, ShoppingSection>
+          {...listProps}
+          // Todos os itens montados de uma vez, atrás do logo: nada aparece aos poucos ao entrar nem ao rolar.
+          initialNumToRender={shopping.sections.reduce((n, s) => n + s.data.length + 2, 0)}
+          onContentSizeChange={() => { setListReady(true); listProps.onContentSizeChange(); }}
           sections={shopping.sections}
           keyExtractor={item => item.id}
-          renderSectionHeader={({ section }) => (
-            section.grupo === null ? (
-              <CartHeader count={section.count} collapsed={section.collapsed} onToggle={() => shopping.toggleGroup(CART_SECTION_KEY)} />
+          renderSectionHeader={({ section }) => {
+            const handlePress = (tapY?: number) => pressGroup(
+              shopping.sections.findIndex(s => s.key === section.key), section.collapsed,
+              () => shopping.toggleGroup(section.grupo ?? CART_SECTION_KEY), tapY,
+            );
+            return section.grupo === null ? (
+              <CartHeader count={section.count} collapsed={section.collapsed} onToggle={handlePress} />
             ) : (
-              <GroupHeader grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={shopping.toggleGroup} />
-            )
-          )}
+              <GroupHeader grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={(_, tapY) => handlePress(tapY)} />
+            );
+          }}
           renderItem={({ item }) => (
             <ShoppingRow
               item={item}
@@ -206,6 +223,7 @@ export default function ConfirmacaoScreen() {
         visible={checkout.isSummaryVisible}
         summary={checkout.summary}
         onClose={checkout.closeSummary}
+        onChangeReason={checkout.setReason}
         onSavePurchase={checkout.openSavePurchase}
         purchaseSaved={checkout.purchaseSaved}
         onSaveQuickList={checkout.generateQuickList}
@@ -224,7 +242,9 @@ export default function ConfirmacaoScreen() {
         isDark={isDark}
         headerIcon="arrow-back"
       />
-      {celebration && <CelebrationOverlay celebration={celebration.data} seed={celebration.seed} onDone={leaveAfterCelebration} />}
+      {celebration && <CelebrationOverlay celebration={celebration.data} seed={celebration.seed} onShare={handleShareResult} onDone={leaveAfterCelebration} />}
+      </>}
+      <ScreenLoader visible={covered} />
     </KeyboardAvoidingView>
   );
 }

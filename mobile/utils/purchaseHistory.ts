@@ -25,7 +25,7 @@ export interface PurchaseRecord {
   finishedAt: number;
   /** Itens comprados (marcados no carrinho). */
   items: PurchaseRecordItem[];
-  /** Nomes normalizados dos itens não encontrados. */
+  /** Nomes normalizados dos itens deixados para depois. */
   notFound: string[];
   /**
    * Número desta compra e total de itens comprados até ela, contando as que já saíram do histórico
@@ -142,7 +142,7 @@ export const estimateMinutes = (records: PurchaseRecord[], itemCount: number): n
   return Math.max(5, Math.round((perItem * itemCount) / 5) * 5);
 };
 
-/** Compras seguidas, das mais recentes para trás, sem nenhum item não encontrado. */
+/** Compras seguidas, das mais recentes para trás, sem nenhum item deixado para depois. */
 export const perfectStreak = (records: PurchaseRecord[]): number => {
   let streak = 0;
   for (let i = records.length - 1; i >= 0 && records[i].notFound.length === 0; i--) streak++;

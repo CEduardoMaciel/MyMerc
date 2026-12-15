@@ -3,7 +3,7 @@ import { DEFAULT_NOTIFICATION_SETTINGS, MAX_HOUR, MIN_HOUR, type NotificationSet
 /** Configurações do app (valem para todas as listas). */
 export interface UserSettings {
   theme: 'light' | 'dark';
-  /** Dias até uma listagem rápida (não comprados) vencer. */
+  /** Dias até uma listagem rápida (Comprar depois) vencer. */
   expirationDays: number;
   notifications: NotificationSettings;
 }

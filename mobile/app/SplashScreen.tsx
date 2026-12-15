@@ -1,47 +1,39 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, Animated, Dimensions } from 'react-native';
-import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useEffect } from 'react';
+import { View, Text, Animated } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 
 import { useSplashAnimations } from '../useSplashAnimations';
 import { useAppTheme } from '../constants/ThemeContext';
 import { localStyles } from './SplashScreen.styles';
-import { IconButton } from '../components/common';
-import { APP_STRINGS } from '../constants/strings';
 
-const { height } = Dimensions.get('window');
+/** Pausa entre o fim da animação e a entrada no app. */
+const ENTER_DELAY_MS = 1000;
 
+/** Abertura do app: a animação roda e, 1 segundo depois, o app entra sozinho. */
 export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const theme = useAppTheme();
-  // Um toque só: a animação de saída não começa duas vezes.
-  const entering = useRef(false);
   const {
     cartScale, cartMove, cartShake, roadOpacity, logoOpacity, logoScale, logoTranslateY,
     handAnimY, handOpacity, productAnimY, productOpacity,
-    loginOpacity, loginTranslateY, particles, particlesOpacity,
+    particles, particlesOpacity,
     startEntranceSequence, startExitSequence
   } = useSplashAnimations();
 
-  useEffect(() => { startEntranceSequence(); }, []);
-
-  const handleEnter = () => {
-    if (entering.current) return;
-    entering.current = true;
-    startExitSequence(onFinish);
-  };
+  useEffect(() => {
+    // A tela pode sair antes do fim (notificação tocada): aí nada mais dispara.
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    startEntranceSequence(() => {
+      if (!active) return;
+      timer = setTimeout(() => startExitSequence(() => { if (active) onFinish(); }), ENTER_DELAY_MS);
+    });
+    return () => { active = false; clearTimeout(timer); };
+    // A animação roda uma vez só, ao montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <View style={[localStyles.container, { backgroundColor: theme.background }]}>
-      <IconButton
-        icon="settings"
-        accessibilityLabel={APP_STRINGS.buttons.settings}
-        onPress={() => router.push('/configuracao')}
-        style={{ position: 'absolute', top: 12 + insets.top, right: 20, zIndex: 100 }}
-      />
-
       <Animated.View style={[localStyles.roadContainer, { opacity: roadOpacity }]}>
         <View style={[localStyles.roadLineLeft, { backgroundColor: theme.road }]} />
         <View style={[localStyles.roadLineRight, { backgroundColor: theme.road }]} />
@@ -98,23 +90,6 @@ export default function SplashScreen({ onFinish }: { onFinish: () => void }) {
             style={[localStyles.particle, { transform: [{ translateX: p.x }, { translateY: p.y }] }]} 
           />
         ))}
-      </Animated.View>
-
-      <Animated.View style={{
-        opacity: loginOpacity,
-        transform: [{ translateY: loginTranslateY }],
-        position: 'absolute',
-        bottom: height * 0.12 + insets.bottom,
-        alignItems: 'center',
-        zIndex: 20
-      }}>
-        <IconButton
-          icon="login"
-          variant="filled"
-          size="lg"
-          accessibilityLabel={APP_STRINGS.buttons.enter}
-          onPress={handleEnter}
-        />
       </Animated.View>
     </View>
   );

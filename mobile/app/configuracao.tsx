@@ -9,7 +9,8 @@ import { notificationService } from '../services/notifications';
 import { MAX_HOUR, MIN_HOUR, type NotificationSettings } from '../utils/reminders';
 import { Logo } from '@/components/logo';
 import { useAppTheme } from '../constants/ThemeContext';
-import { IconButton, ReminderPicker } from '../components/common';
+import { useScreenCover } from '../hooks/useScreenCover';
+import { IconButton, ReminderPicker, ScreenLoader } from '../components/common';
 import { APP_STRINGS } from '../constants/strings';
 
 export default function ConfiguracaoScreen() {
@@ -17,6 +18,7 @@ export default function ConfiguracaoScreen() {
   const insets = useSafeAreaInsets();
   const { settings, updateSettings } = useAuthAndDataLoading();
   const { notifications } = settings;
+  const { covered } = useScreenCover(true);
 
   const theme = useAppTheme();
   const isDark = settings.theme === 'dark';
@@ -164,6 +166,7 @@ export default function ConfiguracaoScreen() {
           </Text>
         </View>
       </ScrollView>
+      <ScreenLoader visible={covered} />
     </View>
   );
 }

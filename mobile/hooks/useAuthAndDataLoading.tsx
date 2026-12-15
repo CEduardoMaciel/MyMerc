@@ -1,4 +1,4 @@
-import React, { useState, useEffect, createContext, useContext, ReactNode } from 'react';
+import React, { useState, useEffect, useCallback, createContext, useContext, ReactNode } from 'react';
 import { LOCAL_USER } from '../app/utils';
 import { DEFAULT_SETTINGS, withDefaults, type UserSettings } from '../utils/settings';
 import { storageService, type SavedPurchase } from '../services/storageService';
@@ -10,12 +10,17 @@ export { DEFAULT_SETTINGS, MAX_EXPIRATION_DAYS, MIN_EXPIRATION_DAYS } from '../u
 interface AuthAndDataLoadingResult {
   /** True enquanto os dados guardados são lidos na abertura do app. */
   isLoading: boolean;
-  /** A pessoa já tocou em Entrar na tela de abertura (vale só até o app fechar). */
+  /** A animação de abertura já terminou (vale só até o app fechar). */
   hasEntered: boolean;
   /** Sai da tela de abertura. Devolve as listagens rápidas, para a tela avisar que existem. */
   enter: () => QuickList[];
-  /** Volta para a tela de abertura (ex.: para abrir as Configurações). */
-  leave: () => void;
+  /** Itens que ficaram da última vez, à espera da resposta: manter ou descartar. Null: nada a perguntar. */
+  draft: Item[] | null;
+  /** Pergunta de novo sobre a lista atual (a pessoa voltou depois de muito tempo fora). */
+  askAboutDraft: () => void;
+  keepDraft: () => void;
+  /** Apaga os itens e a compra em andamento, sem Desfazer. */
+  discardDraft: () => Promise<void>;
   items: Item[];
   setItems: React.Dispatch<React.SetStateAction<Item[]>>;
   savedPurchases: SavedPurchase[];
@@ -37,6 +42,7 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
   const [hasEntered, setHasEntered] = useState(false);
 
   const [items, setItems] = useState<Item[]>([]);
+  const [draftItems, setDraftItems] = useState<Item[] | null>(null);
   const [savedPurchases, setSavedPurchases] = useState<SavedPurchase[]>([]);
   const [quickLists, setQuickLists] = useState<QuickList[]>([]);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
@@ -56,7 +62,11 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
         setSettings(withDefaults(await storageService.getSettings<Partial<UserSettings>>()));
 
         const activeItems = await storageService.getActiveList(LOCAL_USER);
-        if (activeItems) setItems(activeItems);
+        if (activeItems) {
+          setItems(activeItems);
+          // Continuam guardados até a pessoa responder se quer mantê-los.
+          setDraftItems(activeItems);
+        }
         setSavedPurchases(await storageService.getSavedPurchases(LOCAL_USER));
         setQuickLists(await storageService.getQuickLists(LOCAL_USER));
         setIsDataLoaded(true);
@@ -81,7 +91,21 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
     return quickLists;
   };
 
-  const leave = () => setHasEntered(false);
+  // Qualquer mudança na lista já responde à pergunta: a pessoa está usando a lista.
+  const draft = draftItems !== null && draftItems === items && items.length > 0 ? draftItems : null;
+
+  const askAboutDraft = useCallback(() => setDraftItems(items), [items]);
+  const keepDraft = useCallback(() => setDraftItems(null), []);
+
+  const discardDraft = useCallback(async () => {
+    setDraftItems(null);
+    setItems([]);
+    try {
+      await storageService.clearShoppingSession(LOCAL_USER);
+    } catch (error) {
+      console.error('Erro ao descartar a compra em andamento:', error);
+    }
+  }, []);
 
   const handleDeleteQuickList = async (id: string) => {
     try {
@@ -115,7 +139,10 @@ export const AuthAndDataProvider: React.FC<{ children: ReactNode }> = ({ childre
     isLoading,
     hasEntered,
     enter,
-    leave,
+    draft,
+    askAboutDraft,
+    keepDraft,
+    discardDraft,
     items,
     setItems,
     savedPurchases,

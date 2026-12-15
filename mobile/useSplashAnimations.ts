@@ -15,13 +15,10 @@ export const useSplashAnimations = () => {
   const productAnimY = useRef(new Animated.Value(-130)).current;
   const productOpacity = useRef(new Animated.Value(0)).current;
 
-  const loginOpacity = useRef(new Animated.Value(0)).current;
-  const loginTranslateY = useRef(new Animated.Value(30)).current;
-  
   const particles = useRef([...Array(12)].map(() => new Animated.ValueXY({ x: 0, y: 0 }))).current;
   const particlesOpacity = useRef(new Animated.Value(0)).current;
 
-  const startEntranceSequence = () => {
+  const startEntranceSequence = (onDone: () => void) => {
     Animated.sequence([
       Animated.timing(roadOpacity, { toValue: 1, duration: 500, useNativeDriver: true }),
       Animated.parallel([
@@ -67,17 +64,12 @@ export const useSplashAnimations = () => {
           ])
         ])
       ]),
-      Animated.parallel([
-        Animated.timing(logoTranslateY, { toValue: -120, duration: 800, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(loginOpacity, { toValue: 1, duration: 600, useNativeDriver: true }),
-        Animated.timing(loginTranslateY, { toValue: 0, duration: 600, useNativeDriver: true }),
-      ])
-    ]).start();
+      Animated.timing(logoTranslateY, { toValue: -120, duration: 800, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    ]).start(onDone);
   };
 
   const startExitSequence = (onFinish: () => void) => {
     Animated.parallel([
-      Animated.timing(loginOpacity, { toValue: 0, duration: 300, useNativeDriver: true }),
       Animated.timing(logoScale, { toValue: 1.3, duration: 400, useNativeDriver: true }),
       Animated.timing(logoOpacity, { toValue: 0, duration: 400, useNativeDriver: true }),
     ]).start(onFinish);
@@ -86,7 +78,7 @@ export const useSplashAnimations = () => {
   return {
     cartScale, cartMove, cartShake, roadOpacity, logoOpacity, logoScale, logoTranslateY,
     handAnimY, handOpacity, productAnimY, productOpacity,
-    loginOpacity, loginTranslateY, particles, particlesOpacity,
+    particles, particlesOpacity,
     startEntranceSequence, startExitSequence
   };
 };

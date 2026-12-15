@@ -8,5 +8,6 @@ export * from './SwipeableRow';
 export * from './Fab';
 export * from './LargeTitleHeader';
 export * from './Watermark';
+export * from './ScreenLoader';
 export * from './RollingNumber';
 export * from './ReminderPicker';

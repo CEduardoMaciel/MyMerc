@@ -234,7 +234,7 @@ export const BannerCarousel: React.FC<BannerCarouselProps> = ({ banners, listKey
       case 'quickList':
         return (
           <BannerCard
-            key={b.id} width={cardWidth} color={theme.orange} icon="flash-on" decoration="remove-shopping-cart"
+            key={b.id} width={cardWidth} color={theme.orange} icon="flash-on" decoration="watch-later"
             title={APP_STRINGS.banners.quickListTitle} subtitle={APP_STRINGS.banners.quickListSubtitle(b.list.items.length, b.list.date)}
             onPress={() => h.onOpenQuickList(b.list)} onDismiss={() => h.onDismiss(b)}
           >

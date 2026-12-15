@@ -83,29 +83,27 @@ describe('copiedListFrom', () => {
 describe('formatPurchaseResult', () => {
   const extra: Item = { ...item('Chocolate', 'Alimentício'), isTemp: true };
 
-  it('separa comprados, não encontrados, não procurados e extras', () => {
+  it('separa comprados, não comprados (com o motivo, se houver) e extras', () => {
     const text = formatPurchaseResult({
       confirmed: [item('Pão', 'Padaria'), item('Leite', 'Bebidas', 2), extra],
-      notFound: [item('Picanha', 'Alimentício', 2, 'kg')],
-      pending: [item('Sal', 'Alimentício')],
+      notBought: [item('Sal', 'Alimentício'), { ...item('Picanha', 'Alimentício', 2, 'kg'), motivo: 'expensive' }],
     });
     expect(text).toBe([
       '🛒 *Resultado da compra*\nComprei 2 de 4 itens da lista',
       '✅ *Comprei*\n• Leite — 2\n• Pão — 1',
-      '❌ *Não encontrei*\n• Picanha — 2 kg',
-      '⏳ *Não procurei*\n• Sal — 1',
+      '❌ *Não comprei*\n• Picanha — 2 kg (muito caro)\n• Sal — 1',
       '⭐ *Levei a mais*\n• Chocolate — 1',
       '_Feito no MyMerc._',
     ].join('\n\n'));
   });
 
   it('omite seções vazias', () => {
-    const text = formatPurchaseResult({ confirmed: [item('Pão', 'Padaria')], notFound: [], pending: [] });
+    const text = formatPurchaseResult({ confirmed: [item('Pão', 'Padaria')], notBought: [] });
     expect(text).toBe('🛒 *Resultado da compra*\nComprei 1 de 1 item da lista\n\n✅ *Comprei*\n• Pão — 1\n\n_Feito no MyMerc._');
   });
 
   it('não é confundido com uma lista para importar', () => {
-    const text = formatPurchaseResult({ confirmed: [item('Pão', 'Padaria')], notFound: [item('Sal', 'Alimentício')], pending: [] });
+    const text = formatPurchaseResult({ confirmed: [item('Pão', 'Padaria')], notBought: [item('Sal', 'Alimentício')] });
     expect(parseSharedList(text)).toBeNull();
     expect(copiedListFrom(text)).toBeNull();
   });

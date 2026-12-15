@@ -14,7 +14,7 @@ interface NotPurchasedSheetProps {
   onClose: () => void;
 }
 
-/** Painel "Não encontrados" do modo compras (RF05/RF06). Cada item pode voltar para a lista. */
+/** Painel "Comprar depois" do modo compras (RF05/RF06). Cada item pode voltar para a lista. */
 export const NotPurchasedSheet: React.FC<NotPurchasedSheetProps> = ({ visible, items, onRestore, onClose }) => {
   const theme = useAppTheme();
   return (

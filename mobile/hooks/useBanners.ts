@@ -158,5 +158,8 @@ export const useBanners = ({ items, undo }: { items: Item[]; undo: Pick<ReturnTy
     undo.showUndo(APP_STRINGS.banners.restored, () => persist(previous));
   }, [state, persist, undo]);
 
-  return { banners, copiedToOpen, markCopiedUsed, discardCopied, dismiss, markUsed, purchases, restoreDismissed, dismissedCount };
+  /** A lista foi descartada: não há mais compra em andamento para retomar. */
+  const forgetShopping = useCallback(() => setShopping(null), []);
+
+  return { banners, forgetShopping, copiedToOpen, markCopiedUsed, discardCopied, dismiss, markUsed, purchases, restoreDismissed, dismissedCount };
 };

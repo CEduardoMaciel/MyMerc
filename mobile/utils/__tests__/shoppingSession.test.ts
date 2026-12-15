@@ -2,7 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import type { Item } from '../../constants/constants';
 import {
   buildShoppingItems, buildShoppingSections, emptySession, getProgress, reconcileSession,
-  applyShoppingItems, removeExtra, restoreExtra, restoreRestartedSession, setExtras, setItemStatus, setSessionQuantity, CART_SECTION_KEY,
+  applyShoppingItems, removeExtra, restoreExtra, restoreRestartedSession, setExtras, setItemReason, setItemStatus, setSessionQuantity, CART_SECTION_KEY,
 } from '../shoppingSession';
 
 const item = (id: string, name: string, grupo: Item['grupo'] = 'Alimentício'): Item =>
@@ -62,7 +62,7 @@ describe('reconcileSession', () => {
 });
 
 describe('progresso (RF06)', () => {
-  test('não encontrados contam na barra, mas não no texto', () => {
+  test('deixados para depois contam na barra, mas não no texto', () => {
     let s = setItemStatus(emptySession(), 'a', 'confirmed');
     s = setItemStatus(s, 'b', 'not_purchased');
     const p = getProgress(buildShoppingItems([leite, arroz, queijo], s));
@@ -128,5 +128,32 @@ describe('Desfazer e barra de entrada no modo compras', () => {
     expect(applyShoppingItems(emptySession(), list, next)).toEqual({ statuses: {}, quantities: { a: 3 }, extras: [extra] });
     // Voltar à quantidade original limpa o ajuste.
     expect(applyShoppingItems({ ...emptySession(), quantities: { a: 3 } }, list, all).quantities).toEqual({});
+  });
+});
+
+describe('motivo de não ter comprado', () => {
+  const reasonIn = (s: ReturnType<typeof emptySession>, id: string) => buildShoppingItems([leite, arroz], s).find(i => i.id === id)?.motivo;
+
+  test('sem escolha não há motivo, nem para quem ficou para comprar depois', () => {
+    const s = setItemStatus(emptySession(), 'a', 'not_purchased');
+    expect(reasonIn(s, 'a')).toBeUndefined();
+    expect(reasonIn(s, 'b')).toBeUndefined();
+  });
+
+  test('o motivo escolhido pode ser tirado', () => {
+    const s = setItemStatus(emptySession(), 'a', 'not_purchased');
+    expect(reasonIn(setItemReason(s, 'a', 'expensive'), 'a')).toBe('expensive');
+    expect(reasonIn(setItemReason(s, 'a', null), 'a')).toBeUndefined();
+  });
+
+  test('comprar o item apaga o motivo, mesmo se ele voltar para a lista', () => {
+    const s = setItemStatus(setItemReason(emptySession(), 'b', 'expensive'), 'b', 'confirmed');
+    expect(reasonIn(s, 'b')).toBeUndefined();
+    expect(reasonIn(setItemStatus(s, 'b', 'pending'), 'b')).toBeUndefined();
+  });
+
+  test('o motivo continua ao reabrir a compra e some se o item saiu da lista', () => {
+    const s = setItemReason(setItemReason(emptySession(), 'a', 'expensive'), 'z', 'forgot');
+    expect(reconcileSession(s, [leite]).reasons).toEqual({ a: 'expensive' });
   });
 });

@@ -1,3 +1,4 @@
+import type { NotBoughtReason } from '../utils/notBoughtReason';
 import { MaterialIcons } from '@expo/vector-icons';
 
 /** Unidades de medida aceitas em um item. `un` é o padrão. */
@@ -16,6 +17,8 @@ export interface Item {
   grupo: Grupo;
   isTemp?: boolean;
   status?: 'pending' | 'confirmed' | 'not_purchased';
+  /** Por que não foi comprado (só durante a compra; opcional). */
+  motivo?: NotBoughtReason;
   isConfirming?: boolean;
   isConfirmed?: boolean;
 }

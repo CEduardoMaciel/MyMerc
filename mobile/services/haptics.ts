@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 /**
  * Vibrações do app (RF07), com três intensidades fixas:
  * - light: adicionar item, tocar em + e −, marcar item no carrinho
- * - medium: excluir item, mandar para não encontrados, desfazer
+ * - medium: excluir item, mandar para Comprar depois, desfazer
  * - success: todos os itens resolvidos no modo compras, compra finalizada
  * Falhas são ignoradas: vibrar nunca pode interromper uma ação.
  */

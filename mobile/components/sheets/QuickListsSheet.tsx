@@ -17,7 +17,7 @@ interface QuickListsSheetProps {
 }
 
 /**
- * Painel "Listagens rápidas" (RF05): itens não comprados em compras anteriores.
+ * Painel "Listagens rápidas" (RF05): itens deixados para comprar depois.
  * Usar uma listagem substitui a lista atual na hora, com Desfazer.
  */
 export const QuickListsSheet: React.FC<QuickListsSheetProps> = ({ visible, quickLists, getExpirationInfo, onLoad, onDelete, onClose }) => {

@@ -3,20 +3,23 @@ import { Text, TouchableOpacity } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
+import { useSteadyPress } from '../../hooks/useSteadyPress';
 
 interface CartHeaderProps {
   count: number;
   collapsed: boolean;
-  onToggle: () => void;
+  /** `tapY` é a altura do toque na tela, para mostrar os itens quando o cabeçalho está na última linha. */
+  onToggle: (tapY?: number) => void;
 }
 
 /** Cabeçalho da seção "No carrinho" (RF06), no fim da lista. Mesmo visual dos grupos, em verde. */
 export const CartHeader: React.FC<CartHeaderProps> = ({ count, collapsed, onToggle }) => {
   const theme = useAppTheme();
+  const press = useSteadyPress(e => onToggle(e.nativeEvent?.pageY));
   const title = APP_STRINGS.shopping.cartSection;
   return (
     <TouchableOpacity
-      onPress={onToggle}
+      {...press}
       activeOpacity={0.7}
       accessibilityRole="button"
       accessibilityState={{ expanded: !collapsed }}

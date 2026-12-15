@@ -8,8 +8,9 @@ import { storageService } from '../services/storageService';
 import { decrementQuantity, incrementQuantity } from '../utils/listOps';
 import {
   buildShoppingItems, buildShoppingSections, emptySession, getProgress, markStarted, reconcileSession, removeExtra,
-  applyShoppingItems, restoreExtra, restoreRestartedSession, setItemStatus, setSessionQuantity, type ShoppingSession,
+  applyShoppingItems, restoreExtra, restoreRestartedSession, setItemReason, setItemStatus, setSessionQuantity, type ShoppingSession,
 } from '../utils/shoppingSession';
+import type { NotBoughtReason } from '../utils/notBoughtReason';
 import { useAuthAndDataLoading } from './useAuthAndDataLoading';
 import { LOCAL_USER } from '../app/utils';
 import { MAX_SAVED_LISTS } from './useSavedLists';
@@ -30,7 +31,7 @@ interface UseShoppingModeProps {
 }
 
 /**
- * Modo compras (RF06): marcar com um toque, não encontrados, itens extras, progresso
+ * Modo compras (RF06): marcar com um toque, comprar depois, itens extras, progresso
  * e a compra salva a cada mudança, para sair e voltar sem perder nada.
  */
 export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
@@ -208,6 +209,19 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
     setIsSummaryVisible(true);
   }, [shoppingItems]);
 
+  /** Motivo de um item não comprado, escolhido no resumo (opcional). O resumo aberto é atualizado junto. */
+  const setReason = useCallback((item: Item, reason: NotBoughtReason | null) => {
+    update(s => setItemReason(s, item.id, reason));
+    haptics.light();
+    const apply = (list: Item[]) => list.map(i => (i.id === item.id ? { ...i, motivo: reason ?? undefined } : i));
+    setSummary(prev => prev && {
+      ...prev,
+      allItemsList: apply(prev.allItemsList),
+      notPurchasedItems: apply(prev.notPurchasedItems),
+      remainingItemsList: apply(prev.remainingItemsList),
+    });
+  }, [update]);
+
   const openSavePurchase = useCallback(() => {
     setPurchaseName('');
     setIsSummaryVisible(false);
@@ -247,7 +261,7 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
     }
   }, [purchaseName, summary, savedPurchases, setSavedPurchases, user, closeSavePurchase]);
 
-  /** Gera a listagem rápida com os não encontrados, para a próxima compra. */
+  /** Gera a listagem rápida com os itens de Comprar depois, para a próxima compra. */
   const generateQuickList = useCallback(async (): Promise<boolean> => {
     if (!summary || summary.notPurchasedItems.length === 0 || busy.current) return false;
     if (quickLists.length >= MAX_QUICK_LISTS) {
@@ -260,7 +274,7 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
         id: Date.now().toString(),
         date: new Date().toLocaleDateString('pt-BR'),
         timestamp: Date.now(),
-        items: summary.notPurchasedItems.map((i): Item => ({ ...i, status: 'pending', isConfirmed: false, isTemp: false })),
+        items: summary.notPurchasedItems.map((i): Item => ({ ...i, status: 'pending', motivo: undefined, isConfirmed: false, isTemp: false })),
       };
       await saveQuickLists([newList, ...quickLists]);
       setQuickListSignature(signature(summary.notPurchasedItems));
@@ -333,6 +347,7 @@ export const useShoppingMode = ({ sortBy, undo }: UseShoppingModeProps) => {
       summary,
       isSummaryVisible,
       openSummary,
+      setReason,
       closeSummary: () => setIsSummaryVisible(false),
       isSavePurchaseVisible,
       openSavePurchase,

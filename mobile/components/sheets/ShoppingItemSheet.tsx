@@ -14,7 +14,7 @@ interface ShoppingItemSheetProps {
   onIncrement: (item: Item) => void;
   onDecrement: (item: Item) => void;
   onSetQuantity: (item: Item, q: number) => void;
-  /** Manda para os não encontrados (item da lista original). */
+  /** Manda para Comprar depois (item da lista original). */
   onNotFound?: (item: Item) => void;
   /** Exclui (item extra). */
   onDelete?: (item: Item) => void;
@@ -22,7 +22,7 @@ interface ShoppingItemSheetProps {
 
 /**
  * Detalhes de um item no modo compras (RF05/RF06): ajustar a quantidade (salva na hora)
- * e o caminho visível para "Não encontrei" ou excluir um item extra.
+ * e o caminho visível para "Comprar depois" ou excluir um item extra.
  */
 export const ShoppingItemSheet: React.FC<ShoppingItemSheetProps> = ({
   item, onClose, onIncrement, onDecrement, onSetQuantity, onNotFound, onDelete,
@@ -49,7 +49,7 @@ export const ShoppingItemSheet: React.FC<ShoppingItemSheetProps> = ({
             {shown.isTemp && onDelete ? (
               <IconButton icon="delete-outline" color={theme.cancelBtn} accessibilityLabel={APP_STRINGS.buttons.deleteItem(shown.name)} onPress={() => onDelete(shown)} />
             ) : onNotFound ? (
-              <IconButton icon="remove-shopping-cart" color={theme.orange} accessibilityLabel={APP_STRINGS.shopping.notFound(shown.name)} onPress={() => onNotFound(shown)} />
+              <IconButton icon="watch-later" color={theme.orange} accessibilityLabel={APP_STRINGS.shopping.notFound(shown.name)} onPress={() => onNotFound(shown)} />
             ) : null}
           </View>
         </View>
