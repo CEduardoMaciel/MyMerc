@@ -20,8 +20,13 @@ interface IconButtonProps {
   disabled?: boolean;
   /** Número exibido em um selo no canto superior direito (oculto quando 0). */
   badge?: number;
+  /** Área de toque além do botão. Menor quando há outros alvos colados nele. */
+  hitSlop?: number;
   style?: StyleProp<ViewStyle>;
 }
+
+/** Tempo segurando o dedo para abrir uma edição: maior que o padrão (500 ms), para apoiar o dedo antes de rolar não contar. */
+export const HOLD_TO_EDIT_MS = 700;
 
 const DIMENSIONS: Record<IconButtonSize, { box: number; icon: number }> = {
   sm: { box: 36, icon: 20 },
@@ -30,7 +35,7 @@ const DIMENSIONS: Record<IconButtonSize, { box: number; icon: number }> = {
 };
 
 export const IconButton: React.FC<IconButtonProps> = ({
-  icon, onPress, accessibilityLabel, color, variant = 'tonal', size = 'md', disabled = false, badge, style,
+  icon, onPress, accessibilityLabel, color, variant = 'tonal', size = 'md', disabled = false, badge, hitSlop = 8, style,
 }) => {
   const theme = useAppTheme();
   const base = color ?? (variant === 'filled' ? theme.accent : theme.logo);
@@ -48,7 +53,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
-      hitSlop={8}
+      hitSlop={hitSlop}
       style={[
         { width: box, height: box, borderRadius: box / 2, backgroundColor, justifyContent: 'center', alignItems: 'center' },
         disabled && { opacity: 0.35 },

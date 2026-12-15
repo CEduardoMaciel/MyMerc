@@ -1,5 +1,6 @@
 import { GRUPOS, UNIDADES, groupEmojis, type Grupo, type Item, type Unidade } from '../constants/constants';
 import type { ItemDraft } from './listOps';
+import { reasonLabel } from './notBoughtReason';
 import { formatQuantityWithUnit, normalizeKey } from './text';
 
 /**
@@ -22,27 +23,29 @@ export const formatListForShare = (items: Item[], title = 'Lista de compras'): s
 /** Itens da compra, separados pelo que aconteceu com cada um no mercado. */
 export interface PurchaseResult {
   confirmed: Item[];
-  notFound: Item[];
-  pending: Item[];
+  /** Todos os que ficaram sem comprar. O motivo (item.motivo), se houver, vai ao lado do item. */
+  notBought: Item[];
 }
 
 const itemLines = (items: Item[]) =>
-  [...items].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(i => `• ${i.name} — ${formatQuantityWithUnit(i.quantidade, i.unidade)}`);
+  [...items].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')).map(i => {
+    const reason = reasonLabel(i.motivo);
+    return `• ${i.name} — ${formatQuantityWithUnit(i.quantidade, i.unidade)}${reason ? ` (${reason.toLowerCase()})` : ''}`;
+  });
 
 /**
- * Resultado da compra para mandar a quem pediu a lista: o que foi comprado, o que não tinha,
- * o que ficou sem procurar e o que foi levado a mais (extras, fora da lista).
+ * Resultado da compra para mandar a quem pediu a lista: o que foi comprado, o que não foi
+ * (com o motivo, se informado) e o que foi levado a mais (extras, fora da lista).
  * O cabeçalho é diferente do da lista, para o MyMerc de quem recebe não oferecer importar esta mensagem.
  */
-export const formatPurchaseResult = ({ confirmed, notFound, pending }: PurchaseResult): string => {
+export const formatPurchaseResult = ({ confirmed, notBought }: PurchaseResult): string => {
   const extras = confirmed.filter(i => i.isTemp);
   const bought = confirmed.filter(i => !i.isTemp);
-  const fromList = bought.length + notFound.filter(i => !i.isTemp).length + pending.filter(i => !i.isTemp).length;
+  const fromList = bought.length + notBought.filter(i => !i.isTemp).length;
   const header = `🛒 *Resultado da compra*\nComprei ${bought.length} de ${fromList} ${fromList === 1 ? 'item' : 'itens'} da lista`;
   const sections = ([
     ['✅ *Comprei*', bought],
-    ['❌ *Não encontrei*', notFound],
-    ['⏳ *Não procurei*', pending],
+    ['❌ *Não comprei*', notBought],
     ['⭐ *Levei a mais*', extras],
   ] as const)
     .filter(([, items]) => items.length > 0)

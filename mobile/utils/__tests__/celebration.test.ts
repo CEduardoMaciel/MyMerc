@@ -20,7 +20,7 @@ describe('buildCelebration', () => {
     expect(c.lines).toEqual(['18 itens no carrinho', 'Em 25 min de mercado ⏱️', 'Nada esquecido 👏']);
   });
 
-  it('com não encontrados, conta o que ficou para a próxima', () => {
+  it('com itens para depois, conta o que ficou para a próxima', () => {
     const c = buildCelebration({ bought: 1, notFound: 2, pending: 0, finishedAt: 5, extraLines: ['Marco!'] });
     expect(c.title).toBe('Compra concluída! 🎉');
     expect(c.lines).toEqual(['1 item no carrinho', '2 ficaram para a próxima', 'Marco!']);

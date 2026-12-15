@@ -176,7 +176,7 @@ export const storageService = {
     const raw = await AsyncStorage.getItem(getShoppingSessionKey(user));
     if (!raw) return null;
     const session = JSON.parse(raw) as ShoppingSession;
-    return { statuses: session.statuses ?? {}, quantities: session.quantities ?? {}, extras: normalizeItems(session.extras), startedAt: session.startedAt };
+    return { statuses: session.statuses ?? {}, quantities: session.quantities ?? {}, extras: normalizeItems(session.extras), ...(session.reasons && { reasons: session.reasons }), startedAt: session.startedAt };
   },
 
   async saveShoppingSession(user: string, session: ShoppingSession) {

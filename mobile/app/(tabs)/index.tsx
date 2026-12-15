@@ -1,9 +1,8 @@
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
-import { View, Text, SectionList, ActivityIndicator, KeyboardAvoidingView, Platform, AppState, type TextInputInstance } from 'react-native';
+import { View, Text, SectionList, KeyboardAvoidingView, Platform, AppState, type TextInputInstance } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSharedValue } from 'react-native-reanimated';
-import { Logo } from '@/components/logo';
 import SplashScreen from '../SplashScreen';
 import { QuickList, type Item } from '../../constants/constants';
 import { useAuthAndDataLoading } from '../../hooks/useAuthAndDataLoading';
@@ -24,7 +23,8 @@ import { estimateMinutes } from '../../utils/purchaseHistory';
 import { QuickListsSheet } from '../../components/sheets/QuickListsSheet';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
-import { IconButton, Snackbar, Fab, CompactTopBar, LargeTitle, Watermark } from '../../components/common';
+import { useScreenCover } from '../../hooks/useScreenCover';
+import { IconButton, ScreenLoader, Snackbar, Fab, CompactTopBar, LargeTitle, Watermark } from '../../components/common';
 import { EntryBar } from '../../components/home/EntryBar';
 import { SuggestionChips } from '../../components/home/SuggestionChips';
 import { GroupHeader } from '../../components/home/GroupHeader';
@@ -36,6 +36,9 @@ import { shareList } from '../../services/share';
 import type { SharedList } from '../../utils/shareList';
 import { ItemDetailsSheet } from '../../components/sheets/ItemDetailsSheet';
 import { MenuSheet, type MenuEntry } from '../../components/sheets/MenuSheet';
+import { DraftListSheet } from '../../components/sheets/DraftListSheet';
+import { isDraftStale } from '../../utils/draftList';
+import { useGroupReveal } from '../../hooks/useGroupReveal';
 import { useUndo } from '../../hooks/useUndo';
 import { useItemEntry } from '../../hooks/useItemEntry';
 import { useKeyboardVisible } from '../../hooks/useKeyboardVisible';
@@ -54,16 +57,20 @@ export default function HomeScreen() {
   const scrollY = useSharedValue(0);
 
   const {
-    isLoading, hasEntered, enter, leave, items, setItems,
+    isLoading, hasEntered, enter, draft, askAboutDraft, keepDraft, discardDraft, items, setItems,
     savedPurchases, setSavedPurchases,
     quickLists, saveQuickLists, settings, updateSettings
   } = useAuthAndDataLoading();
+
+  const [listReady, setListReady] = useState(false);
+  const { covered, canMount } = useScreenCover(listReady, !isLoading && hasEntered);
 
   const undo = useUndo();
   const keyboardVisible = useKeyboardVisible();
 
   const list = useShoppingList({ items, setItems, sortBy, undo });
   const { expandGroup } = list;
+  const { areaRef, listProps, pressGroup } = useGroupReveal<Item, ListSection>();
 
   const handleItemAdded = useCallback((item: Item) => {
     expandGroup(item.grupo);
@@ -89,6 +96,21 @@ export default function HomeScreen() {
     });
     return () => subscription.remove();
   }, []);
+
+  // Voltar depois de muito tempo é como abrir de novo: o Android costuma manter o app vivo ao "fechar".
+  // Só com esta tela à frente, para não interromper uma compra em andamento.
+  useFocusEffect(useCallback(() => {
+    let leftAt: number | null = null;
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'background') leftAt = Date.now();
+      if (state === 'active') {
+        if (isDraftStale(leftAt, Date.now())) askAboutDraft();
+        leftAt = null;
+      }
+    });
+    return () => subscription.remove();
+  }, [askAboutDraft]));
+
   const { copiedToOpen } = banners;
   const { importList } = entry;
   const openCopied = useCallback((id: string, copied: SharedList) => {
@@ -97,9 +119,10 @@ export default function HomeScreen() {
     importList(copied, APP_STRINGS.paste.copied(copied.title));
   }, [importList]);
   useEffect(() => {
-    if (isLoading || !hasEntered || !copiedToOpen || openedThisSession.current.has(copiedToOpen.id)) return;
+    // Espera a tela aparecer, e a pergunta sobre a lista da última vez vem antes.
+    if (covered || draft || !copiedToOpen || openedThisSession.current.has(copiedToOpen.id)) return;
     openCopied(copiedToOpen.id, copiedToOpen.list);
-  }, [isLoading, hasEntered, copiedToOpen, openCopied]);
+  }, [covered, draft, copiedToOpen, openCopied]);
 
   // Notificação tocada: entra direto (sem a tela de abertura) e abre o que ela anuncia.
   useNotificationResponse(target => {
@@ -130,7 +153,7 @@ export default function HomeScreen() {
   const theme = useAppTheme();
   const isDark = settings.theme === 'dark';
 
-  /** Ao entrar: se houver listagens de não comprados, avisa no rodapé com atalho para abri-las. */
+  /** Fim da animação de abertura: se houver listagens de Comprar depois, avisa no rodapé com atalho para abri-las. */
   const handleEnter = () => {
     const loadedQuickLists = enter();
     if (loadedQuickLists.length > 0) {
@@ -147,12 +170,7 @@ export default function HomeScreen() {
   };
 
   if (isLoading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: theme.background, justifyContent: 'center', alignItems: 'center' }}>
-        <Logo />
-        <ActivityIndicator size="large" color={theme.accent} style={{ marginTop: 20 }} />
-      </View>
-    );
+    return <View style={{ flex: 1 }}><ScreenLoader visible /></View>;
   }
 
   if (!hasEntered) {
@@ -202,19 +220,9 @@ export default function HomeScreen() {
 
   // A saudação fica na barra fixa do topo, na linha dos ícones, para não gastar uma linha a mais antes da lista.
   const greeting = (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <IconButton
-        icon="arrow-back"
-        variant="ghost"
-        size="sm"
-        color={theme.subtitle}
-        accessibilityLabel={APP_STRINGS.buttons.backToOpening}
-        onPress={leave}
-      />
-      <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.5, color: theme.title, marginLeft: 4 }} accessibilityRole="header" numberOfLines={1}>
-        {greetingFor(hour)}
-      </Text>
-    </View>
+    <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.5, color: theme.title }} accessibilityRole="header" numberOfLines={1}>
+      {greetingFor(hour)}
+    </Text>
   );
 
   const headerActions = (
@@ -230,19 +238,39 @@ export default function HomeScreen() {
           onPress={() => setIsQuickListsVisible(true)}
         />
       )}
+      <IconButton
+        icon="settings"
+        variant="ghost"
+        color={theme.subtitle}
+        accessibilityLabel={APP_STRINGS.buttons.settings}
+        onPress={() => router.push('/configuracao')}
+      />
     </View>
   );
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      {canMount && <>
       <CompactTopBar scrollY={scrollY} leading={greeting} actions={headerActions} />
 
-      <View style={{ flex: 1 }}>
+      <View ref={areaRef} collapsable={false} style={{ flex: 1 }}>
         <SectionList<Item, ListSection>
+          {...listProps}
+          // Todos os itens montados de uma vez, atrás do logo: nada aparece aos poucos ao entrar nem ao rolar.
+          initialNumToRender={list.sections.reduce((n, s) => n + s.data.length + 2, 0)}
+          onContentSizeChange={() => { setListReady(true); listProps.onContentSizeChange(); }}
           sections={list.sections}
           keyExtractor={item => item.id}
           renderSectionHeader={({ section }) => (
-            <GroupHeader compact grupo={section.grupo} count={section.count} collapsed={section.collapsed} onToggle={list.toggleGroup} />
+            <GroupHeader
+              compact
+              grupo={section.grupo}
+              count={section.count}
+              collapsed={section.collapsed}
+              onToggle={(grupo, tapY) => pressGroup(
+                list.sections.findIndex(s => s.grupo === grupo), section.collapsed, () => list.toggleGroup(grupo), tapY,
+              )}
+            />
           )}
           renderItem={({ item }) => (
             <ItemRow
@@ -337,14 +365,22 @@ export default function HomeScreen() {
         />
       </View>
 
+      {/* Aberto por uma notificação, o painel que ela anuncia vem primeiro; trocar a lista nele dispensa a pergunta. */}
+      <DraftListSheet
+        items={covered || saved.previewList || isQuickListsVisible ? null : draft}
+        onKeep={keepDraft}
+        onDiscard={() => { banners.forgetShopping(); discardDraft(); }}
+      />
+
       <CategoryPickerSheet {...entry.categorySheet} />
 
       <PasteListSheet
         {...entry.pasteSheet}
-        onConfirm={drafts => {
+        currentItems={items}
+        onConfirm={(drafts, mode) => {
           if (copiedInSheet) banners.markCopiedUsed(copiedInSheet);
           setCopiedInSheet(null);
-          entry.pasteSheet.onConfirm(drafts);
+          entry.pasteSheet.onConfirm(drafts, mode);
         }}
         onClose={() => { setCopiedInSheet(null); entry.pasteSheet.onClose(); }}
         onDiscard={copiedInSheet ? () => {
@@ -407,6 +443,8 @@ export default function HomeScreen() {
         onDelete={handleQuickListDelete}
         onClose={() => setIsQuickListsVisible(false)}
       />
+      </>}
+      <ScreenLoader visible={covered} />
     </KeyboardAvoidingView>
   );
 }

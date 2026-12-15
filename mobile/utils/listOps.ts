@@ -38,6 +38,13 @@ export const addOrMergeItem = (
   return { kind: 'added', items: [item, ...items], item };
 };
 
+/** Quantos dos itens novos já estão na lista e teriam a quantidade somada (mesma regra de addOrMergeItem). */
+export const countRepeated = (items: Item[], drafts: ItemDraft[]): number => {
+  const keyOf = (i: Pick<Item, 'name' | 'unidade'>) => `${normalizeKey(i.name)}|${i.unidade}`;
+  const current = new Set(items.map(keyOf));
+  return new Set(drafts.map(keyOf).filter(k => current.has(k))).size;
+};
+
 /** Campos que o painel de detalhes confirma (a quantidade é salva na hora). */
 export type ItemDetailsChanges = Pick<Item, 'name' | 'unidade' | 'grupo'>;
 

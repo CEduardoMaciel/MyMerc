@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeIn, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
@@ -9,8 +9,6 @@ import { withAlpha } from '../../utils/color';
 import { IconButton } from '../common/IconButton';
 
 const PIECES = 42;
-/** Tempo até seguir sozinho, se a pessoa não tocar. */
-export const CELEBRATION_MS = 4200;
 
 interface Piece {
   x: number;
@@ -51,11 +49,19 @@ const ConfettiPiece = ({ piece, height }: { piece: Piece; height: number }) => {
   );
 };
 
+interface CelebrationOverlayProps {
+  celebration: Celebration;
+  seed: number;
+  onShare: () => void;
+  onDone: () => void;
+}
+
 /**
  * Comemoração ao finalizar a compra: confete e um cartão com o resumo da conquista.
- * Tocar em qualquer lugar (ou esperar alguns segundos) segue para a lista.
+ * É o único lugar para compartilhar o resultado, com a compra já finalizada. Por isso não some sozinha
+ * nem com um toque fora: só o botão de concluir segue para a lista.
  */
-export const CelebrationOverlay: React.FC<{ celebration: Celebration; seed: number; onDone: () => void }> = ({ celebration, seed, onDone }) => {
+export const CelebrationOverlay: React.FC<CelebrationOverlayProps> = ({ celebration, seed, onShare, onDone }) => {
   const theme = useAppTheme();
   const { width, height } = useWindowDimensions();
 
@@ -74,16 +80,9 @@ export const CelebrationOverlay: React.FC<{ celebration: Celebration; seed: numb
     }));
   }, [seed, width, theme]);
 
-  useEffect(() => {
-    const timer = setTimeout(onDone, CELEBRATION_MS);
-    return () => clearTimeout(timer);
-  }, [onDone]);
-
   return (
-    <Pressable
-      onPress={onDone}
-      accessibilityRole="button"
-      accessibilityLabel={`${celebration.title}. ${celebration.lines.join('. ')}`}
+    <View
+      accessibilityViewIsModal
       style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha('#000000', 0.35), alignItems: 'center', justifyContent: 'center' }]}
     >
       <Animated.View entering={FadeIn.duration(150)} style={StyleSheet.absoluteFill} />
@@ -96,11 +95,14 @@ export const CelebrationOverlay: React.FC<{ celebration: Celebration; seed: numb
         {celebration.lines.map(line => (
           <Text key={line} style={{ fontSize: 15, color: theme.text, textAlign: 'center' }}>{line}</Text>
         ))}
-        <IconButton icon="done-all" variant="filled" size="lg" accessibilityLabel={APP_STRINGS.buttons.finish} onPress={onDone} style={{ marginTop: 12 }} />
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 14 }}>
+          <IconButton icon="share" size="lg" color={theme.accent} accessibilityLabel={APP_STRINGS.shopping.shareResult} onPress={onShare} />
+          <IconButton icon="done-all" variant="filled" size="lg" accessibilityLabel={APP_STRINGS.shopping.exit} onPress={onDone} />
+        </View>
       </Animated.View>
       <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
         {pieces.map((p, i) => <ConfettiPiece key={i} piece={p} height={height} />)}
       </View>
-    </Pressable>
+    </View>
   );
 };

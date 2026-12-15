@@ -5,12 +5,14 @@ import { groupColors, groupIcons, type Grupo } from '../../constants/constants';
 import { withAlpha } from '../../utils/color';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
+import { useSteadyPress } from '../../hooks/useSteadyPress';
 
 interface GroupHeaderProps {
   grupo: Grupo;
   count: number;
   collapsed: boolean;
-  onToggle: (grupo: Grupo) => void;
+  /** `tapY` é a altura do toque na tela, para mostrar os itens quando o cabeçalho está na última linha. */
+  onToggle: (grupo: Grupo, tapY?: number) => void;
   /** Texto à direita no lugar da contagem (ex.: "3 de 5" no modo compras). */
   countLabel?: string;
   /** Versão mais baixa, para caber mais itens na tela da lista. O modo compras usa a normal. */
@@ -23,10 +25,11 @@ interface GroupHeaderProps {
  */
 export const GroupHeader: React.FC<GroupHeaderProps> = ({ grupo, count, collapsed, onToggle, countLabel, compact = false }) => {
   const theme = useAppTheme();
+  const press = useSteadyPress(e => onToggle(grupo, e.nativeEvent?.pageY));
   const badge = compact ? 22 : 26;
   return (
     <TouchableOpacity
-      onPress={() => onToggle(grupo)}
+      {...press}
       activeOpacity={0.7}
       accessibilityRole="button"
       accessibilityState={{ expanded: !collapsed }}

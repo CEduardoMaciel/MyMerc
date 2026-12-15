@@ -4,6 +4,7 @@ import Animated, { FadeInUp } from 'react-native-reanimated';
 import type { Item } from '../../constants/constants';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
+import { HOLD_TO_EDIT_MS } from '../common/IconButton';
 import { QuantityStepper } from '../common/QuantityStepper';
 import { SwipeableRow } from '../common/SwipeableRow';
 import { haptics } from '../../services/haptics';
@@ -22,7 +23,7 @@ interface ItemRowProps {
 /**
  * Linha do item na lista (RF04): nome à esquerda, controle de quantidade à direita.
  * Deslizar para a esquerda exclui; para a direita (ou segurar o nome) abre os detalhes.
- * Tocar no nome não faz nada nem muda de aparência: quem rola a lista apoiando o dedo num item não abre a edição sem querer.
+ * Tocar no nome ou no número não faz nada nem muda de aparência: quem rola a lista apoiando o dedo num item não abre a edição sem querer.
  */
 export const ItemRow = memo(({ item, animateIn, onOpenDetails, onIncrement, onDecrement, onSetQuantity, onDelete }: ItemRowProps) => {
   const theme = useAppTheme();
@@ -38,6 +39,7 @@ export const ItemRow = memo(({ item, animateIn, onOpenDetails, onIncrement, onDe
         }}>
           <Pressable
             style={{ flex: 1, paddingVertical: 10 }}
+            delayLongPress={HOLD_TO_EDIT_MS}
             onLongPress={() => { haptics.light(); onOpenDetails(item); }}
             accessibilityRole="button"
             accessibilityLabel={item.name}
@@ -51,6 +53,7 @@ export const ItemRow = memo(({ item, animateIn, onOpenDetails, onIncrement, onDe
             quantidade={item.quantidade}
             unidade={item.unidade}
             itemName={item.name}
+            holdToType
             onIncrement={() => onIncrement(item)}
             onDecrement={() => onDecrement(item)}
             onSetQuantity={q => onSetQuantity(item, q)}

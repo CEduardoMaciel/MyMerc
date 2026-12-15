@@ -1,6 +1,7 @@
 import { describe, expect, test } from '@jest/globals';
 import type { Item } from '../../constants/constants';
 import {
+  countRepeated,
   addOrMergeItem, buildSections, changeItemGroup, changeOf, decrementQuantity, incrementQuantity, isAtMinimum, listSummary, removeItem,
   restoreClearedList, restoreItemAt, revertItemFields, setItemQuantity, undoAdditions,
 } from '../listOps';
@@ -130,5 +131,18 @@ describe('Desfazer só a própria ação', () => {
   test('editar: volta só os campos editados', () => {
     const edited = [{ ...leite, name: 'Leite integral', grupo: 'Bebidas' as const, quantidade: 4 }];
     expect(revertItemFields(edited, 'a', { name: 'Leite', grupo: 'Alimentício' })).toEqual([{ ...leite, quantidade: 4 }]);
+  });
+});
+
+describe('countRepeated', () => {
+  const draft = (name: string, unidade: 'un' | 'kg' = 'un') => ({ name, unidade, quantidade: 1, grupo: 'Alimentício' as const });
+  const current = [{ id: '1', ...draft('Açúcar') }, { id: '2', ...draft('Leite') }];
+
+  test('conta nomes repetidos sem diferenciar acentos e maiúsculas, uma vez cada', () => {
+    expect(countRepeated(current, [draft('acucar'), draft('ACUCAR'), draft('Sal')])).toBe(1);
+  });
+
+  test('unidade diferente não é repetido', () => {
+    expect(countRepeated(current, [draft('Leite', 'kg')])).toBe(0);
   });
 });

@@ -11,7 +11,7 @@ export const shareList = async (items: Item[], title?: string) => {
   }
 };
 
-/** Compartilha o resultado da compra (comprados, não encontrados, não procurados e extras). */
+/** Compartilha o resultado da compra (comprados, não comprados com o motivo, e extras). */
 export const sharePurchaseResult = async (result: PurchaseResult) => {
   try {
     await Share.share({ message: formatPurchaseResult(result) });

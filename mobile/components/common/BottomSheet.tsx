@@ -18,6 +18,8 @@ interface BottomSheetProps {
   onHeaderIconPress?: () => void;
   /** Lista longa: abre até a metade da tela e pode ser arrastado para cima até quase a tela toda. */
   expandable?: boolean;
+  /** Painel expansível: parte da tela que ele ocupa ao abrir. Padrão: 0.55. */
+  openRatio?: number;
   /** Botão voltar do Android. Padrão: onClose. Use para voltar a uma etapa anterior dentro do painel. */
   onBackPress?: () => void;
   children: ReactNode;
@@ -37,7 +39,7 @@ const easing = Easing.out(Easing.cubic);
  * - painel expansível: 0 = quase tela toda; (máx − metade) = meia tela; máx = fechado.
  */
 export const BottomSheet: React.FC<BottomSheetProps> = ({
-  visible, onClose, title, headerIcon = 'close', onHeaderIconPress, expandable = false, onBackPress, children,
+  visible, onClose, title, headerIcon = 'close', onHeaderIconPress, expandable = false, openRatio = 0.55, onBackPress, children,
 }) => {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -48,7 +50,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   const opening = useRef(false);
 
   const maxH = screenH - insets.top - 24;
-  const halfH = Math.min(screenH * 0.55, maxH);
+  const halfH = Math.min(screenH * openRatio, maxH);
   const openOffset = expandable ? maxH - halfH : 0;
 
   const offset = useSharedValue(screenH);

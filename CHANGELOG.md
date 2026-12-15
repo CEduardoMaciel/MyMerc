@@ -10,13 +10,35 @@ A versão fica em `mobile/app.json` (`expo.version`) e em `mobile/package.json`,
 
 ## Não lançado
 
+### Comprar depois
+- "Não encontrados" agora se chama **Comprar depois**: deslizar o item para a esquerda no modo compras só o separa, sem dizer o motivo. O ícone virou um relógio.
+- Ao finalizar, esses itens continuam podendo virar uma listagem rápida, separada da lista.
+
+### Motivo de não ter comprado
+- No resumo da compra dá para dizer por que cada item não foi comprado (não encontrei, muito caro, má qualidade e outros). É opcional.
+- O resultado compartilhado junta tudo em "Não comprei", com o motivo ao lado do item. Sem motivo, o item vai só como não comprado, e não mais como "Não procurei".
+
+### Colar uma lista
+- Se a lista atual já tem itens, o app pergunta o que fazer: **acrescentar** (itens repetidos têm a quantidade somada) ou **substituir** a lista atual. As duas opções têm Desfazer.
+
+### Transição entre telas
+- O logo do MyMerc cobre a tela enquanto ela carrega, em todas as telas. Os itens são montados por trás, então a lista já aparece inteira, sem rolar nem surgir aos poucos.
+
+### Toque, abertura e lista temporária
+- Um toque simples num item da lista não edita mais nada. Para digitar a quantidade, segure o número; para editar o item, deslize para a direita ou segure o nome (um pouco mais de tempo que antes).
+- A linha não vai mais para o lado enquanto você rola: ela só desliza com um movimento claramente horizontal.
+- Arrastar o dedo para rolar não marca o item nem recolhe a categoria; só conta como toque se o dedo ficar parado.
+- Categoria na última linha da tela: tocar nela rola a lista e mostra os itens, na lista e no modo compras.
+- Ao abrir o app com itens da última vez, ele pergunta se você quer mantê-los. Se não, a lista e a compra em andamento são apagadas. A pergunta também aparece ao voltar depois de 1 hora fora do app.
+- O botão Entrar saiu: 1 segundo depois da animação de abertura, o app entra sozinho.
+- Configurações agora fica no topo da tela da lista; a seta ao lado da saudação saiu.
+
 ### Notificações e lembretes
 - Avisos automáticos: listagem rápida um dia antes de vencer e muito tempo sem comprar (pelo seu ritmo de compra, ou 14 dias).
 - Lembrete por lista salva: diário, semanal ou mensal, escolhido ao salvar ou pelo sino na lista salva. Tocar na notificação abre a lista.
 - Lembrete de compra nas Configurações, e um banner que o sugere quando o app percebe o seu ritmo.
 - Configurações ganham a seção Notificações (liga/desliga e horário, padrão 9h) e valores padrão: tema claro, 7 dias de validade, avisos ligados. Valores inválidos voltam ao padrão.
 - A permissão de notificação só é pedida quando você liga um lembrete. Notificações locais, sem servidor.
-- Seta ao lado da saudação para voltar à tela de abertura (e às Configurações).
 - Política de privacidade atualizada (notificações, área de transferência, sem perfis).
 
 ### Ícone
@@ -26,10 +48,10 @@ A versão fica em `mobile/app.json` (`expo.version`) e em `mobile/package.json`,
 - Copiou uma lista do MyMerc (ex.: no WhatsApp) e abriu o app: aparece um banner para importá-la, com a prévia dos itens. O banner some depois de importar.
 
 ### Compartilhar o resultado da compra
-- No resumo da compra, um botão compartilha o que foi comprado, o que não tinha, o que ficou sem procurar e o que foi levado a mais. Essa mensagem não é oferecida para importação.
+- Depois de finalizar, a tela de comemoração tem um botão que compartilha o que foi comprado, o que não foi e o que foi levado a mais. Ela espera você concluir, em vez de sumir sozinha. Essa mensagem não é oferecida para importação.
 
 ### Sem perfis
-- O app não tem mais perfis. A tela de abertura continua, agora só com o botão Entrar e o de Configurações.
+- O app não tem mais perfis. A tela de abertura continua, só com a animação.
 - "Trocar perfil" saiu do menu ⋮ e a saudação da lista não mostra mais nome.
 - As configurações (tema e dias para expirar as listagens rápidas) valem para todas as listas.
 - Na primeira abertura depois da atualização, os dados do último perfil usado viram os dados do app. Os dados dos outros perfis ficam guardados, mas não aparecem.

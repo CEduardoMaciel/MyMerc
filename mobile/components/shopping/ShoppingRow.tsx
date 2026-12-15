@@ -5,7 +5,9 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import type { Item } from '../../constants/constants';
 import { useAppTheme } from '../../constants/ThemeContext';
 import { APP_STRINGS } from '../../constants/strings';
+import { useSteadyPress } from '../../hooks/useSteadyPress';
 import { formatQuantityWithUnit } from '../../utils/text';
+import { HOLD_TO_EDIT_MS } from '../common/IconButton';
 import { SwipeableRow } from '../common/SwipeableRow';
 import type { Point } from './FlyToCart';
 
@@ -21,15 +23,17 @@ interface ShoppingRowProps {
 /**
  * Linha do modo compras (RF06): a linha inteira é o alvo do toque, sem botões por item.
  * Tocar marca ou desmarca. Tocar e segurar, ou deslizar para a direita, abre os detalhes.
- * Deslizar para a esquerda manda para os não encontrados (ou exclui, num item extra).
+ * Deslizar para a esquerda manda para Comprar depois (ou exclui, num item extra).
  */
 export const ShoppingRow = memo(({ item, onToggle, onOpenDetails, onNotFound, onDeleteExtra }: ShoppingRowProps) => {
   const theme = useAppTheme();
+  // Arrasto curto para rolar não marca nem desmarca o item.
+  const press = useSteadyPress(e => onToggle(item, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }));
   const checked = item.status === 'confirmed';
 
   const leftAction = item.isTemp
     ? { icon: 'delete' as const, color: theme.cancelBtn, onTrigger: () => onDeleteExtra(item), keepOpen: true }
-    : { icon: 'remove-shopping-cart' as const, color: theme.orange, onTrigger: () => onNotFound(item), keepOpen: true };
+    : { icon: 'watch-later' as const, color: theme.orange, onTrigger: () => onNotFound(item), keepOpen: true };
 
   return (
     <Animated.View entering={FadeIn.duration(200)}>
@@ -38,7 +42,8 @@ export const ShoppingRow = memo(({ item, onToggle, onOpenDetails, onNotFound, on
         onSwipeLeft={leftAction}
       >
         <Pressable
-          onPress={e => onToggle(item, { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY })}
+          {...press}
+          delayLongPress={HOLD_TO_EDIT_MS}
           onLongPress={() => onOpenDetails(item)}
           accessibilityRole="checkbox"
           accessibilityState={{ checked }}

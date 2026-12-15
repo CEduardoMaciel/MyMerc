@@ -1,5 +1,7 @@
 import type { Grupo, Item } from '../constants/constants';
+import type { NotBoughtReason } from './notBoughtReason';
 
+/** `not_purchased` é o item deixado para "Comprar depois" (antes, "Não encontrados"). O valor fica gravado no aparelho. */
 export type ResolvedStatus = 'confirmed' | 'not_purchased';
 
 /**
@@ -13,6 +15,8 @@ export interface ShoppingSession {
   quantities: Record<string, number>;
   /** Itens adicionados durante a compra (com estrela). Não afetam a lista original. */
   extras: Item[];
+  /** Motivo de não ter comprado, por id, se a pessoa escolheu um. */
+  reasons?: Record<string, NotBoughtReason>;
   /** Quando a primeira mudança da compra aconteceu (para mostrar a duração ao finalizar). */
   startedAt?: number;
 }
@@ -38,8 +42,16 @@ export const reconcileSession = (session: ShoppingSession | null, list: Item[]):
     statuses: Object.fromEntries(Object.entries(session.statuses).filter(([id]) => keep(id))),
     quantities: Object.fromEntries(Object.entries(session.quantities).filter(([id]) => ids.has(id))),
     extras: session.extras,
+    ...(session.reasons && { reasons: Object.fromEntries(Object.entries(session.reasons).filter(([id]) => keep(id))) }),
     startedAt: session.startedAt,
   };
+};
+
+/** Escolhe ou tira (null) o motivo de um item não comprado. Não muda o estado dele na compra. */
+export const setItemReason = (session: ShoppingSession, id: string, reason: NotBoughtReason | null): ShoppingSession => {
+  const reasons = { ...session.reasons };
+  if (reason === null) delete reasons[id]; else reasons[id] = reason;
+  return { ...session, reasons };
 };
 
 /** Itens da compra: a lista original com estado e quantidade da sessão, seguida dos extras. */
@@ -48,12 +60,17 @@ export const buildShoppingItems = (list: Item[], session: ShoppingSession): Item
     ...item,
     quantidade: session.quantities[item.id] ?? item.quantidade,
     status: session.statuses[item.id] ?? 'pending',
+    motivo: session.reasons?.[item.id],
   }));
 
 export const setItemStatus = (session: ShoppingSession, id: string, status: ResolvedStatus | 'pending'): ShoppingSession => {
   const statuses = { ...session.statuses };
   if (status === 'pending') delete statuses[id]; else statuses[id] = status;
-  return { ...session, statuses };
+  if (session.reasons?.[id] === undefined) return { ...session, statuses };
+  // O item mudou de situação: o motivo antigo não vale mais.
+  const reasons = { ...session.reasons };
+  delete reasons[id];
+  return { ...session, statuses, reasons };
 };
 
 export const setSessionQuantity = (session: ShoppingSession, id: string, quantidade: number): ShoppingSession =>
@@ -89,7 +106,7 @@ export interface ShoppingProgress {
   total: number;
   /** Comprados (no carrinho). É o número do texto "8 de 20 no carrinho". */
   inCart: number;
-  /** Comprados + não encontrados. É o que enche a barra de progresso. */
+  /** Comprados + deixados para depois. É o que enche a barra de progresso. */
   resolved: number;
   notFound: number;
   allResolved: boolean;
@@ -115,7 +132,7 @@ export const CART_SECTION_KEY = 'cart';
 
 /**
  * Seções do modo compras (RF06): itens pendentes por categoria, na ordem fixa, e no fim a seção "No carrinho".
- * Um grupo sem pendentes some da parte de cima (se recolhe sozinho). Não encontrados ficam fora (painel da cesta).
+ * Um grupo sem pendentes some da parte de cima (se recolhe sozinho). Os de Comprar depois ficam fora (painel próprio).
  */
 export const buildShoppingSections = (
   items: Item[],
@@ -163,5 +180,6 @@ export const restoreRestartedSession = (session: ShoppingSession, before: Shoppi
   statuses: { ...before.statuses, ...session.statuses },
   quantities: { ...before.quantities, ...session.quantities },
   extras: [...before.extras, ...session.extras.filter(e => !before.extras.some(b => b.id === e.id))],
+  ...((before.reasons || session.reasons) && { reasons: { ...before.reasons, ...session.reasons } }),
   startedAt: before.startedAt ?? session.startedAt,
 });

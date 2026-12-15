@@ -26,7 +26,7 @@ describe('buildPurchaseRecord / addPurchaseRecord', () => {
     { id: '3', name: 'Sal', quantidade: 1, unidade: 'un', grupo: 'Alimentício', status: 'pending' },
   ];
 
-  it('guarda só os comprados e os nomes dos não encontrados', () => {
+  it('guarda só os comprados e os nomes dos deixados para depois', () => {
     const r = buildPurchaseRecord(items, 10, 20);
     expect(r.items.map(i => i.name)).toEqual(['Café']);
     expect(r.notFound).toEqual(['pao']);
@@ -82,7 +82,7 @@ describe('estimateMinutes', () => {
 });
 
 describe('perfectStreak e achievementLines', () => {
-  it('conta compras seguidas sem não encontrados', () => {
+  it('conta compras seguidas sem itens para depois', () => {
     expect(perfectStreak([record(1, ['A'], ['x']), record(2, ['A']), record(3, ['A'])])).toBe(2);
   });
 

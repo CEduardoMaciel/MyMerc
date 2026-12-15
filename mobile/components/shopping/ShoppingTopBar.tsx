@@ -23,8 +23,8 @@ interface ShoppingTopBarProps {
 
 /**
  * Topo do modo compras (RF06): ✕ para voltar sem perder nada, a barra de progresso com
- * "X de Y no carrinho", a cesta de não encontrados e o menu ⋯.
- * A barra conta comprados e não encontrados; o texto conta só os comprados.
+ * "X de Y no carrinho", o relógio de Comprar depois e o menu ⋯.
+ * A barra conta comprados e deixados para depois; o texto conta só os comprados.
  */
 export const ShoppingTopBar: React.FC<ShoppingTopBarProps> = ({ progress, onExit, onShowNotFound, onMenu, onCartPosition, bumpKey = 0 }) => {
   const theme = useAppTheme();
@@ -65,7 +65,7 @@ export const ShoppingTopBar: React.FC<ShoppingTopBarProps> = ({ progress, onExit
           </Text>
         </View>
         <IconButton
-          icon="shopping-basket"
+          icon="watch-later"
           variant="ghost"
           color={theme.orange}
           badge={progress.notFound}

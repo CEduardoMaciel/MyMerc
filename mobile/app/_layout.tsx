@@ -25,7 +25,8 @@ function RootLayoutContent() {
   return (
     <AppThemeProvider>
       <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
-        <Stack>
+        {/* Sem deslizar a tela: quem faz a transição é o logo (ScreenLoader) de cada uma. */}
+        <Stack screenOptions={{ animation: 'fade' }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="confirmacao" options={{ headerShown: false }} />
           <Stack.Screen name="configuracao" options={{ headerShown: false }} />

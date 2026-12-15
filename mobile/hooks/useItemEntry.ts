@@ -14,6 +14,9 @@ import type { useUndo } from './useUndo';
 
 const catalog = sugestoes as Catalog;
 
+/** O que fazer com a lista colada: acrescentar aos itens atuais (repetidos somam) ou substituí-los. */
+export type PasteMode = 'add' | 'replace';
+
 interface UseItemEntryProps {
   items: Item[];
   setItems: Dispatch<SetStateAction<Item[]>>;
@@ -98,6 +101,19 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     haptics.light();
     added.forEach(item => onItemAdded?.(item));
     undo.showUndo(APP_STRINGS.home.itemsAdded(added.length), () => setItems(prev => undoAdditions(prev, changes)));
+  }, [items, setItems, newItemExtra, recordUse, onItemAdded, undo]);
+
+  /** Lista colada no lugar da atual: os itens de antes saem, com Desfazer. */
+  const replaceWithDrafts = useCallback((drafts: ItemDraft[]) => {
+    if (drafts.length === 0) return;
+    const previous = items;
+    // Repetidos dentro da própria lista colada também somam.
+    const next = drafts.reduce<Item[]>((list, draft) => addOrMergeItem(list, draft, newItemExtra).items, []);
+    setItems(next);
+    next.forEach(recordUse);
+    haptics.medium();
+    next.forEach(item => onItemAdded?.(item));
+    undo.showUndo(APP_STRINGS.paste.replaced(next.length), () => setItems(previous));
   }, [items, setItems, newItemExtra, recordUse, onItemAdded, undo]);
 
   /** Chip de banner ou da tela vazia: 1 unidade da sugestão, sem usar nem apagar o que está digitado na barra. */
@@ -196,7 +212,10 @@ export const useItemEntry = ({ items, setItems, undo, newItemExtra, onItemAdded 
     pasteSheet: {
       drafts: pasted,
       description: pastedDescription,
-      onConfirm: (drafts: ItemDraft[]) => { setPasted(null); addDrafts(drafts); },
+      onConfirm: (drafts: ItemDraft[], mode: PasteMode = 'add') => {
+        setPasted(null);
+        if (mode === 'replace') replaceWithDrafts(drafts); else addDrafts(drafts);
+      },
       onClose: () => setPasted(null),
     },
     categorySheet: {
